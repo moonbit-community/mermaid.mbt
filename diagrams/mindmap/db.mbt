@@ -86,7 +86,7 @@ pub fn MindmapDb::root(self : MindmapDb) -> MindmapNode? {
 ///|
 /// `getParent`: the last node above `level`.
 fn MindmapDb::parent(self : MindmapDb, level : Int32) -> MindmapNode? {
-  for i = self.nodes.length() - 1; i >= 0; i = i - 1 {
+  for i in (self.nodes.length() - 1)>=..0 {
     if self.nodes[i].level < level {
       return Some(self.nodes[i])
     }
