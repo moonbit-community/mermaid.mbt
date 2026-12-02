@@ -20,8 +20,7 @@ fn Router::segment_coords(self : Router) -> Map[(Int32, Int32), Double] {
     if !segments.is_empty() {
       let mut current_cluster = [segments[0]]
       let mut cluster_end = segments[0].4
-      for k in 1..<segments.length() {
-        let s = segments[k]
+      for s in segments[1:] {
         if s.3 < cluster_end {
           current_cluster.push(s)
           cluster_end = @model.js_max(cluster_end, s.4)
@@ -71,9 +70,8 @@ fn Router::segment_coords(self : Router) -> Map[(Int32, Int32), Double] {
         )
       }
       if neutral_tracks.is_empty() && !used_tracks.is_empty() {
-        let by_abs_score = used_tracks.to_array()
-        @d3.js_sort(by_abs_score, (a, b) => score(a).abs() - score(b).abs())
-        let best_track = by_abs_score[0]
+        @d3.js_sort(used, (a, b) => score(a).abs() - score(b).abs())
+        let best_track = used[0]
         if left_tracks.search(best_track) is Some(left_idx) {
           left_tracks.remove(left_idx) |> ignore
         }
