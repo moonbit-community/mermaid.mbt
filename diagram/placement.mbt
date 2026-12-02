@@ -29,13 +29,7 @@ pub fn Context::placement(
 ) -> Placement {
   let page = self.page
   let mut container = self.container_width()
-  // Below the `<svg>`, an inline element, the line it stands on keeps
-  // room for descenders in the font of the block mermaid renders into.
-  let line_descent = match self.config.text("fontFamily") {
-    Some(family) => @font.Stack::for_family(family).line_descent(16.0)
-    // No font of its own: the default serif of the page.
-    None => 4.0
-  }
+  let line_descent = self.line_descent()
   let max_width = floor_layout_unit(max_width)
   let used = (container : Double) => {
     let used_width = container.min(max_width)

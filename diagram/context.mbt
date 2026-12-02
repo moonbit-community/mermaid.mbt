@@ -80,6 +80,18 @@ pub fn Context::container_width(self : Context) -> Double {
 }
 
 ///|
+/// The room the line below the `<svg>` keeps: the element is inline,
+/// and the line it stands on keeps room for descenders in the font of
+/// the block mermaid renders into.
+fn Context::line_descent(self : Context) -> Double {
+  match self.config.text("fontFamily") {
+    Some(family) => @font.Stack::for_family(family).line_descent(16.0)
+    // No font of its own: the default serif of the page.
+    None => 4.0
+  }
+}
+
+///|
 /// The factor the browser draws the diagram's user units at once the
 /// `<svg>` (still `width="100%"`, no height) has the view box
 /// `0 0 width height`, the way the view box is fitted into the element
@@ -114,13 +126,7 @@ pub fn Context::view_box_scale(
     (floor_layout_unit(width), floor_layout_unit(height))
   } else {
     let mut container = self.container_width()
-    // Below the `<svg>`, an inline element, the line it stands on keeps
-    // room for descenders in the font of the block mermaid renders into.
-    let line_descent = match self.config.text("fontFamily") {
-      Some(family) => @font.Stack::for_family(family).line_descent(16.0)
-      // No font of its own: the default serif of the page.
-      None => 4.0
-    }
+    let line_descent = self.line_descent()
     let used_height = floor_layout_unit(fitted(container) * height / width)
     // The page scrolls when its content, rounded to whole pixels, is
     // taller than the viewport; the scrollbar stays even if the narrower
@@ -189,7 +195,7 @@ pub fn configure_svg_size(
 /// mermaid's `parseFontSize`: the leading integer of a size such as
 /// `"17px"`, like JavaScript's `parseInt`.
 pub fn parse_font_size(size : String) -> Double? {
-  let text = size.trim().to_owned()
+  let text = size.trim()
   let mut value = 0.0
   let mut digits = 0
   let mut negative = false
