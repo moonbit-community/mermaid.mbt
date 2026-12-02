@@ -125,12 +125,13 @@ pub fn draw(pie : Pie, context : @diagram.Context) -> Unit raise Unsupported {
     .attr("class", "slice")
     |> ignore
   }
-  let title = group
-    .append("text")
-    .text(pie.title)
-    .attr_number("x", 0.0)
-    .attr_number("y", -(HEIGHT - 50.0) / 2.0)
-    .attr("class", "pieTitleText")
+  group
+  .append("text")
+  .text(pie.title)
+  .attr_number("x", 0.0)
+  .attr_number("y", -(HEIGHT - 50.0) / 2.0)
+  .attr("class", "pieTitleText")
+  |> ignore
   // Text sizes are what the stylesheet's `font-size` declarations
   // compute to, relative units against the diagram's `fontSize`.
   let inherited = theme_font_size(theme, "fontSize", 16.0)
@@ -229,7 +230,6 @@ pub fn draw(pie : Pie, context : @diagram.Context) -> Unit raise Unsupported {
   } else {
     context.font().bbox(title_text, title_size).width
   }
-  ignore(title)
   let title_left = pie_width / 2.0 - title_width / 2.0
   let title_right = pie_width / 2.0 + title_width / 2.0
   let view_box_x = title_left.min(0.0)
