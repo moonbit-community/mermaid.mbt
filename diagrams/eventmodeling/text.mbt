@@ -124,7 +124,7 @@ fn wrap_label(label : String, max_width : Double) -> String raise {
   let words = label.split(" ").filter(word => !word.is_empty()).collect()
   let completed : Array[String] = []
   let mut next_line = ""
-  for index, word in words {
+  for word in words {
     let word = word.to_owned()
     let word_length = text_width(word + " ")
     let next_line_length = text_width(next_line)
@@ -139,9 +139,8 @@ fn wrap_label(label : String, max_width : Double) -> String raise {
     } else {
       next_line = if next_line == "" { word } else { "\{next_line} \{word}" }
     }
-    if index + 1 == words.length() {
-      completed.push(next_line)
-    }
   }
+  // The line the last word left open.
+  completed.push(next_line)
   completed.filter(line => line != "").join("<br/>")
 }
