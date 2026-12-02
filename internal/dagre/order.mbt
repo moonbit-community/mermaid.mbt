@@ -84,12 +84,7 @@ fn assign_order(
 fn init_order(g : LayoutGraph) -> Array[Array[String]] raise LayoutError {
   let visited : Map[String, Unit] = Map([])
   let simple_nodes = g.nodes().filter(v => g.children(v).is_empty())
-  let mut top : Int32? = None
-  for v in simple_nodes {
-    if nd(g, v).rank is Some(rank) && !(top is Some(current) && current >= rank) {
-      top = Some(rank)
-    }
-  }
+  let top = max_int(simple_nodes.map(v => nd(g, v).rank))
   let layers : Array[Array[String]] = match top {
     Some(top) => range(0, top + 1).map(_ => [])
     None => []
