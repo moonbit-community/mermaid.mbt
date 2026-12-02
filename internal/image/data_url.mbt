@@ -26,29 +26,20 @@ pub fn data_url_size(url : String) -> Decoded? {
   let url = cleaned.to_string()
   guard url.length() >= 5 && url[:5].to_lower() == "data:" else { return None }
   // A fragment is no part of the data.
-  let rest = match url[5:].split_once("#") {
-    Some((before_fragment, _)) => before_fragment
-    None => url[5:]
-  }
+  let rest = url[5:].before("#").unwrap_or(url[5:])
   guard rest.split_once(",") is Some((type_part, encoded)) else {
     return Some(Undecodable)
   }
-  let mut mime = type_part.trim(chars=" \t\n\r\u{0c}")
+  let mime = type_part.trim(chars=" \t\n\r\u{0c}")
   let body = percent_decode(encoded)
   // `;base64` ends the type, possibly after spaces.
-  let trimmed = mime.trim_end(chars=" ")
-  let base64 = trimmed.length() >= 6 &&
-    trimmed[trimmed.length() - 6:].to_lower() == "base64" &&
-    trimmed[:trimmed.length() - 6].trim_end(chars=" ").has_suffix(";")
-  let data = if base64 {
-    let before = trimmed[:trimmed.length() - 6].trim_end(chars=" ")
-    mime = before[:before.length() - 1]
-    match forgiving_base64(body) {
-      Some(data) => data
-      None => return Some(Undecodable)
-    }
-  } else {
-    body
+  let (mime, data) = match mime.trim_end(chars=" ").rev_split_once(";") {
+    Some((before, after)) if after.trim(chars=" ").to_lower() == "base64" =>
+      match forgiving_base64(body) {
+        Some(data) => (before, data)
+        None => return Some(Undecodable)
+      }
+    _ => (mime, body)
   }
   Some(natural_size(data, mime=mime_essence(mime)))
 }
@@ -56,10 +47,7 @@ pub fn data_url_size(url : String) -> Decoded? {
 ///|
 /// The type and subtype of a MIME type, in lower case.
 fn mime_essence(mime : StringView) -> String {
-  let essence = match mime.split_once(";") {
-    Some((before, _)) => before
-    None => mime
-  }
+  let essence = mime.before(";").unwrap_or(mime)
   essence.trim(chars=" \t\n\r\u{0c}").to_lower().to_owned()
 }
 
