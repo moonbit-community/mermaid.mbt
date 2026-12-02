@@ -72,20 +72,21 @@ fn cose(paths : ArrayView[String]) -> Unit raise CliError {
         })
       }
     ]
-    let out_edges = []
-    for i, pair in pairs {
-      let object : Map[String, Json] = { "id": Json::string(edge_ids[i]) }
-      if @cose.straight_edge(positions[pair.0], positions[pair.1])
-        is Some([start, mid, end]) {
-        object["startX"] = Json::number(start.0)
-        object["startY"] = Json::number(start.1)
-        object["midX"] = Json::number(mid.0)
-        object["midY"] = Json::number(mid.1)
-        object["endX"] = Json::number(end.0)
-        object["endY"] = Json::number(end.1)
+    let out_edges = [
+      for i, pair in pairs => {
+        let object : Map[String, Json] = { "id": Json::string(edge_ids[i]) }
+        if @cose.straight_edge(positions[pair.0], positions[pair.1])
+          is Some([start, mid, end]) {
+          object["startX"] = Json::number(start.0)
+          object["startY"] = Json::number(start.1)
+          object["midX"] = Json::number(mid.0)
+          object["midY"] = Json::number(mid.1)
+          object["endX"] = Json::number(end.0)
+          object["endY"] = Json::number(end.1)
+        }
+        Json::object(object)
       }
-      out_edges.push(Json::object(object))
-    }
+    ]
     let out : Map[String, Json] = {
       "nodes": Json::array(out_nodes),
       "edges": Json::array(out_edges),
