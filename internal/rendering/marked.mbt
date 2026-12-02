@@ -54,7 +54,7 @@ fn js_slice(text : String, start : Int32, end : Int32) -> String {
   if start >= end {
     ""
   } else {
-    text.view(start_offset=start, end_offset=end).to_owned()
+    text.exact_view(start=start, end=end).to_owned()
   }
 }
 
