@@ -113,10 +113,11 @@ pub fn collapse_short_terminal_stub(
         continue
       }
     }
-    let self_segments : Set[String] = Set([])
-    for i in 0..<(pts.length() - 1) {
-      self_segments.add(own_segment_key(pts[i], pts[i + 1]))
-    }
+    let self_segments : Set[String] = Set::from_array(
+      [
+        for i in 0..<(pts.length() - 1) => own_segment_key(pts[i], pts[i + 1])
+      ],
+    )
     let segment_crosses_other_edge = (from : @model.Pt, to : @model.Pt) => {
       for other in edges {
         if physical_equal(other, edge) {
