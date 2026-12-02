@@ -101,7 +101,7 @@ fn KanbanNode::apply_metadata(
   shape_data : String,
 ) -> Unit raise KanbanError {
   let source = if shape_data.contains("\n") {
-    shape_data + "\n"
+    "\{shape_data}\n"
   } else {
     "{\n\{shape_data}\n}"
   }
