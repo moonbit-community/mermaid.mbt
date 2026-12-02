@@ -142,10 +142,10 @@ fn ChartTheme::new(theme : @theme.Theme) -> ChartTheme raise Unsupported {
   }
   let axis = (prefix : String) => {
     let axis : AxisTheme = {
-      title_color: color(prefix + "TitleColor"),
-      label_color: color(prefix + "LabelColor"),
-      tick_color: color(prefix + "TickColor"),
-      axis_line_color: color(prefix + "LineColor"),
+      title_color: color("\{prefix}TitleColor"),
+      label_color: color("\{prefix}LabelColor"),
+      tick_color: color("\{prefix}TickColor"),
+      axis_line_color: color("\{prefix}LineColor"),
     }
     axis
   }
