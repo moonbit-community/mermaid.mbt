@@ -58,7 +58,7 @@ fn assign_coordinates(
   let lanes_used_set : Set[String?] = Set([])
   for layer in layers {
     for id in layer {
-      lanes_used_set.add(top_lane_of(id))
+      lanes_used_set.insert(top_lane_of(id))
     }
   }
   let has_null_lane = lanes_used_set.contains(None)
@@ -196,8 +196,8 @@ fn assign_coordinates(
     )
     let involved : Set[String] = Set([])
     for e in chain_edges {
-      involved.add(e.src)
-      involved.add(e.dst)
+      involved.insert(e.src)
+      involved.insert(e.dst)
     }
     for vid in involved {
       if vid == src || vid == dst {

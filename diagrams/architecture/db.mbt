@@ -1,11 +1,12 @@
 ///|
 /// A side of a node an edge leaves it from.
+#derive(Eq, Hash, Debug)
 pub(all) enum Direction {
   L
   R
   T
   B
-} derive(Eq, Hash, Debug)
+}
 
 ///|
 fn direction_of(text : String) -> Direction {
@@ -41,6 +42,7 @@ fn is_xy(a : Direction, b : Direction) -> Bool {
 
 ///|
 /// An edge between two nodes, as written.
+#derive(Debug)
 pub(all) struct Edge {
   lhs_id : String
   lhs_dir : Direction
@@ -51,31 +53,35 @@ pub(all) struct Edge {
   rhs_into : Bool
   rhs_group : Bool
   title : String?
-} derive(Debug)
+}
 
 ///|
 /// The axis of an `align` directive.
+#derive(Eq, Debug)
 pub(all) enum AlignDirection {
   Row
   Column
-} derive(Eq, Debug)
+}
 
 ///|
 /// An `align` directive: nodes that share a row or a column.
+#derive(Debug)
 pub(all) struct LayoutHint {
   direction : AlignDirection
   members : Array[String]
-} derive(Debug)
+}
 
 ///|
 /// What a node is.
+#derive(Debug)
 pub(all) enum NodeKind {
   Service(icon~ : String?, icon_text~ : String?, title~ : String?)
   Junction
-} derive(Debug)
+}
 
 ///|
 /// A service or a junction.
+#derive(Debug)
 pub struct Node {
   id : String
   kind : NodeKind
@@ -83,24 +89,26 @@ pub struct Node {
   parent : String?
   /// The edges at the node, in the order they were added.
   edges : Array[Edge]
-} derive(Debug)
+}
 
 ///|
 /// A group of nodes and groups.
+#derive(Debug)
 pub struct Group {
   id : String
   icon : String?
   title : String?
   parent : String?
-} derive(Debug)
+}
 
 ///|
 /// A pair of sides, `LR` for an edge that leaves its source on the left and
 /// enters its target on the right; never a side twice.
+#derive(Eq, Hash)
 priv struct Pair {
   source : Direction
   target : Direction
-} derive(Eq, Hash)
+}
 
 ///|
 /// `getArchitectureDirectionPair`: none for an impossible pair.
@@ -138,10 +146,11 @@ fn shift_position(position : (Int32, Int32), pair : Pair) -> (Int32, Int32) {
 ///|
 /// How two groups an edge joins are placed: side by side or one above the
 /// other.
+#derive(Eq)
 priv enum Alignment {
   Horizontal
   Vertical
-} derive(Eq)
+}
 
 ///|
 /// `getArchitectureDirectionAlignment` for an edge that does not bend.

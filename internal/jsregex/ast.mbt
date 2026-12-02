@@ -28,9 +28,10 @@ priv enum Node {
 
 ///|
 /// A pattern that cannot be compiled.
+#derive(Eq, Debug)
 pub(all) suberror RegexError {
   RegexError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The ranges `\d`, `\w` and `\s` stand for.

@@ -1,8 +1,9 @@
 ///|
 /// Why a journey could not be drawn exactly as upstream draws it.
+#derive(Eq, Debug)
 pub(all) suberror JourneyError {
   JourneyError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The `journey` section of the configuration, read once.

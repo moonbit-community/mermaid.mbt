@@ -1,14 +1,16 @@
 ///|
 /// Why a tree view could not be parsed.
+#derive(Eq, Debug)
 pub(all) suberror TreeViewError {
   TreeViewError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A feature the port does not reproduce exactly.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 let blank_runs : @jsregex.Regex = regex("[\\t ]{2,}")

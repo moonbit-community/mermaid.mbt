@@ -1,8 +1,9 @@
 ///|
 /// Text the port cannot measure exactly as the reference browser does.
+#derive(Eq, Debug)
 pub(all) suberror MeasureError {
   MeasureError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The families whose metrics are embedded, as CSS names them.

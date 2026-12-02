@@ -1,14 +1,16 @@
 ///|
 /// A chart upstream fails on while it builds or draws it.
+#derive(Eq, Debug)
 pub(all) suberror XYChartError {
   XYChartError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A chart whose rendering depends on something that is not ported.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// What an axis shows: named categories in bands, or a range of numbers.

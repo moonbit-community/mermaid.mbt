@@ -8,9 +8,10 @@
 
 ///|
 /// The layout failed, as dagre's does by throwing.
+#derive(Debug)
 pub(all) suberror LayoutError {
   LayoutError(String)
-} derive(Debug)
+}
 
 ///|
 /// What dagre reads of the label of the graph it lays out. An attribute
@@ -58,10 +59,11 @@ pub(all) struct EdgeAttrs {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Point {
   x : Double
   y : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// What the layout writes back to the label of a node: its centre, and

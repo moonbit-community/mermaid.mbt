@@ -6,6 +6,7 @@
 
 ///|
 /// Why a layout fails.
+#derive(Eq, Debug)
 pub(all) suberror FcoseError {
   /// What the port cannot reproduce exactly and refuses.
   Unsupported(String)
@@ -13,7 +14,7 @@ pub(all) suberror FcoseError {
   /// the repulsion grid cannot be built: upstream's `RangeError` "Invalid
   /// array length".
   InvalidArrayLength
-} derive(Eq, Debug)
+}
 
 ///|
 /// A node to lay out, with the nodes inside it.
@@ -44,10 +45,11 @@ pub(all) struct Edge {
 ///|
 /// A relative placement constraint: `left` left of `right` (or `top`
 /// above `bottom`) by at least `gap` between centres.
+#derive(Debug)
 pub(all) enum Relative {
   Horizontal(left~ : String, right~ : String, gap~ : Double)
   Vertical(top~ : String, bottom~ : String, gap~ : Double)
-} derive(Debug)
+}
 
 ///|
 /// fcose's `alignmentConstraint` and `relativePlacementConstraint`.
@@ -71,13 +73,14 @@ pub(all) struct Options {
 
 ///|
 /// A node where the layout put it: its top left corner and size.
+#derive(Debug, ToJson)
 pub(all) struct Placed {
   id : String
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(Debug, ToJson)
+}
 
 ///|
 /// Told the nodes, in upstream's order, at the steps of a run.

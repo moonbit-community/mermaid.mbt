@@ -1,8 +1,9 @@
 ///|
 /// No diagram type matches the text.
+#derive(Eq, Debug)
 pub(all) suberror UnknownDiagramError {
   UnknownDiagramError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 fn is_space(c : Char) -> Bool {

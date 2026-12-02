@@ -1,12 +1,13 @@
 ///|
 /// Where an axis sits relative to what it measures, which is also the
 /// side its ticks and labels point to.
+#derive(Eq)
 pub(all) enum Orient {
   Top
   Right
   Bottom
   Left
-} derive(Eq)
+}
 
 ///|
 /// d3-axis: draw an axis into `group`, as `group.call(axis)` does on an

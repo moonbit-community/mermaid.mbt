@@ -45,12 +45,13 @@ let color_keywords : Array[String] = [
 
 ///|
 /// What one argument of a color function is.
+#derive(Eq)
 priv enum ColorArgument {
   Number
   Percentage
   Angle
   Nothing
-} derive(Eq)
+}
 
 ///|
 /// Classify one argument of a color function: a number, optionally with a

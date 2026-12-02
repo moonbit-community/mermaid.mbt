@@ -3,9 +3,10 @@
 
 ///|
 /// Text the port cannot sanitize exactly as upstream does.
+#derive(Eq, Debug)
 pub(all) suberror SanitizeError {
   SanitizeError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Inline elements the sanitizer lets through unchanged.

@@ -1,27 +1,31 @@
 ///|
 /// What the port cannot reproduce exactly and therefore refuses.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// An event model that is invalid, with upstream's message.
+#derive(Eq, Debug)
 pub(all) suberror Invalid {
   Invalid(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// What a frame stands for, which decides its swimlane and its colors.
+#derive(Eq, Debug)
 pub(all) enum EntityType {
   Ui
   Processor
   ReadModel
   Command
   Event
-} derive(Eq, Debug)
+}
 
 ///|
 /// A frame of the timeline: a box.
+#derive(Debug)
 pub struct Frame {
   /// A reset frame takes no relation from the frame before it.
   reset : Bool
@@ -36,7 +40,7 @@ pub struct Frame {
   data_reference : String?
   /// Data on the frame's own line, with its delimiters.
   data_inline : String?
-} derive(Debug)
+}
 
 ///|
 /// A parsed event model: the frames, and the data blocks they refer to.

@@ -11,6 +11,7 @@
 
 ///|
 /// What loading an image tells about its natural size.
+#derive(Eq, Debug)
 pub(all) enum Decoded {
   /// The natural width and height, in CSS pixels.
   Size(Int32, Int32)
@@ -21,7 +22,7 @@ pub(all) enum Decoded {
   /// or an SVG image whose size depends on what the port does not
   /// evaluate.
   Unknown(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The message of the error `img.decode()` rejects with.

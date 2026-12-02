@@ -132,6 +132,7 @@ fn first_non_space(text : String) -> Int32 {
 
 ///|
 /// The kinds of block marked's lexer finds.
+#derive(Eq)
 priv enum BlockKind {
   Space
   Code
@@ -143,7 +144,7 @@ priv enum BlockKind {
   Definition
   Table
   Para
-} derive(Eq)
+}
 
 ///|
 /// A block token: its raw text, and what its inline tokens are lexed from

@@ -1,17 +1,19 @@
 ///|
 /// d3-sankey's node alignments: which column a node is put in.
+#derive(Eq, Debug)
 pub(all) enum SankeyAlign {
   Left
   Right
   Center
   Justify
-} derive(Eq, Debug)
+}
 
 ///|
 /// d3-sankey refuses graphs with a cycle.
+#derive(Eq, Debug)
 pub(all) suberror SankeyError {
   CircularLink
-} derive(Eq, Debug)
+}
 
 ///|
 /// A node as d3-sankey lays it out. Links are referred to by their index

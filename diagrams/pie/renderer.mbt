@@ -12,9 +12,10 @@ const HEIGHT : Double = 450.0
 
 ///|
 /// What the port cannot reproduce exactly and therefore refuses.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The font size the browser computes for the theme variable `name`,

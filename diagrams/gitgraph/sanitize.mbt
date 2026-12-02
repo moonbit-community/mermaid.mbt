@@ -1,8 +1,9 @@
 ///|
 /// What the port cannot reproduce exactly and therefore refuses.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// mermaid's `lineBreakRegex`.

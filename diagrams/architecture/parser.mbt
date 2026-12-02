@@ -1,11 +1,12 @@
 ///|
 /// Why an architecture diagram cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror ArchitectureError {
   /// The diagram is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A `group` statement.

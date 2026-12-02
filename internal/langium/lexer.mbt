@@ -6,9 +6,10 @@
 
 ///|
 /// A syntax error, with the offset it was detected at.
+#derive(Eq, Debug)
 pub(all) suberror ParseError {
   ParseError(message~ : String, offset~ : Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 pub struct Lexer {

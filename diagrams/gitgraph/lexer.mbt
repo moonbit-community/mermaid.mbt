@@ -5,6 +5,7 @@
 // error upstream, so it is reproduced rather than approximated.
 
 ///|
+#derive(Eq)
 priv enum TokenKind {
   Keyword(String)
   AccDescr
@@ -14,7 +15,7 @@ priv enum TokenKind {
   Str
   Newline
   Reference
-} derive(Eq)
+}
 
 ///|
 priv struct Token {

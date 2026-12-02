@@ -2,9 +2,10 @@
 
 ///|
 /// The diagram could not be read or drawn.
+#derive(Eq, Debug)
 pub(all) suberror StateError {
   StateError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A class defined with `classDef`.

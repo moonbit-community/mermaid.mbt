@@ -10,13 +10,14 @@
 const NONE : Int32 = 0x7fffffff
 
 ///|
+#derive(Eq)
 priv enum Keyword {
   Garbage
   MonthName
   AmPm
   TimeZoneName
   TimeSeparator
-} derive(Eq)
+}
 
 ///|
 priv enum Token {

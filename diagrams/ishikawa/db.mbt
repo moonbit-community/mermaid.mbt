@@ -1,8 +1,9 @@
 ///|
 /// A feature the port does not reproduce exactly.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The effect or one of its causes.

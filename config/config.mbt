@@ -12,10 +12,11 @@ pub struct Config {
 
 ///|
 /// A configuration error.
+#derive(Eq, Debug)
 pub(all) suberror ConfigError {
   /// A theme variable is not a color mermaid can compute with.
   InvalidColor(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Map a diagram type to the configuration key holding its section.

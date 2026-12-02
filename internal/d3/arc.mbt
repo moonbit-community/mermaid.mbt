@@ -1,12 +1,13 @@
 ///|
 /// One slice computed by `pie`: the datum's index, its value and its
 /// angular extent, with angle zero at twelve o'clock.
+#derive(Debug)
 pub(all) struct PieArc {
   index : Int32
   value : Double
   start_angle : Double
   end_angle : Double
-} derive(Debug)
+}
 
 ///|
 /// d3's `pie()` with no sorting and no padding: consecutive slices around

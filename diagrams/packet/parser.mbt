@@ -2,11 +2,12 @@
 /// A run of bits with one label, on one row.
 /// Bit positions are JavaScript numbers, as upstream's: a fractional
 /// `bitsPerRow` cuts rows at fractional bits.
+#derive(Debug)
 pub struct Block {
   start : Double
   end : Double
   label : String
-} derive(Debug)
+}
 
 ///|
 /// A parsed packet diagram: its blocks laid out in rows.

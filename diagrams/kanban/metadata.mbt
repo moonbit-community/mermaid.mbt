@@ -3,6 +3,7 @@
 
 ///|
 /// A value of a metadata block.
+#derive(Eq, Debug)
 priv enum Meta {
   Null
   Bool(Bool)
@@ -10,7 +11,7 @@ priv enum Meta {
   Text(String)
   List(Array[Meta])
   Record(Map[String, Meta])
-} derive(Eq, Debug)
+}
 
 ///|
 /// JavaScript's truthiness.

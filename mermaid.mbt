@@ -1,5 +1,6 @@
 ///|
 /// Why a diagram could not be rendered.
+#derive(Eq, Debug)
 pub(all) suberror MermaidError {
   /// No diagram type matches the text.
   UnknownDiagram(String)
@@ -12,7 +13,7 @@ pub(all) suberror MermaidError {
   /// Upstream fails as well while drawing the diagram, with this message:
   /// an image that cannot be decoded.
   Render(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The failure as a message for people: what kind of failure it is, then

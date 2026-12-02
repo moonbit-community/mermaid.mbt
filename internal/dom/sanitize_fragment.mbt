@@ -2,9 +2,10 @@
 
 ///|
 /// Text the sanitizer would change in a way this model does not cover.
+#derive(Eq, Debug)
 pub(all) suberror SanitizeError {
   Unmodelled(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Elements that come out of the sanitizer as they went in, as long as

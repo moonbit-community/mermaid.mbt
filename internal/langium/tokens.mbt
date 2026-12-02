@@ -49,11 +49,12 @@ pub fn terminal_token(
 
 ///|
 /// A token: the name of its type, its text and where it starts.
+#derive(Debug)
 pub(all) struct Token {
   kind : String
   text : String
   offset : Int32
-} derive(Debug)
+}
 
 ///|
 /// The end of the match of a token type at `at`, if it matches there.

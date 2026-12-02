@@ -275,7 +275,7 @@ fn ErDb::add_sub_graph(
         if trimmed == "" || seen.contains(trimmed) {
           continue
         }
-        seen.add(trimmed)
+        seen.insert(trimmed)
         nodes.push(name)
       }
     }
@@ -284,7 +284,7 @@ fn ErDb::add_sub_graph(
   let taken : Set[String] = Set([])
   for sub_graph in self.sub_graphs {
     for node in sub_graph.nodes {
-      taken.add(node)
+      taken.insert(node)
     }
   }
   let sub_graph : SubGraph = {

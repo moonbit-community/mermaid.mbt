@@ -56,7 +56,7 @@ fn normalize_graph(g : Graph) -> Graph {
     if seen.contains(key) {
       continue
     }
-    seen.add(key)
+    seen.insert(key)
     edges.push(e)
   }
   let nodes = node_by_id.keys().collect()
@@ -122,8 +122,8 @@ fn sorted_zero_in_degree_nodes(
   @d3.js_sort(sorted, @model.locale_compare)
   let linked : Set[String] = Set([])
   for e in g.edges {
-    linked.add(e.src)
-    linked.add(e.dst)
+    linked.insert(e.src)
+    linked.insert(e.dst)
   }
   let is_unconnected = (id : String) => {
     !linked.contains(id) &&

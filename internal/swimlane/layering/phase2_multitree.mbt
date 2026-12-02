@@ -67,7 +67,7 @@ fn build_driving_tree(
   let root_set : Set[String] = Set([])
   for node in g.nodes {
     if parent.get(node) is (None | Some(None)) {
-      root_set.add(node)
+      root_set.insert(node)
     }
   }
   let roots = root_set.to_array()
@@ -143,7 +143,7 @@ fn compute_subtree_cross_counts(
       parent_idx[idx] = -1
       depth[idx] = 0
       if !seen.contains(node) {
-        seen.add(node)
+        seen.insert(node)
         queue.push(node)
       }
     }
@@ -158,7 +158,7 @@ fn compute_subtree_cross_counts(
       guard index_of.get(child) is Some(child_idx) else { continue }
       parent_idx[child_idx] = current_idx
       depth[child_idx] = depth[current_idx] + 1
-      seen.add(child)
+      seen.insert(child)
       queue.push(child)
     }
   }
@@ -169,7 +169,7 @@ fn compute_subtree_cross_counts(
     guard index_of.get(node) is Some(idx) else { continue }
     parent_idx[idx] = -1
     depth[idx] = 0
-    seen.add(node)
+    seen.insert(node)
   }
   // `Math.max(1, Math.ceil(Math.log2(Math.max(1, n))) + 1)`
   let mut ceil_log2 = 0
@@ -253,7 +253,7 @@ fn compute_subtree_cross_counts(
   let cross_counts : Map[String, Map[String, Int32]] = Map([])
   let visited : Set[String] = Set([])
   fn dfs(node : String) -> Map[Int32, Int32] {
-    visited.add(node)
+    visited.insert(node)
     let accumulator = match index_of.get(node) {
       Some(idx) => own_counts[idx].copy()
       None => Map([])
@@ -359,7 +359,7 @@ fn emit_nodes_in_tree_order(
     if emitted.contains(node) {
       return
     }
-    emitted.add(node)
+    emitted.insert(node)
     let layer = rank_of.get(node).unwrap_or(0)
     layers[layer].push(node)
     for child in order_children(node) {
@@ -374,7 +374,7 @@ fn emit_nodes_in_tree_order(
     if !emitted.contains(node) {
       let layer = rank_of.get(node).unwrap_or(0)
       layers[layer].push(node)
-      emitted.add(node)
+      emitted.insert(node)
     }
   }
   layers
@@ -390,7 +390,7 @@ fn deduplicate_layers(layers : Array[Array[String]]) -> Array[Array[String]] {
       if seen.contains(id) {
         continue
       }
-      seen.add(id)
+      seen.insert(id)
       deduped.push(id)
     }
     deduped

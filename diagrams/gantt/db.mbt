@@ -1,11 +1,12 @@
 ///|
 /// Why a Gantt chart cannot be drawn: where upstream throws while it
 /// parses a task or works out its dates.
+#derive(Eq, Debug)
 pub(all) suberror GanttError {
   GanttError(String)
   /// Something upstream renders that the port does not reproduce.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Where a task's start comes from.

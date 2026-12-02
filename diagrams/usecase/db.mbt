@@ -1,11 +1,12 @@
 ///|
 /// What goes wrong while a use case diagram is read or drawn.
+#derive(Eq, Debug)
 pub(all) suberror UsecaseError {
   /// The source is not a use case diagram upstream accepts.
   Invalid(String)
   /// Upstream accepts it; the port cannot reproduce what it makes of it.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The markers of an association: mermaid's `ARROW_TYPE`.

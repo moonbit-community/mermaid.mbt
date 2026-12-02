@@ -1,8 +1,9 @@
 ///|
 /// A syntax or lexical error, worded as jison words it.
+#derive(Eq, Debug)
 pub(all) suberror ParseError {
   ParseError(message~ : String, line~ : Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The end-of-input token.

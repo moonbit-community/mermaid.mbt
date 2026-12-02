@@ -2,12 +2,13 @@
 
 ///|
 /// What goes wrong while a kanban diagram is read or drawn.
+#derive(Eq, Debug)
 pub(all) suberror KanbanError {
   /// The source is not a kanban diagram upstream accepts.
   Invalid(String)
   /// Upstream accepts it; the port cannot reproduce what it makes of it.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A node of the diagram: a section, or an item of one.

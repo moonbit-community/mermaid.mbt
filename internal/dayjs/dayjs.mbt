@@ -14,9 +14,10 @@ pub struct Dayjs {
 ///|
 /// Where upstream fails with a JavaScript `TypeError`: mermaid does not
 /// load the plugins some format tokens need (`w`, `gggg`, `z`, ...).
+#derive(Eq, Debug)
 pub(all) suberror DayjsError {
   DayjsError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// `dayjs(date)` for a `Date` (or a time value).

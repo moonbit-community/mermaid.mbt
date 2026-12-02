@@ -3,12 +3,13 @@
 
 ///|
 /// The diagram could not be laid out.
+#derive(Eq, Debug)
 pub(all) suberror LayoutError {
   LayoutError(String)
   /// Upstream fails as well, with this message: an image that cannot be
   /// decoded.
   UpstreamError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The definitions the look's stylesheet rules point at: mermaid's
@@ -108,7 +109,7 @@ fn node_dir(node : Node, by_id : Map[String, Node], diagram : String) -> String 
       !seen.contains(parent_id) else {
       break
     }
-    seen.add(parent_id)
+    seen.insert(parent_id)
     guard by_id.get(parent_id) is Some(parent) else { break }
     current = parent
   }

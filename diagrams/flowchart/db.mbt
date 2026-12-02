@@ -95,9 +95,10 @@ pub struct FlowDb {
 
 ///|
 /// A flowchart that cannot be built from its source.
+#derive(Eq, Debug)
 pub(all) suberror FlowError {
   FlowError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// An empty database.

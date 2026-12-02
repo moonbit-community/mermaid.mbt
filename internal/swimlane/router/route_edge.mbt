@@ -381,7 +381,7 @@ fn Router::try_fast_path(
     p_dst_anchor.copy(),
     p_dst_port.copy(),
   ])
-  self.straight_intra_lane_edges.add(i)
+  self.straight_intra_lane_edges.insert(i)
   let orientation : Orient = if anchors_same_y { Horizontal } else { Vertical }
   let (coord, from, to) = if anchors_same_y {
     (

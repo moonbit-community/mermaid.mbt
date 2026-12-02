@@ -1,11 +1,12 @@
 ///|
 /// Why a treemap cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror TreemapError {
   /// The diagram is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A row of the diagram text.
@@ -15,7 +16,7 @@ priv enum Row {
     name~ : String,
     /// The value of a leaf; a section has none.
     value~ : Double?,
-    class_selector~ : String?
+    class_selector~ : String?,
   )
   ClassDef(name~ : String, style_text~ : String)
 }

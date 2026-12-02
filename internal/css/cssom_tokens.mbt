@@ -5,6 +5,7 @@
 
 ///|
 /// A token of CSS Syntax Level 3.
+#derive(Eq, Debug)
 priv enum Token {
   Ident(String)
   Function(String)
@@ -34,7 +35,7 @@ priv enum Token {
   RightParen
   LeftBrace
   RightBrace
-} derive(Eq, Debug)
+}
 
 ///|
 priv struct Tokenizer {

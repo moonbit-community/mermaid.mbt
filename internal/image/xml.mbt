@@ -488,7 +488,7 @@ fn XmlParser::start_tag(
     self.equals()
     let value = self.attribute_value()
     guard !seen.contains(attribute) else { raise Malformed }
-    seen.add(attribute)
+    seen.insert(attribute)
     attributes.push((attribute, value))
   }
   abort("unreachable")
@@ -575,7 +575,7 @@ fn bind_namespaces(
         guard resolve(prefix) is Some(uri) else { raise Malformed }
         let key = "\{uri} \{local_part}"
         guard !qualified.contains(key) else { raise Malformed }
-        qualified.add(key)
+        qualified.insert(key)
       }
     }
   }

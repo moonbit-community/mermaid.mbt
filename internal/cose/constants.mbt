@@ -11,9 +11,10 @@
 
 ///|
 /// The layout does not cover this graph, or cannot be exact for it.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// `Integer.MAX_VALUE` and `MIN_VALUE`, the library's infinities.

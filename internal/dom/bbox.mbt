@@ -1,12 +1,13 @@
 ///|
 /// A bounding box in user units, as `getBBox()` reports it. The browser
 /// computes these in 32-bit floats.
+#derive(Eq, Debug)
 pub(all) struct Rect {
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// A box as Blink's `gfx::RectF` holds it: origin and size in 32-bit
@@ -214,7 +215,7 @@ priv enum Transform {
     c~ : Double,
     d~ : Double,
     e~ : Double,
-    f~ : Double
+    f~ : Double,
   )
 }
 

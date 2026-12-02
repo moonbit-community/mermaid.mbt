@@ -23,9 +23,10 @@ pub struct Timeline {
 
 ///|
 /// An event without a period to belong to.
+#derive(Eq, Debug)
 pub(all) suberror TimelineError {
   TimelineError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 fn Timeline::new() -> Timeline {

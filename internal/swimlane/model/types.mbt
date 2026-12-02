@@ -7,10 +7,11 @@
 
 ///|
 /// A point. Mutable, as upstream moves points in place.
+#derive(Debug)
 pub(all) struct Pt {
   mut x : Double
   mut y : Double
-} derive(Debug)
+}
 
 ///|
 /// A new point: the object literal `{ x, y }`.
@@ -26,12 +27,13 @@ pub fn Pt::copy(self : Pt) -> Pt {
 
 ///|
 /// An axis-aligned rectangle by its sides.
+#derive(Eq, Debug)
 pub(all) struct Rect {
   left : Double
   right : Double
   top : Double
   bottom : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// A node of the layout: a lane (a top-level group), a nested group, a
