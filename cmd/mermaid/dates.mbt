@@ -89,7 +89,7 @@ fn dates(path : String) -> Unit raise CliError {
         )
       }
       { "log10": String(bits), .. } => {
-        let x = (@string.parse_int64(bits, base=16) catch { _ => 0L }).reinterpret_as_double()
+        let x = (@string.parse_int64(bits, radix=16) catch { _ => 0L }).reinterpret_as_double()
         number_or_null(@jsmath.floor_log10(x))
       }
       { "pow10": Number(n, ..), .. } =>
