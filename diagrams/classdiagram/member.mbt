@@ -67,7 +67,7 @@ fn ClassMember::new(
     }
   } else {
     let length = input.length()
-    let first = if length > 0 { input[:1].to_owned() } else { "" }
+    let first = input[:1].to_owned()
     let last = if length > 0 { input[length - 1:].to_owned() } else { "" }
     if is_visibility(first) {
       visibility = first
