@@ -5,7 +5,6 @@ fn RequirementDb::layout_data(
 ) -> (Array[@rendering.Node], Array[@rendering.Edge]) {
   let look = self.config.text("look").unwrap_or("classic")
   let nodes : Array[@rendering.Node] = []
-  let edges : Array[@rendering.Edge] = []
   for _, requirement in self.requirements {
     nodes.push(
       @rendering.Node::new(
@@ -48,9 +47,9 @@ fn RequirementDb::layout_data(
       ),
     )
   }
-  for counter, relation in self.relations {
-    let contains = relation.type_ == "contains"
-    edges.push(
+  let edges : Array[@rendering.Edge] = [
+    for counter, relation in self.relations => {
+      let contains = relation.type_ == "contains"
       @rendering.Edge::new(
         id="\{relation.src}-\{relation.dst}-\{counter}",
         start=relation.src,
@@ -72,8 +71,8 @@ fn RequirementDb::layout_data(
         ],
         look~,
         labelpos="c",
-      ),
-    )
-  }
+      )
+    }
+  ]
   (nodes, edges)
 }
