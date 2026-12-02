@@ -104,7 +104,7 @@ pub fn require_glyphs(
   let blank = (c : Char) => {
     c is (' ' | '\t' | '\n' | '\r' | '\u{0b}' | '\u{0c}')
   }
-  let drawn = String::from_array(text.iter().filter(c => !blank(c)).collect())
+  let drawn = String::from_array([ for c in text if !blank(c) => c ])
   if !font.covers(drawn) {
     raise MeasureError("text needs a fallback font to be measured: \{text}")
   }
