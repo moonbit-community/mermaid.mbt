@@ -777,18 +777,12 @@ pub fn draw(
   let box_stopx = bounds.stopx.unwrap_or(0.0)
   let box_stopy = bounds.stopy.unwrap_or(0.0)
   // Tall or wide menus need room too.
-  let mut box_height = box_stopy - box_starty
-  if box_height < popup_height {
-    box_height = popup_height
-  }
+  let box_height = (box_stopy - box_starty).max(popup_height)
   let mut height = box_height + 2.0 * conf.diagram_margin_y
   if conf.mirror_actors {
     height = height - conf.box_margin + conf.bottom_margin_adj
   }
-  let mut box_width = box_stopx - box_startx
-  if box_width < popup_width {
-    box_width = popup_width
-  }
+  let box_width = (box_stopx - box_startx).max(popup_width)
   let width = box_width + 2.0 * conf.diagram_margin_x
   if db.title != "" {
     svg
