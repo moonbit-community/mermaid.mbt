@@ -24,9 +24,9 @@ fn shape(node : @railroad.Node) -> String {
 fn dump(diagram_type : String, source : String) -> Json {
   let railroad = @railroad.parse(diagram_type, source) catch {
     @langium.ParseError(message~, ..) =>
-      return Json::string("syntax: " + message)
+      return Json::string("syntax: \{message}")
     @railroad.Unsupported(message) =>
-      return Json::string("unsupported: " + message)
+      return Json::string("unsupported: \{message}")
     _ => return Json::string("error")
   }
   let rules : Map[String, Json] = Map([])
