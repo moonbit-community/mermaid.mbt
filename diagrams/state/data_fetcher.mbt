@@ -116,7 +116,7 @@ fn state_dom_id(id : String, counter : Int32, kind~ : String = "") -> String {
 /// Add a node, or replace the fields of the one with its id: mermaid's
 /// `insertOrUpdateNode`.
 fn DataFetcher::insert_or_update(self : DataFetcher, node : NodeData) -> Unit {
-  if node.id == "" || node.id == "</join></fork>" || node.id == "</choice>" {
+  if node.id is ("" | "</join></fork>" | "</choice>") {
     return
   }
   if node.css_classes != "" {
