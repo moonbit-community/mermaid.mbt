@@ -133,8 +133,8 @@ fn Layout::position_label(
   if node.css_class is Some(css_class) {
     classes += " \{css_class}"
   }
-  let icon_offset = ICON_SIZE + ICON_GAP
   let icon = node_icon(node, self.icons)
+  let icon_offset = if icon is Some(_) { ICON_SIZE + ICON_GAP } else { 0.0 }
   if icon is Some(icon) {
     group
     .append("g")
@@ -162,13 +162,9 @@ fn Layout::position_label(
   }
   let (label_width, label_height) = text_size(font, node.name, self.font_size)
   let height = label_height + self.padding_y * 2.0
-  let label_x = x +
-    self.padding_x +
-    (if icon is Some(_) { icon_offset } else { 0.0 })
+  let label_x = x + self.padding_x + icon_offset
   label.attr_number("x", label_x).attr_number("y", y + height / 2.0) |> ignore
-  let width = label_width +
-    self.padding_x * 2.0 +
-    (if icon is Some(_) { icon_offset } else { 0.0 })
+  let width = label_width + self.padding_x * 2.0 + icon_offset
   let highlighted = has_class(node, "highlight")
   if highlighted {
     group
