@@ -18,10 +18,8 @@ fn intersect_line_ellipse(
   center_x : Double,
   center_y : Double,
 ) -> (Double, Double)? {
-  let mut disp_x = center_x - x
-  let mut disp_y = center_y - y
-  disp_x = disp_x / default_node_radius
-  disp_y = disp_y / default_node_radius
+  let disp_x = (center_x - x) / default_node_radius
+  let disp_y = (center_y - y) / default_node_radius
   let len = (disp_x * disp_x + disp_y * disp_y).sqrt()
   let new_length = len - 1.0
   if new_length < 0.0 {
