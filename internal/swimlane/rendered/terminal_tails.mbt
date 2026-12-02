@@ -122,9 +122,8 @@ pub fn swap_destination_terminal_tails_to_reduce_crossings(
       }
     }
     for _, destination_edges in by_destination {
-      for i in 0..<destination_edges.length() {
+      for i, first in destination_edges {
         for j in (i + 1)..<destination_edges.length() {
-          let first = destination_edges[i]
           let second = destination_edges[j]
           let first_points = route_of(visible[first])
           let second_points = route_of(visible[second])
