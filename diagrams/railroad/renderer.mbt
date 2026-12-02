@@ -199,7 +199,7 @@ fn Renderer::choice(
         arc_radius,
         !below,
         total_width - arc_radius,
-        elem_center_y + (if below { -arc_radius } else { arc_radius }),
+        elem_center_y - toward,
       )
       .line_to(total_width - arc_radius, center_y + toward)
       .arc_to(arc_radius, below, total_width, center_y)
@@ -364,7 +364,7 @@ fn Renderer::rule(
     .append("g")
     .attr("class", "railroad-rule")
     .attr("transform", "translate(0, \{n(y)})")
-  let rule_name = rule.name + " ="
+  let rule_name = "\{rule.name} ="
   let name_width = self.measure(rule_name).0 + 20.0
   let definition_x = name_width + 20.0
   let definition_group = group.append("g")
