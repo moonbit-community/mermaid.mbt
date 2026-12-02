@@ -65,8 +65,7 @@ fn AgentDb::layout_data(
     }
     found
   }
-  for i in (sub_graphs.length() - 1)>=..0 {
-    let sg = sub_graphs[i]
+  for sg in sub_graphs.rev_iter() {
     if hidden.contains(sg.id) {
       continue
     }
@@ -83,8 +82,7 @@ fn AgentDb::layout_data(
     }
   }
   let slot = self.container_slots(parent_db)
-  for i in (sub_graphs.length() - 1)>=..0 {
-    let sg = sub_graphs[i]
+  for sg in sub_graphs.rev_iter() {
     if hidden.contains(sg.id) {
       continue
     }
