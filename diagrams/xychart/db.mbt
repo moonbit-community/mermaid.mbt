@@ -179,10 +179,10 @@ fn XYChart::add_plot(
   title : String,
   points : Array[(Double, String)],
 ) -> Unit raise @journeycommon.SanitizeError {
-  let labels = []
-  for point in points {
-    labels.push(if point.1 == "" { "" } else { text_sanitizer(point.1) })
-  }
+  let labels = points.map(point => {
+    guard point.1 != "" else { "" }
+    text_sanitizer(point.1)
+  })
   let data = self.transform_data(points.map(point => point.0))
   // Only lines have labels at their points, and only when one is given.
   let point_labels = if kind is Line && labels.any(label => label != "") {
