@@ -223,12 +223,6 @@ fn compile_format(format : String) -> Array[Piece]? {
 }
 
 ///|
-/// `text.slice(start)`.
-fn tail(text : String, start : Int32) -> String {
-  text[start:].to_owned()
-}
-
-///|
 /// `text.replace(part, "")`: drop the first occurrence.
 fn remove_first(text : String, part : String) -> String {
   match text.split_once(part) {
@@ -269,7 +263,9 @@ fn parse_lenient(
         guard token_pattern(token) is Some(pattern) else { return nan }
         // The value is searched for from the current position on, then
         // cut out of the string wherever it first occurs.
-        guard pattern.exec(tail(rest, start)) is Some(found) else { return nan }
+        guard pattern.exec(rest[start:].to_owned()) is Some(found) else {
+          return nan
+        }
         guard parts.store(token, found.text()) is Some(_) else { return nan }
         rest = remove_first(rest, found.text())
       }
