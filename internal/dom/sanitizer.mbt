@@ -3,13 +3,9 @@
 // here whether the attribute survives.
 
 ///|
-let clobbering_set : Map[String, Unit] = {
-  let set : Map[String, Unit] = Map([])
-  for name in clobbering_names {
-    set[name] = ()
-  }
-  set
-}
+let clobbering_set : Map[String, Unit] = Map(
+  clobbering_names.map(name => (name, ())),
+)
 
 ///|
 /// Whether an `id` or `name` attribute with this value is removed: the
