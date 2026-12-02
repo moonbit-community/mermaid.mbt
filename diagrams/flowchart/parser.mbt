@@ -80,11 +80,7 @@ fn FlowDb::reduce(
   // `$$[$0 - k]`
   let v = (k : Int32) => values[n - 1 - k]
   let text_json = (text : Json, kind : String) => {
-    let object : Map[String, Json] = {
-      "text": text,
-      "type": Json::string(kind),
-    }
-    Json::object(object)
+    Json::object({ "text": text, "type": Json::string(kind) })
   }
   let vertex = (id : Json, text : Json, shape : String) => {
     match text_object(text) {
