@@ -428,7 +428,7 @@ fn an_plus_b(items : Array[Component]) -> String raise CssomError {
       dash_b(rest)
     } else if suffix.has_prefix("-") &&
       suffix[1:].all(c => c is ('0'..<='9')) &&
-      rest.filter(token => token != Whitespace).is_empty() {
+      rest.all(token => token == Whitespace) {
       -integer_text(suffix[1:])
     } else {
       raise Invalid
