@@ -198,9 +198,9 @@ fn intersection_area(circles : Array[Circle]) -> (Double, Array[Arc]) {
     // No crossing inside: the smallest circle lies in all the others, or
     // nothing is shared.
     let mut smallest = circles[0]
-    for i in 1..<circles.length() {
-      if circles[i].radius < smallest.radius {
-        smallest = circles[i]
+    for circle in circles[1:] {
+      if circle.radius < smallest.radius {
+        smallest = circle
       }
     }
     let mut disjoint = false
@@ -251,12 +251,8 @@ fn circle_path(x : Double, y : Double, r : Double) -> String {
 /// share, with nothing rounded.
 fn intersection_area_path(circles : Array[Circle]) -> String {
   let n = @dom.number
-  let arcs = if circles.length() == 0 {
-    []
-  } else {
-    intersection_area(circles).1
-  }
-  if arcs.length() == 0 {
+  let arcs = if circles.is_empty() { [] } else { intersection_area(circles).1 }
+  if arcs.is_empty() {
     return "M 0 0"
   }
   if arcs is [arc] {
