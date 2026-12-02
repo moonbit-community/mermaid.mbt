@@ -256,13 +256,12 @@ fn write_back(
     // every lane at least as wide as its content where possible.
     let d = [ for i in 0..<(count - 1) => centers[i + 1] - centers[i] ]
     let u = Array::make(count, 0.0)
-    for i in 0..<(count - 1) {
-      u[i + 1] = 2.0 * d[i] - u[i]
+    for i, distance in d {
+      u[i + 1] = 2.0 * distance - u[i]
     }
     let mut lower_bound = 0.0
     let mut upper_bound = @double.infinity
-    for i in 0..<count {
-      let base_w = base_widths[i]
+    for i, base_w in base_widths {
       if i % 2 == 0 {
         lower_bound = @model.js_max(lower_bound, base_w - u[i])
       } else {
@@ -274,10 +273,10 @@ fn write_back(
     } else {
       lower_bound
     }
-    for i in 0..<count {
+    for i, lane_id in lane_ids {
       let w = u[i] + (if i % 2 == 0 { x } else { -x })
       let final_width = @model.js_max(base_widths[i], w)
-      lane_widths[lane_ids[i]] = final_width
+      lane_widths[lane_id] = final_width
     }
   }
   for lane in top_level_groups {
