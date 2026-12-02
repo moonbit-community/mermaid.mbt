@@ -347,7 +347,7 @@ fn ClassDb::set_css_class(
 ) -> Unit raise ClassError {
   for id in ids.split(",") {
     if self.styled_class(id.to_owned()) is Some(node) {
-      node.css_classes += " " + class_name
+      node.css_classes += " \{class_name}"
     }
   }
 }
