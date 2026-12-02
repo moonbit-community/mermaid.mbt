@@ -200,11 +200,7 @@ fn draw_line(
 /// have together, and the most any one of them has.
 fn side_stats(nodes : Array[Node]) -> (Double, Double) {
   fn count(node : Node) -> Double {
-    let mut sum = 0.0
-    for child in node.children {
-      sum = sum + 1.0 + count(child)
-    }
-    sum
+    node.children.fold(init=0.0, (sum, child) => sum + 1.0 + count(child))
   }
 
   let mut total = 0.0
@@ -689,13 +685,12 @@ pub fn draw(
     if causes.get(p * 2 + 1) is Some(cause) {
       drawing.draw_branch(pair, cause, spine_x, spine_y, 1.0, lower_len)
     }
-    let mut left = 1.0 / 0.0
+    spine_x = 1.0 / 0.0
     for box in drawing.labels {
-      if box.x < left {
-        left = box.x
+      if box.x < spine_x {
+        spine_x = box.x
       }
     }
-    spine_x = left
   }
   match spine {
     Some(spine) => {
