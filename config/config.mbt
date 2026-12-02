@@ -33,14 +33,10 @@ pub fn diagram_config_key(diagram_type : String) -> String {
 
 ///|
 fn theme_variables(name : String, overrides : Json) -> Json? raise ConfigError {
-  let overrides = match overrides {
-    Object(fields) => Some(fields)
-    _ => None
-  }
   let theme = try {
     match overrides {
-      Some(overrides) => @theme.Theme::new(name, overrides~)
-      None => @theme.Theme::new(name)
+      Object(overrides) => @theme.Theme::new(name, overrides~)
+      _ => @theme.Theme::new(name)
     }
   } catch {
     @color.Unsupported(text) => raise InvalidColor(text)
@@ -95,6 +91,25 @@ fn read_appearance(layer : Json, section : String, key : String) -> Json {
 }
 
 ///|
+/// The legacy place of the font family: `initialize` copies it into the
+/// theme variables unless they name one.
+fn with_font_family(config : Json) -> Json {
+  guard config is Object(fields) &&
+    truthy(field(config, "fontFamily")) &&
+    !truthy(field(field(config, "themeVariables"), "fontFamily")) else {
+    return config
+  }
+  let fields = fields.copy()
+  let variables = match fields.get("themeVariables") {
+    Some(Object(variables)) => variables.copy()
+    _ => Map([])
+  }
+  variables["fontFamily"] = field(config, "fontFamily")
+  fields["themeVariables"] = Json::object(variables)
+  Json::object(fields)
+}
+
+///|
 /// Build the configuration for a diagram.
 ///
 /// - `site` is the configuration an application would pass to
@@ -109,22 +124,7 @@ pub fn Config::new(
   diagram_type? : String,
 ) -> Config raise ConfigError {
   let defaults = Json::object(default_data)
-  // The legacy place of the font family: `initialize` copies it into the
-  // theme variables unless they name one.
-  let site = if site is Object(fields) &&
-    truthy(field(site, "fontFamily")) &&
-    !truthy(field(field(site, "themeVariables"), "fontFamily")) {
-    let fields = fields.copy()
-    let variables = match fields.get("themeVariables") {
-      Some(Object(variables)) => variables.copy()
-      _ => Map([])
-    }
-    variables["fontFamily"] = field(site, "fontFamily")
-    fields["themeVariables"] = Json::object(variables)
-    Json::object(fields)
-  } else {
-    site
-  }
+  let site = with_font_family(site)
   let mut site_config = assign_with_depth(clone(defaults), site)
   // `initialize` derives the theme variables from the site's overrides
   // whatever the theme: an unknown theme (other than "null") becomes the
@@ -151,24 +151,16 @@ pub fn Config::new(
     fields["themeVariables"] = variables
     site_config = Json::object(fields)
   }
-  // A directive may only touch known keys, never the secure ones.
-  let mut directive = sanitize_directive(clone(directive))
-  if directive is Object(fields) &&
-    truthy(field(directive, "fontFamily")) &&
-    !truthy(field(field(directive, "themeVariables"), "fontFamily")) {
-    let variables = match fields.get("themeVariables") {
-      Some(Object(variables)) => variables.copy()
-      _ => Map([])
-    }
-    variables["fontFamily"] = field(directive, "fontFamily")
-    fields["themeVariables"] = Json::object(variables)
-  }
   let secure = match field(site_config, "secure") {
     Array(keys) =>
       keys.filter_map(key => if key is String(s) { Some(s) } else { None })
     _ => []
   }
-  directive = sanitize(directive, secure)
+  // A directive may only touch known keys, never the secure ones.
+  let directive = sanitize(
+    with_font_family(sanitize_directive(clone(directive))),
+    secure,
+  )
   let sum = assign_with_depth(Json::object(Map([])), directive)
   let user = assign_with_depth(
     assign_with_depth(Json::object(Map([])), clone(site)),

@@ -36,10 +36,11 @@ fn handwritten_defaults() -> Map[String, Json] {
 /// defaults are carried over from the schema.
 fn class_defaults(schema : Json) -> Json {
   let section : Map[String, Json] = Map([])
-  for key in ["theme", "look", "layout"] {
-    if schema is Object({ "class": Object(fields), .. }) &&
-      fields.get(key) is Some(value) {
-      section[key] = value
+  if schema is Object({ "class": Object(fields), .. }) {
+    for key in ["theme", "look", "layout"] {
+      if fields.get(key) is Some(value) {
+        section[key] = value
+      }
     }
   }
   section["hideEmptyMembersBox"] = false
