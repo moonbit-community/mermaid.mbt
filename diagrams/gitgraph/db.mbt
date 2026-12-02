@@ -121,10 +121,7 @@ fn GitGraph::commit(
   kind : CommitType,
   tags : Array[String],
 ) -> Unit raise Unsupported {
-  let id = match id {
-    Some(id) => self.sanitize(id)
-    None => ""
-  }
+  let id = id.map(id => self.sanitize(id)).unwrap_or("")
   // The message is never drawn, so one the port cannot sanitize exactly
   // is no reason to refuse the diagram.
   let message = self.sanitize(message) catch { Unsupported(_) => message }
@@ -251,18 +248,12 @@ fn GitGraph::cherry_pick(
   tags : Array[String]?,
   parent : String?,
 ) -> Unit raise {
-  let source_id = match source_id {
-    Some(id) => self.sanitize(id)
-    None => ""
-  }
+  let source_id = source_id.map(id => self.sanitize(id)).unwrap_or("")
   let tags = match tags {
     Some(tags) => Some(tags.map(tag => self.sanitize(tag)))
     None => None
   }
-  let parent = match parent {
-    Some(parent) => self.sanitize(parent)
-    None => ""
-  }
+  let parent = parent.map(parent => self.sanitize(parent)).unwrap_or("")
   guard source_id != "" && self.commits.get(source_id) is Some(source) else {
     raise GitError(
       "Incorrect usage of \"cherryPick\". Source commit id should exist and provided",

@@ -49,30 +49,7 @@ fn branch_label(
     edges = match edges {
       None => Some((left, top, right, bottom))
       Some((l, t, r, b)) =>
-        Some(
-          (
-            if left < l {
-              left
-            } else {
-              l
-            },
-            if top < t {
-              top
-            } else {
-              t
-            },
-            if right > r {
-              right
-            } else {
-              r
-            },
-            if bottom > b {
-              bottom
-            } else {
-              b
-            },
-          ),
-        )
+        Some((left.min(l), top.min(t), right.max(r), bottom.max(b)))
     }
   }
   let box : @dom.Rect = match edges {
