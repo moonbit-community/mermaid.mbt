@@ -95,20 +95,21 @@ fn Router::find_path(
     e.end,
   )
   let path_vh_blocked = seg1_vh_blocked || seg2_vh_blocked
-  let mut found_path : Array[@model.Pt] = []
-  if !path_hv_blocked {
+  let mut found_path : Array[@model.Pt] = if !path_hv_blocked {
     if (p_src_anchor.y - p_dst_anchor.y).abs() < EPS7 ||
       (p_src_anchor.x - p_dst_anchor.x).abs() < EPS7 {
-      found_path = [p_src_anchor, p_dst_anchor]
+      [p_src_anchor, p_dst_anchor]
     } else {
-      found_path = [p_src_anchor, corner_hv, p_dst_anchor]
+      [p_src_anchor, corner_hv, p_dst_anchor]
     }
   } else if !path_vh_blocked {
     if (p_src_anchor.x - p_dst_anchor.x).abs() < EPS7 {
-      found_path = [p_src_anchor, p_dst_anchor]
+      [p_src_anchor, p_dst_anchor]
     } else {
-      found_path = [p_src_anchor, corner_vh, p_dst_anchor]
+      [p_src_anchor, corner_vh, p_dst_anchor]
     }
+  } else {
+    []
   }
   if found_path.is_empty() {
     found_path = self.a_star(i, e, p_src_anchor, p_dst_anchor, h_pipes, v_pipes)
