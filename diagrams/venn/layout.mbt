@@ -166,7 +166,7 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
     most_overlapped.push((set, size))
   }
   @d3.js_sort(most_overlapped, (a, b) => b.1 - a.1)
-  if most_overlapped.length() == 0 {
+  if most_overlapped.is_empty() {
     // `mostOverlapped[0].set`
     raise Invalid("Cannot read properties of undefined (reading 'set')")
   }
@@ -183,7 +183,7 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
       .filter(element => positioned.contains(element.set))
     let set = circle_of(circles, set_index)
     @d3.js_sort(overlap, (a, b) => b.size - a.size)
-    if overlap.length() == 0 {
+    if overlap.is_empty() {
       raise Invalid("ERROR: missing pairwise overlap information")
     }
     // Around each placed set it overlaps: left, right, above and below

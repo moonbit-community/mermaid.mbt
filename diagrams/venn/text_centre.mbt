@@ -19,8 +19,8 @@ fn circle_margin(
 ) -> Double {
   let mut margin = interior[0].radius -
     distance(interior[0].x, interior[0].y, x, y)
-  for i in 1..<interior.length() {
-    let m = interior[i].radius - distance(interior[i].x, interior[i].y, x, y)
+  for circle in interior[1:] {
+    let m = circle.radius - distance(circle.x, circle.y, x, y)
     if m <= margin {
       margin = m
     }
@@ -52,10 +52,10 @@ fn compute_text_centre(
   }
   let mut initial = points[0]
   let mut margin = circle_margin(points[0].0, points[0].1, interior, exterior)
-  for i in 1..<points.length() {
-    let m = circle_margin(points[i].0, points[i].1, interior, exterior)
+  for point in points[1:] {
+    let m = circle_margin(point.0, point.1, interior, exterior)
     if m >= margin {
-      initial = points[i]
+      initial = point
       margin = m
     }
   }
@@ -86,7 +86,7 @@ fn compute_text_centre(
     return { x: only.x, y: only.y, }
   }
   let arcs = intersection_area(interior).1
-  if arcs.length() == 0 {
+  if arcs.is_empty() {
     // An area that is not on the screen.
     return { x: 0.0, y: -1000.0, }
   }

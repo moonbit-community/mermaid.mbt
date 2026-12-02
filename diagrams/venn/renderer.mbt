@@ -139,7 +139,7 @@ fn checked_color(value : String, property : String) -> String raise VennError {
       !parts.all(part => is_plain_number(part) && !part.has_prefix("-")) {
       refuse()
     }
-  } else if chars.length() == 0 || !chars.all(c => c is ('a'..<='z')) {
+  } else if chars.is_empty() || !chars.all(c => c is ('a'..<='z')) {
     refuse()
   }
   // What is left must be a color khroma knows, as the browser does.
