@@ -273,9 +273,8 @@ fn separate_first_conflict(
     -3.0 * TRACK_SHIFT,
     3.0 * TRACK_SHIFT,
   ]
-  for i in 0..<lanes.length() {
+  for i, first in lanes {
     for j in (i + 1)..<lanes.length() {
-      let first = lanes[i]
       let second = lanes[j]
       if physical_equal(first.edge, second.edge) ||
         !(exact_terminal_lane_conflict(first, second) ||
