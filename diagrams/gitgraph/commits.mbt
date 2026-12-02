@@ -40,7 +40,7 @@ fn Renderer::set_parallel_bt_pos(
   let mut max_position = default_pos
   let roots = []
   for commit in commits {
-    if commit.parents.length() > 0 {
+    if !commit.parents.is_empty() {
       guard self.closest_parent(commit.parents) is Some(closest) else {
         raise GitError("Closest parent not found for commit \{commit.id}")
       }
@@ -50,7 +50,7 @@ fn Renderer::set_parallel_bt_pos(
         )
       }
       cur_pos = point.y + COMMIT_STEP
-      max_position = if cur_pos > max_position { cur_pos } else { max_position }
+      max_position = max_position.max(cur_pos)
     } else {
       roots.push(commit)
     }
@@ -63,7 +63,7 @@ fn Renderer::set_parallel_bt_pos(
     self.commit_pos[commit.id] = { x, y: cur_pos + default_pos, }
   }
   for commit in commits {
-    if commit.parents.length() == 0 {
+    if commit.parents.is_empty() {
       continue
     }
     // `findClosestParentBT`: the lowest parent.
@@ -95,7 +95,7 @@ fn Renderer::calculate_position(self : Renderer, commit : Commit) -> Double {
     Some(point) => point.y
     None => 0.0
   }
-  if commit.parents.length() > 0 {
+  if !commit.parents.is_empty() {
     if self.closest_parent(commit.parents) is Some(closest) {
       let parent = self.commit_pos.get(closest).unwrap_or({ x: 0.0, y: 0.0, })
       return match self.dir {
