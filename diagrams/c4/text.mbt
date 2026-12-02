@@ -146,7 +146,7 @@ fn break_string(
     let next = "\{current}\{character}"
     if text_width(next, font) >= max_width {
       let last = characters.length() == index + 1
-      lines.push(if last { next } else { next + "-" })
+      lines.push(if last { next } else { "\{next}-" })
       current = ""
     } else {
       current = next

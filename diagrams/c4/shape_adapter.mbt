@@ -12,7 +12,7 @@ let element_types : Array[String] = {
       "container_queue", "component", "component_db", "component_queue",
     ] {
     types.push(kind)
-    types.push("external_" + kind)
+    types.push("external_\{kind}")
   }
   types
 }

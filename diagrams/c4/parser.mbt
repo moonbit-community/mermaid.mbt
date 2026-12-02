@@ -16,13 +16,10 @@ fn string_of(value : Json) -> String {
 }
 
 ///|
-/// `text.substring(start)`
+/// `text.substring(start)`: a start at or past the end gives the empty
+/// string, which slicing past the end does as well.
 fn substring(text : String, start : Int32) -> String {
-  if start >= text.length() {
-    ""
-  } else {
-    text[start:].to_owned()
-  }
+  text[start:].to_owned()
 }
 
 ///|
