@@ -350,10 +350,8 @@ pub fn Stack::sans_serif(bold~ : Bool = false) -> Stack {
 /// symbols were read off it, the rest is approximated with half an em, or
 /// a full one for the wide scripts.
 fn fallback_em(c : Char) -> Double {
-  match measured_fallback_em(c) {
-    Some(em) => em
-    None => if c.to_int() >= 0x1100 { 1.0 } else { 0.5 }
-  }
+  let wide = if c.to_int() >= 0x1100 { 1.0 } else { 0.5 }
+  measured_fallback_em(c).unwrap_or(wide)
 }
 
 ///|
