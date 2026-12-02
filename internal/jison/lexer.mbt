@@ -109,7 +109,7 @@ fn Lexer::show_position(self : Lexer) -> String {
     .to_owned()
     .replace_all(old="\n", new="") +
     (if after_end < self.input.length() { "..." } else { "" })
-  before + after + "\n" + "-".repeat(before.length()) + "^"
+  "\{before}\{after}\n\{"-".repeat(before.length())}^"
 }
 
 ///|
