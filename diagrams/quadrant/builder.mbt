@@ -246,36 +246,35 @@ fn Builder::quadrants(self : Builder, space : Space) -> Array[PlacedQuadrant] {
     (left, top + half_height),
     (left + half_width, top + half_height),
   ]
-  let quadrants = []
-  for index, corner in corners {
-    let (x, y) = corner
-    let text_x = x + half_width / 2.0
-    // Without points the text is in the middle of its quadrant; with
-    // points it moves to the top, out of their way.
-    let (text_y, horizontal_pos) = if self.chart.points.is_empty() {
-      (y + half_height / 2.0, "middle")
-    } else {
-      (y + n("quadrantTextTopPadding"), "top")
+  [
+    for index, (x, y) in corners => {
+      let text_x = x + half_width / 2.0
+      // Without points the text is in the middle of its quadrant; with
+      // points it moves to the top, out of their way.
+      let (text_y, horizontal_pos) = if self.chart.points.is_empty() {
+        (y + half_height / 2.0, "middle")
+      } else {
+        (y + n("quadrantTextTopPadding"), "top")
+      }
+      {
+        text: {
+          text: self.chart.quadrant_texts[index],
+          fill: (self.theme)("quadrant\{index + 1}TextFill"),
+          x: @dom.number(text_x),
+          y: @dom.number(text_y),
+          font_size: n("quadrantLabelFontSize"),
+          vertical_pos: "center",
+          horizontal_pos,
+          rotation: 0.0,
+        },
+        x,
+        y,
+        width: half_width,
+        height: half_height,
+        fill: (self.theme)("quadrant\{index + 1}Fill"),
+      }
     }
-    quadrants.push({
-      text: {
-        text: self.chart.quadrant_texts[index],
-        fill: (self.theme)("quadrant\{index + 1}TextFill"),
-        x: @dom.number(text_x),
-        y: @dom.number(text_y),
-        font_size: n("quadrantLabelFontSize"),
-        vertical_pos: "center",
-        horizontal_pos,
-        rotation: 0.0,
-      },
-      x,
-      y,
-      width: half_width,
-      height: half_height,
-      fill: (self.theme)("quadrant\{index + 1}Fill"),
-    })
-  }
-  quadrants
+  ]
 }
 
 ///|
