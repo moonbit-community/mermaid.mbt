@@ -43,10 +43,9 @@ fn Parser::disjunction(self : Parser) -> Node raise RegexError {
   while self.eat('|') {
     alternatives.push(self.alternative())
   }
-  if alternatives.length() == 1 {
-    alternatives[0]
-  } else {
-    Alt(alternatives)
+  match alternatives {
+    [single] => single
+    _ => Alt(alternatives)
   }
 }
 
