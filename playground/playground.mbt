@@ -11,7 +11,8 @@ pub fn render_svg(text : String, config : String, id : String) -> String {
     Json::object(Map([]))
   } else {
     @json.parse(config) catch {
-      _ => return failure("config", "The configuration is not valid JSON.")
+      _ =>
+        return failure_json("config", "The configuration is not valid JSON.").stringify()
     }
   }
   let result : Json = {
@@ -29,9 +30,4 @@ pub fn render_svg(text : String, config : String, id : String) -> String {
 ///|
 fn failure_json(kind : String, message : String) -> Json {
   { "error": Json::string(message), "kind": Json::string(kind) }
-}
-
-///|
-fn failure(kind : String, message : String) -> String {
-  failure_json(kind, message).stringify()
 }
