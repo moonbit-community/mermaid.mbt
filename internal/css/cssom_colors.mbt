@@ -82,7 +82,7 @@ fn color_function_arguments(
     }
     channels_ok && (values.length() == 3 || is_alpha(values[3]))
   } else {
-    let values = items.filter(item => !item.is_whitespace())
+    let values = spaced_values(items)
     let (channels, alpha) = match values {
       [a, b, c] => ([a, b, c], None)
       [a, b, c, Preserved(Delim('/'), _), alpha] => ([a, b, c], Some(alpha))
