@@ -96,14 +96,11 @@ fn BlockDb::add_style_class(
   id : String,
   style_attributes : String,
 ) -> Unit {
-  let found = match self.classes.get(id) {
-    Some(found) => found
-    None => {
-      let found = { id, styles: [], text_styles: [], }
-      self.classes[id] = found
-      found
-    }
-  }
+  let found = self.classes.get_or_init(id, () => {
+    id,
+    styles: [],
+    text_styles: [],
+  })
   for attribute in style_attributes.split(",") {
     let attribute = attribute.to_owned()
     let fixed = drop_first_semicolon(attribute)

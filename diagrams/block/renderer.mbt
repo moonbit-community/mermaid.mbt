@@ -9,9 +9,9 @@ fn split_styles(styles : Array[String]) -> (String, String) {
   let label_style = StringBuilder()
   for element in styles {
     if element.has_prefix("color:") || element.has_prefix("text-align:") {
-      label_style.write_string(element + ";")
+      label_style.write_string("\{element};")
     } else {
-      style.write_string(element + ";")
+      style.write_string("\{element};")
     }
   }
   (style.to_string(), label_style.to_string())
