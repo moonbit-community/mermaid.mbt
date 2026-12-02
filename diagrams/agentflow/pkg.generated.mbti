@@ -18,9 +18,10 @@ pub fn parse(String, @config.Config) -> AgentDb raise
 pub fn styles(@theme.Theme, String, String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror AgentflowError {
   AgentflowError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct AgentDb {

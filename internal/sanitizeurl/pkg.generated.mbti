@@ -11,9 +11,10 @@ pub const BLANK_URL : String = "about:blank"
 pub fn sanitize_url(String) -> String raise Unsupported
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 

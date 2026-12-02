@@ -16,10 +16,11 @@ pub fn parse(String, @config.Config) -> KanbanDb raise
 pub fn styles(@theme.Theme) -> String raise KanbanError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror KanbanError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct KanbanDb {

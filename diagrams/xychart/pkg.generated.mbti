@@ -13,13 +13,15 @@ pub fn draw(XYChart, @diagram.Context) -> Unit raise
 pub fn parse(String, title? : String) -> XYChart raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror XYChartError {
   XYChartError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct XYChart {

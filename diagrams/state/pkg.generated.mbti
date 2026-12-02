@@ -7,6 +7,7 @@ import {
   "moonbit-community/mermaid/internal/rendering",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -17,9 +18,10 @@ pub fn parse(String, @config.Config) -> StateDb raise
 pub fn styles(@theme.Theme, String, String, String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror StateError {
   StateError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct StateDb {
@@ -29,7 +31,7 @@ pub struct StateDb {
   mut title : String
   // private fields
 }
-pub fn StateDb::dump(Self) -> Json
+pub fn StateDb::dump(Self) -> @json.Json
 pub fn StateDb::set_title(Self, String) -> Unit raise StateError
 
 pub struct StyleClass {

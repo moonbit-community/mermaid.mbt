@@ -3,7 +3,7 @@
 test "MermaidError shows its kind and message" {
   let message = (text : String, config : Json) => {
     try @mermaid.render(text, config~) catch {
-      error => error.to_string()
+      error => "\{error}"
     } noraise {
       _ => "rendered"
     }

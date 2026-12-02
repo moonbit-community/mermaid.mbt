@@ -12,22 +12,25 @@ pub fn draw(EventModel, @diagram.Context) -> Unit raise
 pub fn parse(String) -> EventModel raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Invalid {
   Invalid(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum EntityType {
   Ui
   Processor
   ReadModel
   Command
   Event
-} derive(Eq, @debug.Debug)
+}
 
 pub struct EventModel {
   frames : Array[Frame]
@@ -37,6 +40,7 @@ pub struct EventModel {
   entities : Bool
 }
 
+#derive(@debug.Debug)
 pub struct Frame {
   reset : Bool
   name : String
@@ -45,7 +49,7 @@ pub struct Frame {
   source_frames : Array[String]
   data_reference : String?
   data_inline : String?
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

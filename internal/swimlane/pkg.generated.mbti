@@ -5,10 +5,11 @@ import {
   "moonbit-community/mermaid/internal/swimlane/layering",
   "moonbit-community/mermaid/internal/swimlane/model",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn layout_capture(Json, after_step? : (String, @model.Layout) -> Unit) -> @model.Layout raise @layering.LayeringError
+pub fn layout_capture(@json.Json, after_step? : (String, @model.Layout) -> Unit) -> @model.Layout raise @layering.LayeringError
 
 pub fn layout_direction(@model.Layout) -> String
 
@@ -19,9 +20,10 @@ pub fn run_core(@model.Layout, after_step? : (String) -> Unit) -> String raise @
 pub fn run_step(@model.Layout, String, String) -> Unit raise UnknownStep
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror UnknownStep {
   UnknownStep(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
 

@@ -9,16 +9,18 @@ import {
 pub fn compare_strings(String, String) -> Int32
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror GraphError {
   GraphError(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Edge {
   v : String
   w : String
   name : String?
-} derive(Eq, Hash, @debug.Debug)
+}
 
 pub struct Graph[G, N, E] {
   // private fields

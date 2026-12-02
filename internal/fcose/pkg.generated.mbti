@@ -3,6 +3,7 @@ package "moonbit-community/mermaid/internal/fcose"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -11,10 +12,11 @@ pub fn layout(Array[Node], Array[Edge], Constraints, Options, tracer? : Tracer, 
 pub fn spectral_layout(SpectralGraph, SeededRandom, Double) -> SpectralResult
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror FcoseError {
   Unsupported(String)
   InvalidArrayLength
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub(all) struct Constraints {
@@ -47,18 +49,20 @@ pub(all) struct Options {
   seed : UInt32
 }
 
+#derive(@debug.Debug, @json.ToJson)
 pub(all) struct Placed {
   id : String
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(ToJson, @debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub(all) enum Relative {
   Horizontal(left~ : String, right~ : String, gap~ : Double)
   Vertical(top~ : String, bottom~ : String, gap~ : Double)
-} derive(@debug.Debug)
+}
 
 pub struct SeededRandom {
   // private fields

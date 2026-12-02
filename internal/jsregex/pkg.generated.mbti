@@ -8,9 +8,10 @@ import {
 // Values
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror RegexError {
   RegexError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Match {

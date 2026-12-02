@@ -3,6 +3,7 @@ package "moonbit-community/mermaid/internal/preprocess"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -13,16 +14,17 @@ pub fn encode_entities(String) -> String
 pub fn preprocess(String) -> Diagram raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror UnknownDiagramError {
   UnknownDiagramError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Diagram {
   code : String
   with_comments : String
   title : String?
-  config : Json
+  config : @json.Json
 }
 
 // Type aliases

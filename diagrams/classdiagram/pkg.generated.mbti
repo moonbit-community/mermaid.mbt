@@ -16,10 +16,11 @@ pub fn parse(String, @config.Config) -> ClassDb raise
 pub fn styles(@config.Config) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ClassError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct ClassDb {

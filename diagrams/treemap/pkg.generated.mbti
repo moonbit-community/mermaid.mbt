@@ -15,10 +15,11 @@ pub fn parse(String) -> Treemap raise
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror TreemapError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Node {

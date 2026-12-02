@@ -6,6 +6,7 @@ import {
   "moonbit-community/mermaid/diagram",
   "moonbit-community/mermaid/internal/rendering",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -16,16 +17,17 @@ pub fn parse(String, @config.Config) -> MindmapDb raise MindmapError
 pub fn styles(@config.Config, String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror MindmapError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct MindmapDb {
   // private fields
 }
-pub fn MindmapDb::dump(Self) -> Json
+pub fn MindmapDb::dump(Self) -> @json.Json
 pub fn MindmapDb::layout_data(Self) -> (Array[@rendering.Node], Array[@rendering.Edge])
 pub fn MindmapDb::nodes(Self) -> Array[MindmapNode]
 pub fn MindmapDb::root(Self) -> MindmapNode?
@@ -45,6 +47,7 @@ pub struct MindmapNode {
   mut section : Int32?
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum NodeType {
   Default
   RoundedRect
@@ -53,7 +56,7 @@ pub(all) enum NodeType {
   Cloud
   Bang
   Hexagon
-} derive(Eq, @debug.Debug)
+}
 pub fn NodeType::number(Self) -> Int32
 
 // Type aliases

@@ -15,27 +15,31 @@ pub fn parse(String) -> Radar raise
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror RadarError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(@debug.Debug)
 pub struct Axis {
   name : String
   label : String
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Curve {
   name : String
   label : String
   entries : Array[Double]
-} derive(@debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Graticule {
   Circle
   Polygon
-} derive(Eq, @debug.Debug)
+}
 
 pub struct Radar {
   axes : Array[Axis]
