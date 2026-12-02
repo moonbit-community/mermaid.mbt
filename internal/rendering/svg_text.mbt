@@ -476,7 +476,7 @@ fn self_closing_breaks(text : String) -> String {
   while rest.split_once("<br") is Some((before, tail)) {
     out.write_view(before)
     let after = tail.trim_start(chars=" \t\n\r")
-    let after = if after.has_prefix("/") { after[1:] } else { after }
+    let after = after.strip_prefix("/").unwrap_or(after)
     if after.has_prefix(">") {
       out.write_string("<br/>")
       rest = after[1:]

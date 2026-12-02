@@ -75,8 +75,8 @@ fn swimlane_clipped_points(
     points.length() >= 2 else {
     return points
   }
-  if points.length() == 2 {
-    return [tail_intersect(points[0]), head_intersect(points[1])]
+  if points is [first, last] {
+    return [tail_intersect(first), head_intersect(last)]
   }
   let inner_points = points[1:points.length() - 1].to_owned()
   let first_inner = inner_points[0]

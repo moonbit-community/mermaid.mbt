@@ -29,9 +29,7 @@ fn apply_marker_offsets(points : Array[Point], edge : Edge) -> Array[Point] {
   let result = points.copy()
   let n = points.length()
   let start_offset = marker_offset(edge.arrow_type_start)
-  if n >= 2 && start_offset != 0.0 {
-    let p1 = points[0]
-    let p2 = points[1]
+  if start_offset != 0.0 && points is [p1, p2, ..] {
     let angle = @jsmath.atan2(p2.y - p1.y, p2.x - p1.x)
     result[0] = {
       x: p1.x + start_offset * @jsmath.cos(angle),
@@ -39,9 +37,7 @@ fn apply_marker_offsets(points : Array[Point], edge : Edge) -> Array[Point] {
     }
   }
   let end_offset = marker_offset(edge.arrow_type_end)
-  if n >= 2 && end_offset != 0.0 {
-    let p1 = points[n - 1]
-    let p2 = points[n - 2]
+  if end_offset != 0.0 && points is [.., p2, p1] {
     let angle = @jsmath.atan2(p1.y - p2.y, p1.x - p2.x)
     result[n - 1] = {
       x: p1.x - end_offset * @jsmath.cos(angle),

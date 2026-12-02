@@ -232,9 +232,7 @@ fn cutter2(
     }
     replace_endpoint(points, false, value)
   }
-  if points.length() > 1 {
-    let last = points[points.length() - 1]
-    let previous = points[points.length() - 2]
+  if points is [.., previous, last] {
     let dx = last.x - previous.x
     let dy = last.y - previous.y
     if (dx * dx + dy * dy).sqrt() < 2.0 {
