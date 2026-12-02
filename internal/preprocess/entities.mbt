@@ -18,7 +18,7 @@ pub fn encode_entities(text : String) -> String {
     let matched = found.text()
     let inner = matched[1:matched.length() - 1]
     let digits = inner.strip_prefix("+").unwrap_or(inner)
-    if digits != "" && digits.iter().all(c => c is ('0'..<='9')) {
+    if digits != "" && digits.all(c => c is ('0'..<='9')) {
       "ﬂ°°\{inner}¶ß"
     } else {
       "ﬂ°\{inner}¶ß"
