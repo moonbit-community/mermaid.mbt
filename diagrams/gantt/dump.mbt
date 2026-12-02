@@ -18,19 +18,16 @@ fn time_json(time : Double?) -> Json {
 pub fn GanttDb::dump(self : GanttDb, now : Double) -> Json raise GanttError {
   let tasks : Array[Json] = []
   for task in self.compile(now) {
-    let flags : Array[Json] = []
-    for
-      (name, on) in [
-        ("active", task.active),
-        ("done", task.done),
-        ("crit", task.crit),
-        ("milestone", task.milestone),
-        ("vert", task.vert),
-      ] {
-      if on {
-        flags.push(Json::string(name))
-      }
-    }
+    let flags : Array[Json] = [
+      for
+        (name, on) in [
+          ("active", task.active),
+          ("done", task.done),
+          ("crit", task.crit),
+          ("milestone", task.milestone),
+          ("vert", task.vert),
+        ] if on => Json::string(name)
+    ]
     tasks.push({
       "id": Json::string(task.id),
       "task": Json::string(task.task),
