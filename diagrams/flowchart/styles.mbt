@@ -43,10 +43,7 @@ fn color_sections(
   }
   let look = safe_look(look)
   let has_fills = fills is Array([_, ..])
-  let slots = match borders {
-    Array(colors) => colors.length()
-    _ => 12
-  }
+  let slots = if borders is Array(colors) { colors.length() } else { 12 }
   let out = StringBuilder()
   for i in 0..<slots {
     let border = palette_color(borders, i)
