@@ -487,7 +487,7 @@ fn Drafts::finalize(self : Drafts, db : UsecaseDb) -> Unit raise UsecaseError {
           "Actor '\{state.id}' cannot combine icon with type '\{actor_type}' at \{state.location.to_string()}",
         )
       }
-      if state.business == Some(true) && (type_ == "icon" || type_ == "awesome") {
+      if state.business == Some(true) && type_ is ("icon" | "awesome") {
         raise Invalid(
           "Business actor '\{state.id}' must use normal or hollow geometry at \{state.location.to_string()}",
         )
@@ -793,7 +793,7 @@ fn validate_relationship(
   }
   let type_ = draft.arrow.type_
   let at = draft.location.to_string()
-  if (type_ == "include" || type_ == "extend") &&
+  if type_ is ("include" | "extend") &&
     (source_kind != "usecase" || target_kind != "usecase") {
     raise Invalid("\{type_} relationship requires use-case endpoints at \{at}")
   }
