@@ -73,8 +73,7 @@ fn preprocess_box_drawing(input : String) -> String raise TreeViewError {
   // The lines that hold nodes decide whether this is the box-drawing form
   // and how many columns one level takes.
   let content : Array[String] = []
-  for i in (keyword_index + 1)..<lines.length() {
-    let line = lines[i]
+  for line in lines[keyword_index + 1:] {
     if passes_through(line) || decoration_only.matches(line) {
       continue
     }
