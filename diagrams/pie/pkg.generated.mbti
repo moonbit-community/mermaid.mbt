@@ -16,9 +16,10 @@ pub fn parse(String) -> Pie raise @langium.ParseError
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Pie {

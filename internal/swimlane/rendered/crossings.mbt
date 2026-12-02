@@ -74,7 +74,7 @@ fn crossing_snapshot(
   let edge_order = []
   fn add_edge(edge : Int32) {
     if !edge_set.contains(edge) {
-      edge_set.add(edge)
+      edge_set.insert(edge)
       edge_order.push(edge)
     }
   }
@@ -142,10 +142,10 @@ fn crossing_components(snapshot : CrossingSnapshot) -> Array[Array[Int32]] {
   let neighbors : Map[Int32, Set[Int32]] = Map([])
   for pair in snapshot.pairs {
     let first_neighbors = neighbors.get(pair.first).unwrap_or(Set([]))
-    first_neighbors.add(pair.second)
+    first_neighbors.insert(pair.second)
     neighbors[pair.first] = first_neighbors
     let second_neighbors = neighbors.get(pair.second).unwrap_or(Set([]))
-    second_neighbors.add(pair.first)
+    second_neighbors.insert(pair.first)
     neighbors[pair.second] = second_neighbors
   }
   let components = []
@@ -156,13 +156,13 @@ fn crossing_components(snapshot : CrossingSnapshot) -> Array[Array[Int32]] {
     }
     let queue = [edge]
     let component = []
-    seen.add(edge)
+    seen.insert(edge)
     while queue.pop() is Some(current) {
       component.push(current)
       if neighbors.get(current) is Some(next_edges) {
         for next in next_edges {
           if !seen.contains(next) {
-            seen.add(next)
+            seen.insert(next)
             queue.push(next)
           }
         }
@@ -189,7 +189,7 @@ fn pair_search_groups(
     let component_endpoint_ids : Set[String] = Set([])
     for edge in component {
       for id in endpoint_ids(visible[edge]) {
-        component_endpoint_ids.add(id)
+        component_endpoint_ids.insert(id)
       }
     }
     let group = component.copy()
@@ -270,7 +270,7 @@ fn shared_track_conflicts_for(
       continue
     }
     if share_track(candidate_segments, other_segments) {
-      conflicts.add(other)
+      conflicts.insert(other)
     }
   }
   conflicts
@@ -302,7 +302,7 @@ fn CrossingContext::pair_candidates_for(
     if seen.contains(key) || candidate.length() < 2 {
       continue
     }
-    seen.add(key)
+    seen.insert(key)
     let candidate_segments = segments_for(candidate)
     let mut replacement_affected = 0
     for other, other_segments in base_segments {

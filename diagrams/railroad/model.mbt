@@ -1,13 +1,15 @@
 ///|
 /// What the port cannot reproduce exactly and therefore refuses.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// An expression of a grammar rule, as the renderer draws it. The four
 /// notations (the constructors of `railroad-beta`, EBNF, ABNF and PEG) all
 /// come down to this.
+#derive(Eq, Debug)
 pub(all) enum Node {
   /// A literal, in a rounded box.
   Terminal(String)
@@ -23,14 +25,15 @@ pub(all) enum Node {
   Repetition(Node, min~ : Double, max~ : Double)
   /// Text that stands for what the notation cannot say, in a dashed box.
   Special(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A rule of the grammar: a name and what it stands for.
+#derive(Eq, Debug)
 pub(all) struct Rule {
   name : String
   definition : Node
-} derive(Eq, Debug)
+}
 
 ///|
 /// A parsed railroad diagram.

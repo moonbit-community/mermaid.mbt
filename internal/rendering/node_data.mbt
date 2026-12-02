@@ -30,7 +30,7 @@ pub(all) enum NodeData {
     requirement_id~ : String,
     text~ : String,
     risk~ : String,
-    verify_method~ : String
+    verify_method~ : String,
   )
   /// An element of a requirement diagram.
   RequirementElement(name~ : String, type_~ : String, doc_ref~ : String)
@@ -39,7 +39,7 @@ pub(all) enum NodeData {
     text~ : String,
     annotations~ : Array[String],
     members~ : Array[ClassBoxMember],
-    methods~ : Array[ClassBoxMember]
+    methods~ : Array[ClassBoxMember],
   )
   /// A block of a block diagram, which draws every block twice: once to
   /// measure it and once `positioned`, at the size its grid gives it.
@@ -52,7 +52,7 @@ pub(all) enum NodeData {
     directions~ : Array[String],
     width_in_columns~ : Double,
     style~ : String,
-    class_rules~ : Array[String]
+    class_rules~ : Array[String],
   )
   /// An element of a C4 diagram, whose label is stacked sections: its
   /// name, the `stereotype` (a type line such as `[Container: Node.js]`)
@@ -63,7 +63,7 @@ pub(all) enum NodeData {
     stereotype~ : String,
     font_family~ : String,
     font_size~ : Double,
-    bold~ : Bool
+    bold~ : Bool,
   )
   /// An item of a kanban board: its ticket, as given and as its label
   /// shows it, and whom it is assigned to, empty when it has none; its
@@ -74,7 +74,7 @@ pub(all) enum NodeData {
     ticket_text~ : String,
     assigned~ : String,
     priority~ : String?,
-    icon~ : Bool
+    icon~ : Bool,
   )
   /// A container of an agentflow, expanded or collapsed, with its
   /// `@{ ... }` metadata: `algorithm` picks the layout of its children,
@@ -90,7 +90,7 @@ pub(all) enum NodeData {
     stereotype~ : String?,
     icon~ : String?,
     rows~ : Array[(String, String)],
-    boundary_type~ : String
+    boundary_type~ : String,
   )
   /// A flowchart node drawn as an icon or an image: what its
   /// `@{ icon, img, pos, constraint, w, h }` asked for.
@@ -100,6 +100,6 @@ pub(all) enum NodeData {
     pos~ : String?,
     constraint~ : String?,
     asset_width~ : Double?,
-    asset_height~ : Double?
+    asset_height~ : Double?,
   )
 }

@@ -108,7 +108,7 @@ fn build_top_lane_order(g : Graph) -> Array[String] {
   let seen : Set[String] = Set([])
   for node in g.layout.nodes {
     if node.is_group && !has_parent(node) {
-      seen.add(node.id)
+      seen.insert(node.id)
     }
   }
   let lanes = seen.to_array()
@@ -134,7 +134,7 @@ fn resolve_top_lane_order(
     if !source_lane_ids.contains(lane_id) || seen.contains(lane_id) {
       continue
     }
-    seen.add(lane_id)
+    seen.insert(lane_id)
     resolved.push(lane_id)
   }
   for lane_id in source_order {

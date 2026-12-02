@@ -10,9 +10,10 @@ import {
 pub fn duration_milliseconds(String, Double) -> Double
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror DayjsError {
   DayjsError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Dayjs {

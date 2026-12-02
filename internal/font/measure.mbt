@@ -1,12 +1,13 @@
 ///|
 /// A rectangle in user units, relative to the start of the text baseline,
 /// with y pointing down as in SVG.
+#derive(Eq, Debug)
 pub(all) struct Rect {
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// Blink shapes with HarfBuzz positions in 16.16 fixed point.
@@ -233,11 +234,12 @@ fn is_default_ignorable(c : Char) -> Bool {
 /// The scripts that have letters in the embedded faces. Everything else
 /// (digits, punctuation, spaces, symbols) is common to all of them and
 /// stays in the run it follows.
+#derive(Eq)
 priv enum Script {
   Latin
   Greek
   Cyrillic
-} derive(Eq)
+}
 
 ///|
 /// The Unicode script of `c`, for the ranges the embedded faces cover.
@@ -740,6 +742,7 @@ pub fn Stack::line_descent(self : Stack, size : Double) -> Double {
 
 ///|
 /// The baseline SVG text sits on: `dominant-baseline`.
+#derive(Eq)
 pub(all) enum Baseline {
   /// The default.
   Alphabetic
@@ -755,7 +758,7 @@ pub(all) enum Baseline {
   TextBeforeEdge
   /// `text-after-edge` and `ideographic`: the bottom of the line.
   TextAfterEdge
-} derive(Eq)
+}
 
 ///|
 /// The baseline a `dominant-baseline` value names; anything unknown is

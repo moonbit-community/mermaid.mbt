@@ -11,9 +11,10 @@ pub fn compile(String, String) -> String
 pub fn serialize_style_sheet(String) -> Array[String] raise CssUnsupported
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror CssUnsupported {
   CssUnsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 

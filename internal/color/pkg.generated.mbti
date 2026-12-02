@@ -31,10 +31,11 @@ pub fn transparentize(String, Double) -> String raise ColorError
 pub fn with_alpha(String, Double) -> String raise ColorError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ColorError {
   Unsupported(String)
   MixedChannels
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Channels {

@@ -66,7 +66,7 @@ fn BlockDb::node_of(
       | "stadium"
       | "subroutine"
       | "cylinder"
-      | "doublecircle" as shape
+      | "doublecircle" as shape,
     ) => (shape, 0.0, block_padding)
     _ => ("rect", 0.0, block_padding)
   }

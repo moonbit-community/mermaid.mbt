@@ -36,7 +36,7 @@ fn Router::segment_coords(self : Router) -> Map[(Int32, Int32), Double] {
     for cluster in clusters {
       let used_tracks : Set[Int32] = Set([])
       for s in cluster {
-        used_tracks.add(s.2)
+        used_tracks.insert(s.2)
       }
       let track_scores : Map[Int32, Double] = Map([])
       for s in cluster {

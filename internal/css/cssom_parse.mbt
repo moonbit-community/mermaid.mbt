@@ -5,11 +5,12 @@
 /// A component value: a token, a function with its arguments, or a
 /// simple block (`[`, `(` or `{`) with its contents; each with the indexes
 /// of its first and last token.
+#derive(Eq, Debug)
 priv enum Component {
   Preserved(Token, Int32)
   Func(String, Array[Component], Int32, Int32)
   Block(Char, Array[Component], Int32, Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 fn Component::first(self : Component) -> Int32 {

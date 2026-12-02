@@ -5,6 +5,7 @@ import {
   "moonbit-community/mermaid/diagram",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -15,10 +16,11 @@ pub fn parse(String, title? : String) -> GanttDb raise
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror GanttError {
   GanttError(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct GanttDb {
@@ -39,7 +41,7 @@ pub struct GanttDb {
   // private fields
 }
 pub fn GanttDb::compile(Self, Double) -> Array[Task] raise GanttError
-pub fn GanttDb::dump(Self, Double) -> Json raise GanttError
+pub fn GanttDb::dump(Self, Double) -> @json.Json raise GanttError
 
 pub struct Task {
   section : String

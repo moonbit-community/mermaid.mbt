@@ -14,9 +14,10 @@ pub fn prepare(@model.Layout) -> Unit
 pub fn rank_and_place(@model.Layout, String) -> Unit raise LayeringError
 
 // Errors
+#derive(@debug.Debug)
 pub(all) suberror LayeringError {
   LayeringError(String)
-} derive(@debug.Debug)
+}
 
 // Types and methods
 

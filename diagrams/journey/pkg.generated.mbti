@@ -15,9 +15,10 @@ pub fn parse(String) -> Journey raise
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror JourneyError {
   JourneyError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Journey {

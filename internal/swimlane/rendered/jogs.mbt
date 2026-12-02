@@ -95,7 +95,7 @@ fn shortcut_candidates_at(
     if seen.contains(key) {
       continue
     }
-    seen.add(key)
+    seen.insert(key)
     result.push(candidate)
   }
   result

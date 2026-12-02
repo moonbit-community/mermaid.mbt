@@ -4,9 +4,10 @@
 
 ///|
 /// A syntax or lexical error.
+#derive(Eq, Debug)
 pub(all) suberror ParseError {
   ParseError(message~ : String, offset~ : Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 /// How a token type is recognized.

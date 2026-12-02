@@ -11,9 +11,10 @@ pub fn layout(Array[(Double, Double)], Array[(Int32, Int32)], on_tick? : (Array[
 pub fn straight_edge((Double, Double), (Double, Double)) -> Array[(Double, Double)]?
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 

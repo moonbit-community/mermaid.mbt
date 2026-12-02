@@ -29,9 +29,10 @@ let post_steps : Array[String] = {
 
 ///|
 /// An unknown step name.
+#derive(Debug)
 pub(all) suberror UnknownStep {
   UnknownStep(String)
-} derive(Debug)
+}
 
 ///|
 /// The name of a step without the round prefix (`f1.`) and the `2` that

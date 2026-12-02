@@ -135,10 +135,11 @@ pub fn Node::with_styles(
 
 ///|
 /// A point of an edge's route.
+#derive(Eq, Debug)
 pub(all) struct Point {
   x : Double
   y : Double
-} derive(Eq, Debug)
+}
 
 ///|
 /// An edge handed to the layout: mermaid's `rendering-util` `Edge`.

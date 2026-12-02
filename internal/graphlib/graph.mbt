@@ -18,16 +18,18 @@ const EDGE_KEY_DELIM : String = "\u{01}"
 
 ///|
 /// What identifies an edge: its ends and, in a multigraph, its name.
+#derive(Eq, Hash, Debug)
 pub(all) struct Edge {
   v : String
   w : String
   name : String?
-} derive(Eq, Hash, Debug)
+}
 
 ///|
+#derive(Debug)
 pub(all) suberror GraphError {
   GraphError(String)
-} derive(Debug)
+}
 
 ///|
 /// A graph with a label of its own (`G`), one per node (`N`) and one per

@@ -1,33 +1,37 @@
 ///|
 /// Why a radar chart cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror RadarError {
   /// The chart is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// An axis: a spoke of the chart.
+#derive(Debug)
 pub struct Axis {
   name : String
   label : String
-} derive(Debug)
+}
 
 ///|
 /// A curve: one value per axis, in the order of the axes.
+#derive(Debug)
 pub struct Curve {
   name : String
   label : String
   entries : Array[Double]
-} derive(Debug)
+}
 
 ///|
 /// How the grid behind the curves is drawn.
+#derive(Eq, Debug)
 pub(all) enum Graticule {
   Circle
   Polygon
-} derive(Eq, Debug)
+}
 
 ///|
 /// A parsed radar chart.

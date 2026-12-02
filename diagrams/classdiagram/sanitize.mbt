@@ -1,11 +1,12 @@
 ///|
 /// What goes wrong while a class diagram is read or drawn.
+#derive(Eq, Debug)
 pub(all) suberror ClassError {
   /// The source is not a class diagram upstream accepts.
   Invalid(String)
   /// Upstream accepts it; the port cannot reproduce what it makes of it.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// mermaid's `sanitizeText`: the text as DOMPurify hands it back, which

@@ -6,6 +6,7 @@ import {
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/font",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -43,13 +44,14 @@ pub fn shape_handler(String) -> String?
 
 pub fn trace_elk_graphs() -> Unit
 
-pub fn traced_elk_graphs() -> Array[(String, Json)]
+pub fn traced_elk_graphs() -> Array[(String, @json.Json)]
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror LayoutError {
   LayoutError(String)
   UpstreamError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub(all) struct ClassBoxMember {
@@ -158,7 +160,7 @@ pub(all) enum NodeData {
   Block(positioned~ : Bool, directions~ : Array[String], width_in_columns~ : Double, style~ : String, class_rules~ : Array[String])
   C4(stereotype~ : String, font_family~ : String, font_size~ : Double, bold~ : Bool)
   KanbanItem(ticket~ : String, ticket_text~ : String, assigned~ : String, priority~ : String?, icon~ : Bool)
-  Container(metadata~ : Map[String, Json])
+  Container(metadata~ : Map[String, @json.Json])
   Usecase(font~ : UsecaseFont?, business~ : Bool, stereotype~ : String?, icon~ : String?, rows~ : Array[(String, String)], boundary_type~ : String)
   Asset(icon~ : String?, img~ : String?, pos~ : String?, constraint~ : String?, asset_width~ : Double?, asset_height~ : Double?)
 }
@@ -174,10 +176,11 @@ pub fn Painter::insert_look_defs(Self, @dom.Element) -> Unit
 pub fn Painter::insert_node(Self, @dom.Element, Node) -> @dom.Element raise LayoutError
 pub fn Painter::new(@config.Config, diagram_type~ : String, diagram_id~ : String) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Point {
   x : Double
   y : Double
-} derive(Eq, @debug.Debug)
+}
 
 pub struct SvgTextLabel {
   group : @dom.Element

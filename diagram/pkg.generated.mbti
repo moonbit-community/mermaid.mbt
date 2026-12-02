@@ -6,12 +6,13 @@ import {
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/font",
   "moonbit-community/mermaid/theme",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn configure_svg_size(@dom.Element, Double, Double, Bool) -> Unit
 
-pub fn css_font_size(Json, Double) -> Double?
+pub fn css_font_size(@json.Json, Double) -> Double?
 
 pub fn is_js_space(Char) -> Bool
 
@@ -21,7 +22,7 @@ pub fn parse_font_size(String) -> Double?
 
 pub fn to_fixed0(Double) -> String
 
-pub fn to_number(Json) -> Double
+pub fn to_number(@json.Json) -> Double
 
 // Errors
 

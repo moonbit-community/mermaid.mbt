@@ -12,33 +12,38 @@ pub fn draw(Wardley, @diagram.Context) -> Unit raise WardleyError
 pub fn parse(String) -> Wardley raise
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror WardleyError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(@debug.Debug)
 pub struct Annotation {
   number : Double
   x : Double
   y : Double
   text : String
-} derive(@debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Flow {
   Forward
   Backward
   Bidirectional
-} derive(Eq, @debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Link {
   source : String
   target : String
   dashed : Bool
   label : String?
   flow : Flow?
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Node {
   id : String
   mut label : String
@@ -51,24 +56,27 @@ pub struct Node {
   mut is_pipeline_parent : Bool
   mut inertia : Bool
   mut source_strategy : String?
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Pipeline {
   node_id : String
   mut component_ids : Array[String]
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Placed {
   text : String
   x : Double
   y : Double
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Trend {
   node_id : String
   mut target_x : Double
   mut target_y : Double
-} derive(@debug.Debug)
+}
 
 pub struct Wardley {
   nodes : Array[Node]

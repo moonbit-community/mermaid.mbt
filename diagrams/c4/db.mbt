@@ -1,14 +1,16 @@
 ///|
 /// What the port cannot reproduce exactly and therefore refuses.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A C4 diagram that cannot be drawn, with upstream's message.
+#derive(Eq, Debug)
 pub(all) suberror C4Error {
   C4Error(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A person, system, container or component, or a boundary around them:

@@ -31,9 +31,10 @@ pub fn serialize_declarations(String) -> String
 pub fn settle_references(String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror SanitizeError {
   Unmodelled(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Element {
@@ -71,12 +72,13 @@ pub(all) enum Node {
   Text(String)
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Rect {
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(Eq, @debug.Debug)
+}
 
 // Type aliases
 

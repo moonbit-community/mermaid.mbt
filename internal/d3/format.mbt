@@ -3,9 +3,10 @@
 
 ///|
 /// d3-format refuses a specifier it cannot parse.
+#derive(Eq, Debug)
 pub(all) suberror FormatError {
   InvalidFormat(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A number format: `d3.format(specifier)`.

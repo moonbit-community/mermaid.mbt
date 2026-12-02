@@ -5,6 +5,7 @@ import {
   "moonbit-community/mermaid/config",
   "moonbit-community/mermaid/diagram",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -15,10 +16,11 @@ pub fn parse(String, @config.Config) -> UsecaseDb raise UsecaseError
 pub fn styles(@config.Config) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror UsecaseError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct UsecaseDb {
@@ -26,7 +28,7 @@ pub struct UsecaseDb {
   mut acc_description : String
   // private fields
 }
-pub fn UsecaseDb::dump(Self) -> Json raise UsecaseError
+pub fn UsecaseDb::dump(Self) -> @json.Json raise UsecaseError
 
 // Type aliases
 

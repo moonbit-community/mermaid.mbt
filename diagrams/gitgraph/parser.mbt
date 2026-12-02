@@ -5,14 +5,14 @@ priv enum Statement {
     id~ : String?,
     message~ : String?,
     tags~ : Array[String],
-    kind~ : CommitType?
+    kind~ : CommitType?,
   )
   Branch(name~ : String, order~ : Double?)
   Merge(
     branch~ : String,
     id~ : String?,
     tags~ : Array[String],
-    kind~ : CommitType?
+    kind~ : CommitType?,
   )
   Checkout(String)
   CherryPick(id~ : String?, tags~ : Array[String], parent~ : String?)

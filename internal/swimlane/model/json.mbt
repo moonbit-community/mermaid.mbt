@@ -286,8 +286,8 @@ pub fn Layout::from_snapshot(
               Number(right, ..),
               Number(top, ..),
               Number(bottom, ..),
-            ]
-          )
+            ],
+          ),
         ) {
         node.group_title_rect = Some({ left, right, top, bottom, })
       }

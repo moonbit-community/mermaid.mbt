@@ -30,7 +30,7 @@ priv enum Inst {
     max~ : Int32?,
     greedy~ : Bool,
     body~ : Int32,
-    exit~ : Int32
+    exit~ : Int32,
   )
   LoopStart(Int32)
   LoopNext(counter~ : Int32, start~ : Int32, min~ : Int32, head~ : Int32)

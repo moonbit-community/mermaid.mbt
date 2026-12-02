@@ -1,15 +1,17 @@
 ///|
 /// Why a Wardley map cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror WardleyError {
   /// The map is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A point of the map: anchors, components and the components of
 /// pipelines. `x` (evolution) and `y` (visibility) are percentages.
+#derive(Debug)
 pub struct Node {
   id : String
   mut label : String
@@ -24,57 +26,63 @@ pub struct Node {
   mut inertia : Bool
   /// `build`, `buy`, `outsource` or `market`.
   mut source_strategy : String?
-} derive(Debug)
+}
 
 ///|
 /// Which ends of a link carry an arrow head.
+#derive(Eq, Debug)
 pub(all) enum Flow {
   Forward
   Backward
   Bidirectional
-} derive(Eq, Debug)
+}
 
 ///|
 /// A dependency between two nodes, by id.
+#derive(Debug)
 pub struct Link {
   source : String
   target : String
   dashed : Bool
   label : String?
   flow : Flow?
-} derive(Debug)
+}
 
 ///|
 /// Where a node is evolving to.
+#derive(Debug)
 pub struct Trend {
   node_id : String
   mut target_x : Double
   mut target_y : Double
-} derive(Debug)
+}
 
 ///|
 /// A pipeline: the node it hangs from and its components, by id.
+#derive(Debug)
 pub struct Pipeline {
   node_id : String
   mut component_ids : Array[String]
-} derive(Debug)
+}
 
 ///|
 /// A numbered mark on the map, explained in the annotations box.
+#derive(Debug)
 pub struct Annotation {
   number : Double
   x : Double
   y : Double
   text : String
-} derive(Debug)
+}
 
 ///|
 /// Free text, an accelerator or a deaccelerator at a point of the map.
+#derive(Debug)
 pub struct Placed {
   text : String
   x : Double
   y : Double
-} derive(Debug)
+}
 
 ///|
 /// A parsed Wardley map: what upstream's `WardleyBuilder` holds.

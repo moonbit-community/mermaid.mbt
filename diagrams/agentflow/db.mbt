@@ -19,9 +19,10 @@ pub struct AgentDb {
 
 ///|
 /// An agentflow that cannot be built from its source.
+#derive(Eq, Debug)
 pub(all) suberror AgentflowError {
   AgentflowError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 fn AgentDb::new(config : @config.Config) -> AgentDb {

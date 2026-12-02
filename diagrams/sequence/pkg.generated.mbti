@@ -6,6 +6,7 @@ import {
   "moonbit-community/mermaid/diagram",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -16,9 +17,10 @@ pub fn parse(String, @config.Config) -> SequenceDb raise
 pub fn styles(@theme.Theme, String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror SequenceError {
   SequenceError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct SequenceDb {
@@ -27,7 +29,7 @@ pub struct SequenceDb {
   mut acc_description : String
   // private fields
 }
-pub fn SequenceDb::dump(Self) -> Json
+pub fn SequenceDb::dump(Self) -> @json.Json
 pub fn SequenceDb::set_title(Self, String) -> Unit
 
 // Type aliases

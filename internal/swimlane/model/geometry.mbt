@@ -7,12 +7,13 @@ pub const EPS : Double = 1.0e-3
 
 ///|
 /// A side of a rectangle.
+#derive(Eq, Debug)
 pub(all) enum Side {
   Top
   Bottom
   Left
   Right
-} derive(Eq, Debug)
+}
 
 ///|
 /// Whether a port on this side leaves horizontally.

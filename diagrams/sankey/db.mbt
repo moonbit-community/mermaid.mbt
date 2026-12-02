@@ -1,11 +1,12 @@
 ///|
 /// Why a Sankey diagram cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror SankeyError {
   /// The diagram is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A parsed Sankey diagram: the flows between nodes.

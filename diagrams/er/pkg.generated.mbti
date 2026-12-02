@@ -16,9 +16,10 @@ pub fn parse(String, @config.Config) -> ErDb raise
 pub fn styles(@config.Config) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ErError {
   ErError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Attribute {

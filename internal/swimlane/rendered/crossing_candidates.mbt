@@ -254,7 +254,7 @@ fn dedupe_candidate_paths(
     if seen.contains(key) || candidate.length() < 2 {
       continue
     }
-    seen.add(key)
+    seen.insert(key)
     result.push(candidate)
   }
   result

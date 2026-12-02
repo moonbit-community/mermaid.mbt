@@ -277,9 +277,10 @@ const MAX_CROSSING_OPTIMIZATION_PASSES : Int32 = 4
 
 ///|
 /// Where upstream's layout throws: the message of the JavaScript error.
+#derive(Debug)
 pub(all) suberror LayeringError {
   LayeringError(String)
-} derive(Debug)
+}
 
 ///|
 /// The graph with every edge longer than one rank split by placeholders,
@@ -306,7 +307,7 @@ fn make_proper_layering(
     dummy_seq += 1
     let dn = @model.Node::new(id~, is_dummy=true, width=0.0, height=0.0)
     node_by_id[id] = dn
-    dummy_set.add(id)
+    dummy_set.insert(id)
     while layers.length() <= l {
       layers.push([])
     }

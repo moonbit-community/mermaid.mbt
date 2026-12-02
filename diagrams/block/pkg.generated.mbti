@@ -16,9 +16,10 @@ pub fn parse(String, @config.Config) -> BlockDb raise
 pub fn styles(@theme.Theme, String, String) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror BlockError {
   BlockError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct BlockDb {

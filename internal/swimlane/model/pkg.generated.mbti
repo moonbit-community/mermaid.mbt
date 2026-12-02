@@ -3,6 +3,7 @@ package "moonbit-community/mermaid/internal/swimlane/model"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -12,7 +13,7 @@ pub fn build_orthogonal_port_path(Pt, Side, Pt, Side, Double, epsilon? : Double)
 
 pub fn build_same_side_track_path(Pt, Side, Pt, Double) -> Array[Pt]
 
-pub fn capture_sizes(Json) -> Map[String, (Double, Double)]
+pub fn capture_sizes(@json.Json) -> Map[String, (Double, Double)]
 
 pub fn classify_three_segment_route(Array[Pt], epsilon? : Double) -> ThreeSegmentRoute?
 
@@ -113,7 +114,7 @@ pub(all) struct Edge {
   arrow_type_end : String?
 }
 pub fn Edge::new(id~ : String, start~ : String, end~ : String, label? : String, label_style? : String, is_layout_only? : Bool, curve? : String, arrow_type_start? : String, arrow_type_end? : String) -> Self
-pub fn Edge::to_snapshot(Self) -> Json
+pub fn Edge::to_snapshot(Self) -> @json.Json
 
 pub(all) struct Layout {
   mut nodes : Array[Node]
@@ -121,9 +122,9 @@ pub(all) struct Layout {
   direction : String?
   options : Options
 }
-pub fn Layout::from_capture(Json) -> Self
-pub fn Layout::from_snapshot(Json, direction? : String, options? : Options) -> Self
-pub fn Layout::snapshot(Self, String) -> Json
+pub fn Layout::from_capture(@json.Json) -> Self
+pub fn Layout::from_snapshot(@json.Json, direction? : String, options? : Options) -> Self
+pub fn Layout::snapshot(Self, String) -> @json.Json
 
 pub(all) struct Node {
   id : String
@@ -151,7 +152,7 @@ pub(all) struct Node {
   mut group_title_rect : Rect?
 }
 pub fn Node::new(id~ : String, label? : String, is_group? : Bool, parent_id? : String, padding? : Double, shape? : String, direction? : String, dir? : String, look? : String, color_index? : Int32, is_edge_label? : Bool, is_dummy? : Bool, edge_start? : String, edge_end? : String, label_style? : String, width? : Double, height? : Double) -> Self
-pub fn Node::to_snapshot(Self) -> Json
+pub fn Node::to_snapshot(Self) -> @json.Json
 
 pub(all) struct NodeInfo {
   id : String
@@ -179,18 +180,20 @@ pub(all) struct Options {
 }
 pub fn Options::default() -> Self
 
+#derive(@debug.Debug)
 pub(all) struct Pt {
   mut x : Double
   mut y : Double
-} derive(@debug.Debug)
+}
 pub fn Pt::copy(Self) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Rect {
   left : Double
   right : Double
   top : Double
   bottom : Double
-} derive(Eq, @debug.Debug)
+}
 
 pub(all) struct RectEntry {
   id : String
@@ -205,12 +208,13 @@ pub(all) struct Seg {
   vertical : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Side {
   Top
   Bottom
   Left
   Right
-} derive(Eq, @debug.Debug)
+}
 pub fn Side::is_horizontal(Self) -> Bool
 
 pub(all) struct ThreeSegmentRoute {

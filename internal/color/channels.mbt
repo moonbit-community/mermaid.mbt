@@ -1,19 +1,21 @@
 ///|
 /// Errors raised while parsing or manipulating colors.
+#derive(Eq, Debug)
 pub(all) suberror ColorError {
   /// The string is not a hex, `rgb()`, `hsl()` or keyword color.
   Unsupported(String)
   /// RGB and HSL channels of one color were modified together.
   MixedChannels
-} derive(Eq, Debug)
+}
 
 ///|
 /// Which family of channels has been written since the color was parsed.
+#derive(Eq)
 priv enum Kind {
   All
   Rgb
   Hsl
-} derive(Eq)
+}
 
 ///|
 /// A color whose RGB and HSL channels are converted lazily, mirroring

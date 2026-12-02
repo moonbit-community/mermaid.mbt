@@ -4,9 +4,10 @@
 
 ///|
 /// A style sheet the port cannot serialize as Chrome would: what in it.
+#derive(Eq, Debug)
 pub(all) suberror CssUnsupported {
   CssUnsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The `cssText` of each rule Chrome keeps of a style sheet given to

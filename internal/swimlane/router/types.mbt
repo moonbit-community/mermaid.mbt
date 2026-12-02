@@ -34,10 +34,11 @@ const CROSSING_PENALTY : Double = 1.0e3
 
 ///|
 /// The axis of a pipe or segment.
+#derive(Eq)
 priv enum Orient {
   Horizontal
   Vertical
-} derive(Eq)
+}
 
 ///|
 /// A node's box inflated by `NODE_PADDING`, which routes avoid.

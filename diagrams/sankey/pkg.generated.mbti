@@ -16,10 +16,11 @@ pub fn parse(String, @config.Config) -> Sankey raise
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror SankeyError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct Sankey {

@@ -2,9 +2,10 @@
 
 ///|
 /// A block diagram that cannot be built from its source.
+#derive(Eq, Debug)
 pub(all) suberror BlockError {
   BlockError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Everything the parser collects.

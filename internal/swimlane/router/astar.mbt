@@ -154,7 +154,7 @@ fn Router::a_star(
     ),
     pt: p_src_anchor,
   })
-  open_set.add(start_key)
+  open_set.insert(start_key)
   while !open_list.is_empty() {
     @d3.js_sort(open_list, (a, b) => a.f - b.f)
     let current = open_list.remove(0)
@@ -245,7 +245,7 @@ fn Router::a_star(
         arrival_dir.set(n_key, move_dir)
         if !open_set.contains(n_key) {
           open_list.push({ key: n_key, f: tentative_g + h, pt: neighbor, })
-          open_set.add(n_key)
+          open_set.insert(n_key)
         } else if open_list.search_by(x => x.key == n_key) is Some(idx) {
           open_list[idx].f = tentative_g + h
         }

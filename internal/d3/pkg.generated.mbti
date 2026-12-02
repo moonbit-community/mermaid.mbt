@@ -67,13 +67,15 @@ pub fn to_fixed(Double, Int32) -> String
 pub fn to_precision(Double, Int32) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror FormatError {
   InvalidFormat(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror SankeyError {
   CircularLink
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 pub struct BandScale {
@@ -122,12 +124,13 @@ pub fn[T] Ordinal::get(Self[T], String) -> T
 pub fn[T] Ordinal::new(Array[T]) -> Self[T]
 pub fn[T] Ordinal::with_domain(Array[String], Array[T]) -> Self[T]
 
+#derive(Eq)
 pub(all) enum Orient {
   Top
   Right
   Bottom
   Left
-} derive(Eq)
+}
 
 pub struct Path {
   // private fields
@@ -140,19 +143,21 @@ pub fn Path::move_to(Self, Double, Double) -> Unit
 pub fn Path::new(digits? : Int32) -> Self
 pub fn Path::to_string(Self) -> String
 
+#derive(@debug.Debug)
 pub(all) struct PieArc {
   index : Int32
   value : Double
   start_angle : Double
   end_angle : Double
-} derive(@debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SankeyAlign {
   Left
   Right
   Center
   Justify
-} derive(Eq, @debug.Debug)
+}
 
 pub struct SankeyGraph {
   nodes : Array[SankeyNode]

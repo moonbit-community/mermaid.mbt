@@ -10,6 +10,7 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq)
 pub(all) enum Baseline {
   Alphabetic
   Middle
@@ -18,7 +19,7 @@ pub(all) enum Baseline {
   Mathematical
   TextBeforeEdge
   TextAfterEdge
-} derive(Eq)
+}
 pub fn Baseline::from_css(String) -> Self
 
 pub(all) struct Chunk {
@@ -35,12 +36,13 @@ pub fn Face::covers(Self, Char) -> Bool
 pub fn Face::descent(Self, Double) -> Double
 pub fn Face::line_descent(Self, Double) -> Double
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Rect {
   x : Double
   y : Double
   width : Double
   height : Double
-} derive(Eq, @debug.Debug)
+}
 
 pub struct Stack {
   // private fields

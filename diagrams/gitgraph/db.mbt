@@ -1,13 +1,14 @@
 ///|
 /// How a commit is drawn. `Merge` and `CherryPick` are assigned by the
 /// operations of those names; the others can be asked for with `type:`.
+#derive(Eq, Debug)
 pub(all) enum CommitType {
   Normal
   Reverse
   Highlight
   Merge
   CherryPick
-} derive(Eq, Debug)
+}
 
 ///|
 pub struct Commit {
@@ -29,9 +30,10 @@ pub struct Commit {
 
 ///|
 /// An operation the history does not allow, worded as upstream words it.
+#derive(Eq, Debug)
 pub(all) suberror GitError {
   GitError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The git graph database: mermaid's `gitGraphAst.ts`.

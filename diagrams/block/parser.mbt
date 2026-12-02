@@ -15,7 +15,7 @@ priv enum Value {
     id~ : String,
     label~ : String?,
     type_str~ : String?,
-    directions~ : Array[String]?
+    directions~ : Array[String]?,
   )
   /// The brackets after an id, their label and, for a block arrow, the
   /// directions it points in.

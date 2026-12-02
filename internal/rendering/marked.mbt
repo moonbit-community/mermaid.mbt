@@ -54,7 +54,7 @@ fn js_slice(text : String, start : Int32, end : Int32) -> String {
   if start >= end {
     ""
   } else {
-    text.view(start_offset=start, end_offset=end).to_owned()
+    text.exact_view(start~, end~).to_owned()
   }
 }
 
@@ -132,6 +132,7 @@ fn first_non_space(text : String) -> Int32 {
 
 ///|
 /// The kinds of block marked's lexer finds.
+#derive(Eq)
 priv enum BlockKind {
   Space
   Code
@@ -143,7 +144,7 @@ priv enum BlockKind {
   Definition
   Table
   Para
-} derive(Eq)
+}
 
 ///|
 /// A block token: its raw text, and what its inline tokens are lexed from

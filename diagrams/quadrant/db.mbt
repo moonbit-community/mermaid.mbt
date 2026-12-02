@@ -1,15 +1,17 @@
 ///|
 /// A style statement the chart cannot use, or one naming a style that
 /// does not exist.
+#derive(Eq, Debug)
 pub(all) suberror QuadrantError {
   QuadrantError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A chart whose rendering depends on something that is not ported.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// How a point is drawn where it departs from the configuration: the

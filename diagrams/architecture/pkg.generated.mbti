@@ -6,28 +6,31 @@ import {
   "moonbit-community/mermaid/diagram",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn draw(Db, @diagram.Context) -> Unit raise ArchitectureError
 
-pub fn layout_report(String, @config.Config, trace? : Bool) -> Json raise
+pub fn layout_report(String, @config.Config, trace? : Bool) -> @json.Json raise
 
 pub fn parse(String) -> Db raise
 
 pub fn styles(@theme.Theme) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ArchitectureError {
   Invalid(String)
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum AlignDirection {
   Row
   Column
-} derive(Eq, @debug.Debug)
+}
 
 pub struct Db {
   nodes : Map[String, Node]
@@ -40,14 +43,16 @@ pub struct Db {
   mut acc_description : String
 }
 
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Direction {
   L
   R
   T
   B
-} derive(Eq, Hash, @debug.Debug)
+}
 pub fn Direction::to_string(Self) -> String
 
+#derive(@debug.Debug)
 pub(all) struct Edge {
   lhs_id : String
   lhs_dir : Direction
@@ -58,31 +63,35 @@ pub(all) struct Edge {
   rhs_into : Bool
   rhs_group : Bool
   title : String?
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Group {
   id : String
   icon : String?
   title : String?
   parent : String?
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub(all) struct LayoutHint {
   direction : AlignDirection
   members : Array[String]
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub struct Node {
   id : String
   kind : NodeKind
   parent : String?
   edges : Array[Edge]
-} derive(@debug.Debug)
+}
 
+#derive(@debug.Debug)
 pub(all) enum NodeKind {
   Service(icon~ : String?, icon_text~ : String?, title~ : String?)
   Junction
-} derive(@debug.Debug)
+}
 
 // Type aliases
 

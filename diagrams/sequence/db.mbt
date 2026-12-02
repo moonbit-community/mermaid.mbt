@@ -1,8 +1,9 @@
 ///|
 /// Why a sequence diagram was rejected after it parsed.
+#derive(Eq, Debug)
 pub(all) suberror SequenceError {
   SequenceError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A `box` around participants.
@@ -600,7 +601,7 @@ fn SequenceDb::apply(self : SequenceDb, param : Json) -> Unit raise {
       "activeStart"
       | "centralConnection"
       | "centralConnectionReverse"
-      | "activeEnd"
+      | "activeEnd",
     ) => self.add_signal(text("actor"), None, Json::null(), kind)
     Some("addNote") => {
       // One participant, or the two a note spans.
@@ -683,7 +684,7 @@ fn SequenceDb::apply(self : SequenceDb, param : Json) -> Unit raise {
       | "altEnd"
       | "parEnd"
       | "criticalEnd"
-      | "breakEnd"
+      | "breakEnd",
     ) => self.add_signal(None, None, Json::null(), kind)
     _ => ()
   }

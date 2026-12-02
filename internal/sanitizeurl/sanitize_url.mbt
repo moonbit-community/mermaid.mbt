@@ -7,9 +7,10 @@
 /// does not reproduce: internationalized host names, credentials, IPv6 and
 /// unusual IPv4 spellings; also character references that make a lone
 /// surrogate or name a number beyond 2^53 in binary, octal or hex.
+#derive(Eq, Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// `String.prototype.trim`.

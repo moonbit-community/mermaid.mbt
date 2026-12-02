@@ -2,17 +2,19 @@
 
 ///|
 /// What goes wrong while a mindmap is read or drawn.
+#derive(Eq, Debug)
 pub(all) suberror MindmapError {
   /// The source is not a mindmap upstream accepts.
   Invalid(String)
   /// Upstream accepts it; the port cannot reproduce what it makes of it.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// The kinds of node, by the brackets around the text: mermaid's
 /// `nodeType`. A node without brackets is `Default`, which upstream also
 /// calls `NO_BORDER`.
+#derive(Eq, Debug)
 pub(all) enum NodeType {
   Default
   RoundedRect
@@ -21,7 +23,7 @@ pub(all) enum NodeType {
   Cloud
   Bang
   Hexagon
-} derive(Eq, Debug)
+}
 
 ///|
 /// The number upstream gives the type, which the class of the default

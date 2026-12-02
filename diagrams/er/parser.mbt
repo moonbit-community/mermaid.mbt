@@ -1,8 +1,9 @@
 ///|
 /// An ER diagram that cannot be built from its source.
+#derive(Eq, Debug)
 pub(all) suberror ErError {
   ErError(String)
-} derive(Eq, Debug)
+}
 
 ///|
 fn string_of(value : Json) -> String {

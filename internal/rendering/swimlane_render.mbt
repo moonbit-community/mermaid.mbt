@@ -230,7 +230,7 @@ fn render_swimlane(
       rendering.label = ""
       if label_node_style(rendering, data.diagram_type) is None &&
         edge.label_node_id is Some(id) {
-        unstyled_labels.add(id)
+        unstyled_labels.insert(id)
       }
     }
   }

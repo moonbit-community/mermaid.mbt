@@ -29,13 +29,15 @@ pub fn theme_font(@theme.Theme, bold? : Bool) -> @font.Stack raise MeasureError
 pub fn theme_font_size(@theme.Theme) -> Double raise MeasureError
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror MeasureError {
   MeasureError(String)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror SanitizeError {
   SanitizeError(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
 

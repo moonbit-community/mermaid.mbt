@@ -19,11 +19,12 @@ pub fn styles(@theme.Theme) -> String
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
 pub struct Block {
   start : Double
   end : Double
   label : String
-} derive(@debug.Debug)
+}
 
 pub struct Packet {
   rows : Array[Array[Block]]

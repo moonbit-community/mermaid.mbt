@@ -15,11 +15,13 @@ pub fn parse(String, String) -> Railroad raise
 pub fn styles(@config.Config) -> String
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror Unsupported {
   Unsupported(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum Node {
   Terminal(String)
   NonTerminal(String)
@@ -28,7 +30,7 @@ pub(all) enum Node {
   Optional(Node)
   Repetition(Node, min~ : Double, max~ : Double)
   Special(String)
-} derive(Eq, @debug.Debug)
+}
 
 pub struct Railroad {
   title : String
@@ -38,10 +40,11 @@ pub struct Railroad {
   entities : Bool
 }
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Rule {
   name : String
   definition : Node
-} derive(Eq, @debug.Debug)
+}
 
 // Type aliases
 

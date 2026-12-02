@@ -1,37 +1,41 @@
 ///|
 /// Why a Venn diagram cannot be rendered.
+#derive(Eq, Debug)
 pub(all) suberror VennError {
   /// The diagram is invalid, with upstream's message.
   Invalid(String)
   /// What the port cannot reproduce exactly and therefore refuses.
   Unsupported(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A set or the overlap of several: the sets it is made of, sorted, the
 /// area it should cover and its label.
+#derive(Debug)
 pub struct Subset {
   sets : Array[String]
   size : Double
   /// `None` where upstream has `undefined`; the pairs the renderer adds
   /// have an empty label instead.
   label : String?
-} derive(Debug)
+}
 
 ///|
 /// A text placed inside a set or an overlap.
+#derive(Debug)
 pub struct TextNode {
   sets : Array[String]
   id : String
   label : String?
-} derive(Debug)
+}
 
 ///|
 /// A `style` statement: what it styles, sorted, and the properties.
+#derive(Debug)
 pub struct StyleEntry {
   targets : Array[String]
   styles : Map[String, String]
-} derive(Debug)
+}
 
 ///|
 /// A parsed Venn diagram: upstream's `vennDB`.
