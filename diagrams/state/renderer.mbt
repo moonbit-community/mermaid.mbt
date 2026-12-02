@@ -184,9 +184,7 @@ fn StateDb::insert_links(
     let mut matched : @dom.Element? = None
     for group in svg.descendants(["g"]) {
       let classes = group.get_attr("class").unwrap_or("")
-      guard classes
-        .split(" ")
-        .any(name => name == "node" || name == "rough-node") else {
+      guard classes.split(" ").any(name => name is ("node" | "rough-node")) else {
         continue
       }
       if (dom_id is Some(_) && group.get_attr("id") == dom_id) ||

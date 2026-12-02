@@ -5,7 +5,7 @@
 ///|
 fn summary(source : String) -> String raise {
   let config = @config.Config::new(diagram_type="stateDiagram")
-  guard @state.parse("stateDiagram-v2\n" + source + "\n", config).dump()
+  guard @state.parse("stateDiagram-v2\n\{source}\n", config).dump()
     is { "nodes": Array(nodes), "edges": Array(edges), .. } else {
     fail("unexpected dump")
   }
