@@ -54,7 +54,7 @@ fn match_front_matter(text : String) -> FrontMatterMatch? {
       opening_ends.push(i)
     }
   }
-  if opening_ends.length() == 0 {
+  if opening_ends.is_empty() {
     return None
   }
   let closing_fence = indent + "---"
