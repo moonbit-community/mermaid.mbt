@@ -224,15 +224,14 @@ pub fn draw(
     .attr("fill", "none")
     .attr("stroke-opacity", "0.5")
   let link_color = config.text("sankey.linkColor").unwrap_or("gradient")
-  let groups = []
-  for _ in graph.links {
-    groups.push(
+  let groups = [
+    for _ in graph.links => {
       links
       .append("g")
       .attr("class", "link")
-      .style("mix-blend-mode", "multiply"),
-    )
-  }
+      .style("mix-blend-mode", "multiply")
+    }
+  ]
   let gradients = []
   if link_color == "gradient" {
     for index, link in graph.links {
