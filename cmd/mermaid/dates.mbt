@@ -66,10 +66,7 @@ fn dates(path : String) -> Unit raise CliError {
           ].map(number_or_null),
         )
       { "set": String(name), "time": time, "args": Array(args), .. } => {
-        let time = match time {
-          Number(n, ..) => n
-          _ => @double.not_a_number
-        }
+        let time = number_of(time)
         let a = numbers(args)
         number_or_null(
           match name {
