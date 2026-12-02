@@ -240,12 +240,11 @@ pub fn parse(source : String) -> EventModel raise {
     }
   }
   // The database's `setAst`.
-  let names : Map[String, Unit] = Map([])
+  let names : Set[String] = Set([])
   for frame in frames {
-    if names.contains(frame.name) {
+    if !names.insert_and_check(frame.name) {
       raise Invalid("Duplicate event modeling frame ID \"\{frame.name}\"")
     }
-    names[frame.name] = ()
   }
   let acc_title = @journeycommon.acc_title(acc_title) catch {
     @journeycommon.SanitizeError(message) => raise Unsupported(message)
