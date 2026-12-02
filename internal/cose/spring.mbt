@@ -48,11 +48,9 @@ fn Layout::tick(self : Layout) -> Bool {
 ///|
 /// `FDLayout.isConverged`.
 fn Layout::is_converged(self : Layout) -> Bool {
-  let mut oscilating = false
-  if self.total_iterations.to_double() > self.max_iterations.to_double() / 3.0 {
-    oscilating = (self.total_displacement - self.old_total_displacement).abs() <
-      2.0
-  }
+  let oscilating = self.total_iterations.to_double() >
+    self.max_iterations.to_double() / 3.0 &&
+    (self.total_displacement - self.old_total_displacement).abs() < 2.0
   let converged = self.total_displacement < self.total_displacement_threshold
   self.old_total_displacement = self.total_displacement
   converged || oscilating
