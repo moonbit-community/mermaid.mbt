@@ -50,7 +50,7 @@ fn Renderer::set_parallel_bt_pos(
         )
       }
       cur_pos = point.y + COMMIT_STEP
-      max_position = if cur_pos > max_position { cur_pos } else { max_position }
+      max_position = cur_pos.max(max_position)
     } else {
       roots.push(commit)
     }

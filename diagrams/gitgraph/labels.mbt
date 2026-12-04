@@ -93,8 +93,8 @@ fn Renderer::draw_tags(
       .attr("class", "tag-label")
       .text(value)
     let (width, height) = text_size(font, value, size)
-    max_width = if width > max_width { width } else { max_width }
-    max_height = if height > max_height { height } else { max_height }
+    max_width = width.max(max_width)
+    max_height = height.max(max_height)
     let x = position.along - width / 2.0
     tag.attr_number("x", x) |> ignore
     place_text(tag, font, size)
