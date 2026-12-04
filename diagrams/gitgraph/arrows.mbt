@@ -10,12 +10,11 @@ fn Renderer::should_reroute(
 ) -> Bool {
   let to_is_furthest = if self.vertical() { p1.x < p2.x } else { p1.y < p2.y }
   let branch = if to_is_furthest { to.branch } else { from.branch }
-  for _, commit in self.graph.commits {
-    if commit.seq > from.seq && commit.seq < to.seq && commit.branch == branch {
-      return true
-    }
-  }
-  false
+  self.graph.commits
+  .values()
+  .any(commit => {
+    commit.seq > from.seq && commit.seq < to.seq && commit.branch == branch
+  })
 }
 
 ///|
