@@ -135,8 +135,8 @@ fn check_classes(treemap : Treemap) -> Unit raise TreemapError {
     // `classDef` cuts its styles at commas, also inside `rgb(1,2,3)`.
     // What the browser makes of the pieces is not reproduced.
     for style in style_class.styles {
-      let opened = style.iter().filter(c => c == '(').count()
-      let closed = style.iter().filter(c => c == ')').count()
+      let opened = style.iter().count_if(c => c == '(')
+      let closed = style.iter().count_if(c => c == ')')
       if opened != closed {
         raise Unsupported("the treemap class style \{style}, cut at a comma")
       }

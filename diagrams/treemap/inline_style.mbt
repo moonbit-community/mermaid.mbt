@@ -29,7 +29,7 @@ priv struct InlineStyle {
 fn css_number(text : String) -> String? {
   guard text != "" &&
     text.all(c => c is ('0'..<='9' | '.')) &&
-    text.iter().filter(c => c == '.').count() <= 1 &&
+    text.iter().count_if(c => c == '.') <= 1 &&
     !text.has_suffix(".") else {
     return None
   }
