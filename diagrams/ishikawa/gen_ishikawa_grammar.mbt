@@ -2,7 +2,7 @@
 // Do not edit by hand.
 
 ///|
-let ishikawa_grammar : @jison.Grammar = @jison.Grammar::new(
+let ishikawa_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "ishikawa", "spaceLines", "SPACELINE", "NL",
     "ISHIKAWA", "document", "stop", "EOF", "statement", "SPACELIST", "TEXT",
@@ -31,14 +31,23 @@ let ishikawa_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[2, 1, 6, 2],
   rules=[
-    ("^(?:\\s*%%.*)", "i"),
-    ("^(?:ishikawa-beta\\b)", "i"),
-    ("^(?:ishikawa\\b)", "i"),
-    ("^(?:[\\s]+[\\n])", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:[\\s]+)", "i"),
-    ("^(?:[^\\n]+)", "i"),
-    ("^(?:$)", "i"),
+    // ^(?:\s*%%.*) /i
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*%%[^\n\r\u{2028}\u{2029}]*",
+    ),
+    @jison.WordCI("ishikawa-beta"),
+    @jison.WordCI("ishikawa"),
+    // ^(?:[\s]+[\n])
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+\n",
+    ),
+    @jison.Regex(re"^\n+"),
+    // ^(?:[\s]+)
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(re"^[^\n]+"),
+    @jison.Eof,
   ],
   conditions={ "INITIAL": [0, 1, 2, 3, 4, 5, 6, 7] },
   lex_ops=[

@@ -2,7 +2,62 @@
 // Do not edit by hand.
 
 ///|
-let timeline_grammar : @jison.Grammar = @jison.Grammar::new(
+fn is_timeline_js_ws(c : Int32) -> Bool {
+  c
+  is (0x09..<=0x0d
+  | 0x20
+  | 0xa0
+  | 0x1680
+  | 0x2000..<=0x200a
+  | 0x2028
+  | 0x2029
+  | 0x202f
+  | 0x205f
+  | 0x3000
+  | 0xfeff)
+}
+
+///|
+fn timeline_comment_not_directive(rest : StringView) -> Int32? {
+  guard rest.has_prefix("%") && !rest.has_prefix("%{") else { return None }
+  let mut i = 1
+  while i < rest.length() && rest.code_unit_at(i) != '\n' {
+    i += 1
+  }
+  Some(i)
+}
+
+///|
+/// `^(?::\s(?:[^:\n]|:(?!\s))+)`
+fn timeline_event_text(rest : StringView) -> Int32? {
+  let n = rest.length()
+  guard n >= 3 &&
+    rest.code_unit_at(0) == ':' &&
+    is_timeline_js_ws(rest.code_unit_at(1).to_int()) else {
+    return None
+  }
+  let mut i = 2
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if c == '\n'.to_int() {
+      break
+    }
+    if c == ':'.to_int() &&
+      i + 1 < n &&
+      is_timeline_js_ws(rest.code_unit_at(i + 1).to_int()) {
+      break
+    }
+    i += 1
+  }
+  if i > 2 {
+    Some(i)
+  } else {
+    None
+  }
+}
+
+///|
+let timeline_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "timeline_header", "document", "EOF", "timeline",
     "timeline_lr", "timeline_td", "line", "SPACE", "statement", "NEWLINE", "title",
@@ -48,27 +103,50 @@ let timeline_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[],
   rules=[
-    ("^(?:%(?!\\{)[^\\n]*)", "i"),
-    ("^(?:[^\\}]%%[^\\n]*)", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:#[^\\n]*)", "i"),
-    ("^(?:timeline[ \\t]+LR\\b)", "i"),
-    ("^(?:timeline[ \\t]+TD\\b)", "i"),
-    ("^(?:timeline\\b)", "i"),
-    ("^(?:title\\s[^\\n]+)", "i"),
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:[\\}])", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:section\\s[^:\\n]+)", "i"),
-    ("^(?::\\s(?:[^:\\n]|:(?!\\s))+)", "i"),
-    ("^(?:[^#:\\n]+)", "i"),
-    ("^(?:$)", "i"),
-    ("^(?:.)", "i"),
+    // ^(?:%(?!\{)[^\n]*)
+    @jison.Matcher(timeline_comment_not_directive),
+    @jison.Regex(re"^[^}]%%[^\n]*"),
+    @jison.Regex(re"^\n+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(re"^#[^\n]*"),
+    // ^(?:timeline[ \t]+LR\b) /i
+    @jison.RegexWord(re"^[tT][iI][mM][eE][lL][iI][nN][eE][ \t]+[lL][rR]"),
+    // ^(?:timeline[ \t]+TD\b) /i
+    @jison.RegexWord(re"^[tT][iI][mM][eE][lL][iI][nN][eE][ \t]+[tT][dD]"),
+    @jison.WordCI("timeline"),
+    // ^(?:title\s[^\n]+) /i
+    @jison.Regex(
+      re"^[tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^\n]+",
+    ),
+    // ^(?:accTitle\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*\{\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Literal("}"),
+    @jison.Regex(re"^[^}]*"),
+    // ^(?:section\s[^:\n]+) /i
+    @jison.Regex(
+      re"^[sS][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^:\n]+",
+    ),
+    // ^(?::\s(?:[^:\n]|:(?!\s))+)
+    @jison.Matcher(timeline_event_text),
+    @jison.Regex(re"^[^#:\n]+"),
+    @jison.Eof,
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
   ],
   conditions={
     "acc_descr_multiline": [14, 15],
