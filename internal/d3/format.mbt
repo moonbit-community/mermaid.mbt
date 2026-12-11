@@ -28,12 +28,9 @@ pub struct Format {
 ///|
 /// d3-format's `formatSpecifier` expression:
 /// `[[fill]align][sign][symbol][0][width][,][.precision][~][type]`.
-let specifier_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  (
-    #|^(?:(.)?([<>=^]))?([+\-( ])?([$#])?(0)?(\d+)?(,)?(\.\d+)?(~)?([a-z%])?$
-  ),
-  flags="i",
-)
+/// `[^\n\r\u2028\u2029]` matches JS `.` (excluding line terminators) and
+/// `[a-zA-Z%]` replaces the JS `/i` flag.
+let specifier_pattern : @string.Regex = re"^(?:([^\n\r\u2028\u2029])?([<>=^]))?([+\-( ])?([$#])?(0)?([0-9]+)?(,)?(\.[0-9]+)?(~)?([a-zA-Z%])?$"
 
 ///|
 /// SI prefixes, from yocto to yotta; the empty one is at index 8.
@@ -45,25 +42,25 @@ let si_prefixes : Array[String] = [
 ///|
 /// `d3.format(specifier)`.
 pub fn format(specifier : String) -> Format raise FormatError {
-  guard specifier_pattern.exec(specifier) is Some(found) else {
+  guard specifier_pattern.execute(specifier) is Some(found) else {
     raise InvalidFormat("invalid format: \{specifier}")
   }
-  let fill = found.group(1).unwrap_or(" ")
-  let align = found.group(2).unwrap_or(">")
-  let sign = found.group(3).unwrap_or("-")
+  let fill = found.group(1).map(StringView::to_owned).unwrap_or(" ")
+  let align = found.group(2).map(StringView::to_owned).unwrap_or(">")
+  let sign = found.group(3).map(StringView::to_owned).unwrap_or("-")
   let symbol = found.group(4).unwrap_or("")
   let zero = found.group(5) is Some(_)
   // Widths and precisions beyond any use are as good as the largest.
-  let to_int = (digits : String) => {
+  let to_int = (digits : StringView) => {
     @string.parse_int(digits) catch {
       _ => 1000000
     }
   }
   let width = found.group(6).map(to_int)
   let mut comma = found.group(7) is Some(_)
-  let mut precision = found.group(8).map(text => to_int(text[1:].to_owned()))
+  let mut precision = found.group(8).map(text => to_int(text[1:]))
   let mut trim = found.group(9) is Some(_)
-  let mut kind = found.group(10).unwrap_or("")
+  let mut kind = found.group(10).map(StringView::to_owned).unwrap_or("")
   // The "n" format is an alias for ",g".
   if kind == "n" {
     comma = true
