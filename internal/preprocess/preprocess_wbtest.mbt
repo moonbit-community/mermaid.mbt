@@ -207,3 +207,28 @@ test "cleanup_text keeps characters outside the basic plane" {
     ),
   )
 }
+
+///|
+test "encode_entities protects entities and strips style color semicolons" {
+  inspect(
+    encode_entities("style A fill:#f9f;\nA[\"#amp; #123; #a1;\"]"),
+    content="style A fill:#f9f\nA[\"ﬂ°amp¶ß ﬂ°°123¶ß ﬂ°a1¶ß\"]",
+  )
+  inspect(encode_entities("no hash here"), content="no hash here")
+}
+
+///|
+test "detect_type handles non-BMP text with case-insensitive detectors" {
+  inspect(detect_type("  railroad-EBNF-beta\n"), content="railroadEbnf")
+  inspect(detect_type("  WARDLEY-BETA\n"), content="wardley")
+  inspect(detect_type("ishikawa🐶\n"), content="ishikawa")
+  inspect(
+    try {
+      ignore(detect_type("🐶🐶🐶🐶🐶🐶🐶"))
+      false
+    } catch {
+      UnknownDiagramError(_) => true
+    },
+    content="true",
+  )
+}
