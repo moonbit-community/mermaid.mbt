@@ -108,11 +108,12 @@ fn AgentDb::reduce(
     }
     50 | 51 => {
       let description = string_of(v(0)).trim().to_owned()
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(
-        flow.sanitize_text(description),
-        _ => "\n",
-      )
+      let sanitized = flow.sanitize_text(description)
+      self.acc_description = if sanitized.contains("\n") {
+        acc_indent_re.replace_by(sanitized, _ => "\n").to_owned()
+      } else {
+        sanitized
+      }
       Some(Json::string(description))
     }
     56 | 148 => Some(Json::string(string_of(v(1)) + string_of(v(0))))
@@ -290,17 +291,18 @@ fn AgentDb::reduce(
 }
 
 ///|
-/// A closing brace followed by blanks before the end of its line.
-let brace_blanks : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "}[^\\S\\n]*\\n",
-)
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
+/// A closing brace followed by blanks (JS `[^\S\n]`) before the end of its line.
+let brace_blanks : @string.Regex = re"\}[\t\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*\n"
 
 ///|
 /// Parse agentflow source into its database.
 pub fn parse(source : String, config : @config.Config) -> AgentDb raise {
   let db = AgentDb::new(config)
   // As upstream's parser wrapper: blanks after a `}` that ends a line go.
-  let source = brace_blanks.replace_all(source, _ => "}\n")
+  let source = brace_blanks.replace_by(source, _ => "}\n").to_owned()
   agentflow_grammar.parse(
     source,
     empty=Json::null(),

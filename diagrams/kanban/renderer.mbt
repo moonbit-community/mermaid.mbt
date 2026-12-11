@@ -158,23 +158,18 @@ fn starts_block(line : StringView) -> Bool {
 
 ///|
 /// `x@y.z`, which marked links as an e-mail address.
-let email_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "[A-Za-z0-9._+-]@[A-Za-z0-9_-]+\\.[A-Za-z0-9]",
-)
+let email_pattern : @string.Regex = re"[A-Za-z0-9._+\-]@[A-Za-z0-9_\-]+\.[A-Za-z0-9]"
 
 ///|
 /// `<br>` in its forms, where markdown text labels break lines.
-let break_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "<br\\s*/?>",
-  flags="gi",
-)
+let break_pattern : @string.Regex = re"(?i:<br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
 
 ///|
 /// Refuse markdown that text labels draw from tokens the port's markdown
 /// does not make: blocks other than paragraphs, and the inline links and
 /// strike-through of GitHub's flavour, which text labels leave out.
 fn check_markdown_text(text : String) -> Unit raise KanbanError {
-  let text = break_pattern.replace_all(text, _ => "\n")
+  let text = break_pattern.replace_by(text, _ => "\n").to_owned()
   let refuse = () => {
     Unsupported("markdown the port's text labels do not read: \{text}")
   }
@@ -182,7 +177,7 @@ fn check_markdown_text(text : String) -> Unit raise KanbanError {
     text.contains("://") ||
     text.contains("www.") ||
     text.contains("  \n") ||
-    email_pattern.exec(text) is Some(_) {
+    email_pattern.execute(text) is Some(_) {
     raise refuse()
   }
   // Text labels take such a block as one word, which the port neither

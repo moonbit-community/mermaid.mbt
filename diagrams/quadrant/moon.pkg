@@ -5,7 +5,6 @@ import {
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/jison",
   "moonbit-community/mermaid/internal/journeycommon",
-  "moonbit-community/mermaid/internal/jsregex",
 }
 
 warnings = "-implicit_impl_as_method"

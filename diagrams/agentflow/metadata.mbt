@@ -30,15 +30,11 @@ fn indent_of(line : String) -> Int32 {
 
 ///|
 /// A block-scalar header at the end of a line: `key: |`, `key: >-2`.
-let block_scalar_header : @jsregex.Regex = try! @jsregex.Regex::compile(
-  ":\\s*[>|][\\d+-]*\\s*$",
-)
+let block_scalar_header : @string.Regex = re":[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*[>|][0-9+\-]*[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*$"
 
 ///|
 /// A comma closing a line, with the blanks after it.
-let trailing_comma : @jsregex.Regex = try! @jsregex.Regex::compile(
-  ",([\\t ]*)$",
-)
+let trailing_comma : @string.Regex = re",([\t ]*)$"
 
 ///|
 /// Remove a comma at the end of each line of a multi-line block, outside
@@ -99,14 +95,13 @@ fn strip_line_trailing_commas(body : String) -> String {
     } else {
       (line, "")
     }
-    if block_scalar_header.matches(code) {
+    if block_scalar_header.execute(code) is Some(_) {
       block_scalar_indent = Some(indent_of(line))
       out.push(line)
       continue
     }
-    out.push(
-      trailing_comma.replace_all(code, m => m.group(1).unwrap_or("")) + comment,
-    )
+    let stripped = trailing_comma.replace_by(code, m => m.group(1).unwrap_or(""))
+    out.push("\{stripped}\{comment}")
   }
   out.join("\n")
 }
