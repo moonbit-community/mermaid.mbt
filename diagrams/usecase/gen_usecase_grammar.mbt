@@ -12,6 +12,9 @@
 //   STEREOTYPE_TEXT
 
 ///|
+let json_declaration_start_re : @string.Regex = re"^json[\t ]+[0-9A-Za-z_]+[\t ]*@[\t ]*"
+
+///|
 let usecase_grammar : @chevrotain.Grammar = @chevrotain.Grammar::new(
   tokens=[
     @chevrotain.TokenType::new("LABEL_TEXT", Category, matched_by=[
@@ -26,128 +29,151 @@ let usecase_grammar : @chevrotain.Grammar = @chevrotain.Grammar::new(
       "TB", "BT", "LR", "RL", "NOTE", "FOR", "JSON", "CLASS_DEF", "CLASS", "STYLE",
       "INCLUDE", "EXTEND", "TRUE", "FALSE",
     ]),
-    @chevrotain.TokenType::new("HWS", Regex("[\\t ]+", ""), skipped=true),
+    @chevrotain.TokenType::new("HWS", Regex(re"^[\t ]+"), skipped=true),
     @chevrotain.TokenType::new("MARKDOWN_STRING", Custom),
-    @chevrotain.TokenType::new("UNCLOSED_MARKDOWN_STRING", Regex("\"`[^]*", "")),
+    @chevrotain.TokenType::new(
+      "UNCLOSED_MARKDOWN_STRING",
+      Matcher(rest => {
+        if rest.has_prefix("\"`") {
+          Some(rest.length())
+        } else {
+          None
+        }
+      }),
+    ),
     @chevrotain.TokenType::new("COMMENT", Custom),
-    @chevrotain.TokenType::new("NEWLINE", Regex("\\r\\n|\\n|\\r", "")),
+    @chevrotain.TokenType::new("NEWLINE", Regex(re"^(?:\r\n|\n|\r)")),
     @chevrotain.TokenType::new("ACC_DESCR_BLOCK", Custom),
     @chevrotain.TokenType::new("ACC_TITLE_LINE", Custom),
     @chevrotain.TokenType::new("ACC_DESCR_LINE", Custom),
     @chevrotain.TokenType::new(
       "JSON_DECLARATION_START",
-      Regex("json[\\t ]+\\w+[\\t ]*@[\\t ]*(?=\u{7b})", ""),
+      Matcher(rest => {
+        guard json_declaration_start_re.execute(rest) is Some(found) &&
+          found.before().is_empty() else {
+          return None
+        }
+        if found.after().has_prefix("{") {
+          Some(found.content().length())
+        } else {
+          None
+        }
+      }),
       push_mode="jsonBody",
     ),
-    @chevrotain.TokenType::new("USECASE", Regex("usecase-beta", ""), longer_alt=[
+    @chevrotain.TokenType::new("USECASE", Literal("usecase-beta"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("ACTOR", Regex("actor", ""), longer_alt=[
+    @chevrotain.TokenType::new("ACTOR", Literal("actor"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("SYSTEM_BOUNDARY", Regex("systemBoundary", ""), longer_alt=[
+    @chevrotain.TokenType::new("SYSTEM_BOUNDARY", Literal("systemBoundary"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("END", Regex("end", ""), longer_alt=[
+    @chevrotain.TokenType::new("END", Literal("end"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("DIRECTION", Literal("direction"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("DIRECTION", Regex("direction", ""), longer_alt=[
+    @chevrotain.TokenType::new("TD", Literal("TD"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("TB", Literal("TB"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("BT", Literal("BT"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("LR", Literal("LR"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("RL", Literal("RL"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("NOTE", Literal("note"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("TD", Regex("TD", ""), longer_alt=["IDENTIFIER"]),
-    @chevrotain.TokenType::new("TB", Regex("TB", ""), longer_alt=["IDENTIFIER"]),
-    @chevrotain.TokenType::new("BT", Regex("BT", ""), longer_alt=["IDENTIFIER"]),
-    @chevrotain.TokenType::new("LR", Regex("LR", ""), longer_alt=["IDENTIFIER"]),
-    @chevrotain.TokenType::new("RL", Regex("RL", ""), longer_alt=["IDENTIFIER"]),
-    @chevrotain.TokenType::new("NOTE", Regex("note", ""), longer_alt=[
+    @chevrotain.TokenType::new("FOR", Literal("for"), longer_alt=["IDENTIFIER"]),
+    @chevrotain.TokenType::new("JSON", Literal("json"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("FOR", Regex("for", ""), longer_alt=[
+    @chevrotain.TokenType::new("CLASS_DEF", Literal("classDef"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("JSON", Regex("json", ""), longer_alt=[
+    @chevrotain.TokenType::new("CLASS", Literal("class"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("CLASS_DEF", Regex("classDef", ""), longer_alt=[
+    @chevrotain.TokenType::new("STYLE", Literal("style"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("CLASS", Regex("class", ""), longer_alt=[
+    @chevrotain.TokenType::new("INCLUDE", Regex(re"^(?i:include)"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("STYLE", Regex("style", ""), longer_alt=[
+    @chevrotain.TokenType::new("EXTEND", Regex(re"^(?i:extend)"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("INCLUDE", Regex("include", "i"), longer_alt=[
+    @chevrotain.TokenType::new("TRUE", Literal("true"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("EXTEND", Regex("extend", "i"), longer_alt=[
+    @chevrotain.TokenType::new("FALSE", Literal("false"), longer_alt=[
       "IDENTIFIER",
     ]),
-    @chevrotain.TokenType::new("TRUE", Regex("true", ""), longer_alt=[
-      "IDENTIFIER",
-    ]),
-    @chevrotain.TokenType::new("FALSE", Regex("false", ""), longer_alt=[
-      "IDENTIFIER",
-    ]),
-    @chevrotain.TokenType::new("GENERALIZATION", Regex("--\\|>", "")),
-    @chevrotain.TokenType::new("DEPENDENCY_ARROW", Regex("\\.\\.>", "")),
+    @chevrotain.TokenType::new("GENERALIZATION", Literal("--|>")),
+    @chevrotain.TokenType::new("DEPENDENCY_ARROW", Literal("..>")),
     @chevrotain.TokenType::new(
       "STEREOTYPE_START",
-      Regex("<<", ""),
+      Literal("<<"),
       push_mode="stereotype",
     ),
-    @chevrotain.TokenType::new("CLASS_SEPARATOR", Regex(":::", "")),
-    @chevrotain.TokenType::new("FORWARD_SOLID", Regex("--+>", "")),
-    @chevrotain.TokenType::new("BACKWARD_SOLID", Regex("<--+", "")),
-    @chevrotain.TokenType::new("FORWARD_CIRCLE", Regex("--o", "")),
-    @chevrotain.TokenType::new("BACKWARD_CIRCLE", Regex("o--", "")),
-    @chevrotain.TokenType::new("FORWARD_CROSS", Regex("--x", "")),
-    @chevrotain.TokenType::new("BACKWARD_CROSS", Regex("x--", "")),
-    @chevrotain.TokenType::new("MARKERLESS_SOLID", Regex("--+", "")),
-    @chevrotain.TokenType::new("METADATA_START", Regex("@\u{7b}", "")),
-    @chevrotain.TokenType::new("AT", Regex("@", "")),
-    @chevrotain.TokenType::new("LBRACE", Regex("\u{7b}", "")),
-    @chevrotain.TokenType::new("RBRACE", Regex("}", "")),
-    @chevrotain.TokenType::new("LBRACKET", Regex("\\[", "")),
-    @chevrotain.TokenType::new("RBRACKET", Regex("]", "")),
-    @chevrotain.TokenType::new("LPAREN", Regex("\\(", "")),
-    @chevrotain.TokenType::new("RPAREN", Regex("\\)", "")),
-    @chevrotain.TokenType::new("COMMA", Regex(",", "")),
-    @chevrotain.TokenType::new("COLON", Regex(":", "")),
-    @chevrotain.TokenType::new("HASH_COLOR", Regex("#[\\dA-Fa-f]+", "")),
+    @chevrotain.TokenType::new("CLASS_SEPARATOR", Literal(":::")),
+    @chevrotain.TokenType::new("FORWARD_SOLID", Regex(re"^--+>")),
+    @chevrotain.TokenType::new("BACKWARD_SOLID", Regex(re"^<--+")),
+    @chevrotain.TokenType::new("FORWARD_CIRCLE", Literal("--o")),
+    @chevrotain.TokenType::new("BACKWARD_CIRCLE", Literal("o--")),
+    @chevrotain.TokenType::new("FORWARD_CROSS", Literal("--x")),
+    @chevrotain.TokenType::new("BACKWARD_CROSS", Literal("x--")),
+    @chevrotain.TokenType::new("MARKERLESS_SOLID", Regex(re"^--+")),
+    @chevrotain.TokenType::new("METADATA_START", Literal("@{")),
+    @chevrotain.TokenType::new("AT", Literal("@")),
+    @chevrotain.TokenType::new("LBRACE", Literal("{")),
+    @chevrotain.TokenType::new("RBRACE", Literal("}")),
+    @chevrotain.TokenType::new("LBRACKET", Literal("[")),
+    @chevrotain.TokenType::new("RBRACKET", Literal("]")),
+    @chevrotain.TokenType::new("LPAREN", Literal("(")),
+    @chevrotain.TokenType::new("RPAREN", Literal(")")),
+    @chevrotain.TokenType::new("COMMA", Literal(",")),
+    @chevrotain.TokenType::new("COLON", Literal(":")),
+    @chevrotain.TokenType::new("HASH_COLOR", Regex(re"^#[0-9A-Fa-f]+")),
     @chevrotain.TokenType::new(
       "PLAIN_STRING",
-      Regex("\"[^\\n\\r\"]*\"|'[^\\n\\r']*'", ""),
+      Regex(re"^(?:\"[^\n\r\"]*\"|'[^\n\r']*')"),
     ),
     @chevrotain.TokenType::new(
       "CSS_IDENTIFIER",
-      Regex("--[A-Z_a-z][\\w-]*|[A-Z_a-z]\\w*(?:-\\w+)+", ""),
+      Regex(
+        re"^(?:--[A-Z_a-z][0-9A-Za-z_\-]*|[A-Z_a-z][0-9A-Za-z_]*(?:-[0-9A-Za-z_]+)+)",
+      ),
     ),
-    @chevrotain.TokenType::new("IDENTIFIER", Regex("\\w+", ""), longer_alt=[
+    @chevrotain.TokenType::new("IDENTIFIER", Regex(re"^[0-9A-Za-z_]+"), longer_alt=[
       "NUMBER",
     ]),
     @chevrotain.TokenType::new(
       "NUMBER",
-      Regex("(?:\\d+\\.\\d+|\\d+|\\.\\d+)(?:[A-Za-z]+)?", ""),
+      Regex(re"^(?:[0-9]+\.[0-9]+|[0-9]+|\.[0-9]+)(?:[A-Za-z]+)?"),
     ),
-    @chevrotain.TokenType::new("CSS_ESCAPED_COMMA", Regex("\\\\,", "")),
-    @chevrotain.TokenType::new("DASH", Regex("-", "")),
-    @chevrotain.TokenType::new("DOT", Regex("\\.", "")),
-    @chevrotain.TokenType::new("PERCENT", Regex("%", "")),
-    @chevrotain.TokenType::new("CSS_PUNCTUATION", Regex("[!#$&*+/=?^_|~]", "")),
-    @chevrotain.TokenType::new("LABEL_PUNCTUATION", Regex("[;<>\\\\`]", "")),
-    @chevrotain.TokenType::new("LABEL_SYMBOL", Regex("[^\\t\\n\\r !-~]+", "")),
+    @chevrotain.TokenType::new("CSS_ESCAPED_COMMA", Literal("\\,")),
+    @chevrotain.TokenType::new("DASH", Literal("-")),
+    @chevrotain.TokenType::new("DOT", Literal(".")),
+    @chevrotain.TokenType::new("PERCENT", Literal("%")),
+    @chevrotain.TokenType::new("CSS_PUNCTUATION", Regex(re"^[!#$&*+/=?^_|~]")),
+    @chevrotain.TokenType::new("LABEL_PUNCTUATION", Regex(re"^[;<>\\`]")),
+    @chevrotain.TokenType::new("LABEL_SYMBOL", Regex(re"^[^\t\n\r !-~]+")),
     @chevrotain.TokenType::new("JSON_OBJECT_LITERAL", Custom, pop_mode=true),
     @chevrotain.TokenType::new(
       "UNCLOSED_JSON_OBJECT_LITERAL",
-      Regex("\u{7b}[^]*", ""),
+      Matcher(rest => {
+        if rest.has_prefix("{") {
+          Some(rest.length())
+        } else {
+          None
+        }
+      }),
       pop_mode=true,
     ),
-    @chevrotain.TokenType::new("STEREOTYPE_END", Regex(">>", ""), pop_mode=true),
+    @chevrotain.TokenType::new("STEREOTYPE_END", Literal(">>"), pop_mode=true),
     @chevrotain.TokenType::new("STEREOTYPE_TEXT", Custom),
     @chevrotain.TokenType::new(
       "UNCLOSED_STEREOTYPE_TEXT",
-      Regex("[^\\n\\r]+", ""),
+      Regex(re"^[^\n\r]+"),
       pop_mode=true,
     ),
   ],

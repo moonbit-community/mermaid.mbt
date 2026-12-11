@@ -12,8 +12,15 @@ pub(all) suberror ParseError {
 ///|
 /// How a token type is recognized.
 pub(all) enum Pattern {
-  /// A JavaScript regular expression: source and flags.
-  Regex(String, String)
+  /// A fixed literal string matched at the current offset.
+  Literal(String)
+  /// A compile-time-validated anchored `@string.Regex` (`re"^..."`).
+  /// Callers should anchor with `^` so failed attempts short-circuit in O(1);
+  /// the lexer also checks `before().is_empty()` as a correctness guard.
+  Regex(@string.Regex)
+  /// A matcher function taking the remaining input `StringView` and returning
+  /// the matched length in UTF-16 code units.
+  Matcher((StringView) -> Int32?)
   /// A function, ported by hand and reached through the `custom` hook of
   /// `Grammar::tokenize`.
   Custom
@@ -74,8 +81,7 @@ pub(all) enum Production {
 ///|
 priv struct CompiledToken {
   name : String
-  regex : @jsregex.Regex?
-  custom : Bool
+  pattern : Pattern
   skipped : Bool
   longer_alt : Array[Int32]
   push_mode : String?
@@ -184,24 +190,12 @@ pub fn Grammar::new(
     }
   }
   let compiled = tokens.map(token => {
-    let regex = match token.pattern {
-      Regex(source, flags) =>
-        Some(
-          @jsregex.Regex::compile(source, flags~) catch {
-            RegexError(message) => abort("token \{token.name}: \{message}")
-          },
-        )
-      _ => None
-    }
-    {
-      name: token.name,
-      regex,
-      custom: token.pattern is Custom,
-      skipped: token.skipped,
-      longer_alt: token.longer_alt.map(name => token_index[name]),
-      push_mode: token.push_mode,
-      pop_mode: token.pop_mode,
-    }
+    name: token.name,
+    pattern: token.pattern,
+    skipped: token.skipped,
+    longer_alt: token.longer_alt.map(name => token_index[name]),
+    push_mode: token.push_mode,
+    pop_mode: token.pop_mode,
   })
   let rule_index : Map[String, Int32] = Map([])
   for index, rule in rules {

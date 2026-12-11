@@ -3,6 +3,7 @@ package "moonbit-community/mermaid/internal/chevrotain"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/string",
 }
 
 // Values
@@ -42,7 +43,9 @@ pub struct Parser {
 pub fn Parser::la(Self, Int32) -> Token
 
 pub(all) enum Pattern {
-  Regex(String, String)
+  Literal(String)
+  Regex(@string.Regex)
+  Matcher((StringView) -> Int32?)
   Custom
   Category
 }
