@@ -27,94 +27,37 @@ fn js_trim(text : StringView) -> String {
 pub const BLANK_URL : String = "about:blank"
 
 ///|
+let hex_upper : Bytes = b"0123456789ABCDEF"
+
+///|
 /// `decodeURIComponent`, or the text itself where that would throw.
-fn decode_uri(text : String) -> String {
-  guard text.contains("%") else { return text }
-  let chars = text.to_array()
-  let out = StringBuilder()
-  let hex = (c : Char) => {
-    match c {
-      '0'..<='9' => Some(c.to_int() - '0'.to_int())
-      'a'..<='f' => Some(c.to_int() - 'a'.to_int() + 10)
-      'A'..<='F' => Some(c.to_int() - 'A'.to_int() + 10)
-      _ => None
-    }
+fn decode_uri(text : StringView) -> String {
+  guard text.contains("%") else { return text.to_owned() }
+  @percent.decode(text) catch {
+    _ => text.to_owned()
   }
-  // The byte a `%XX` escape at `i` stands for.
-  let byte_at = (i : Int32) => {
-    guard i + 2 < chars.length() && chars[i] == '%' else { return None }
-    match (hex(chars[i + 1]), hex(chars[i + 2])) {
-      (Some(high), Some(low)) => Some(high * 16 + low)
-      _ => None
-    }
-  }
-  let mut i = 0
-  while i < chars.length() {
-    if chars[i] != '%' {
-      out.write_char(chars[i])
-      i += 1
-      continue
-    }
-    guard byte_at(i) is Some(first) else { return text }
-    // One UTF-8 sequence: the lead byte tells its length.
-    let (length, lead, least) = if first < 0x80 {
-      (1, first, 0)
-    } else if first >= 0xC2 && first < 0xE0 {
-      (2, first & 0x1F, 0x80)
-    } else if first >= 0xE0 && first < 0xF0 {
-      (3, first & 0x0F, 0x800)
-    } else if first >= 0xF0 && first < 0xF5 {
-      (4, first & 0x07, 0x10000)
-    } else {
-      return text
-    }
-    let mut code = lead
-    for k in 1..<length {
-      guard byte_at(i + 3 * k) is Some(next) && (next & 0xC0) == 0x80 else {
-        return text
-      }
-      code = code * 64 + (next & 0x3F)
-    }
-    guard code >= least &&
-      code <= 0x10FFFF &&
-      !(code >= 0xD800 && code <= 0xDFFF) else {
-      return text
-    }
-    out.write_char(Int32::unsafe_to_char(code))
-    i += 3 * length
-  }
-  out.to_string()
 }
 
 ///|
 /// The characters a URL component is percent-encoded for, on top of
 /// controls and everything outside ASCII.
-fn percent_encode(text : StringView, reserved : String) -> String {
-  let out = StringBuilder()
-  let digits = "0123456789ABCDEF"
-  let byte = (value : Int32) => {
-    out.write_char('%')
-    out.write_char(digits.get_char(value / 16).unwrap_or('0'))
-    out.write_char(digits.get_char(value % 16).unwrap_or('0'))
+fn percent_encode(text : StringView, reserved : StringView) -> String {
+  let is_safe = (c : Char) => {
+    c > ' ' && c < '\u{7f}' && !reserved.contains_char(c)
   }
-  for c in text {
-    let code = c.to_int()
-    if code > 0x20 && code < 0x7F && !reserved.contains_char(c) {
+  if text.all(is_safe) {
+    return text.to_owned()
+  }
+  let out = StringBuilder(capacity=text.length())
+  for b in @utf8.encode(text) {
+    let c = b.to_char()
+    if is_safe(c) {
       out.write_char(c)
-    } else if code < 0x80 {
-      byte(code)
-    } else if code < 0x800 {
-      byte(0xC0 | (code >> 6))
-      byte(0x80 | (code & 0x3F))
-    } else if code < 0x10000 {
-      byte(0xE0 | (code >> 12))
-      byte(0x80 | ((code >> 6) & 0x3F))
-      byte(0x80 | (code & 0x3F))
     } else {
-      byte(0xF0 | (code >> 18))
-      byte(0x80 | ((code >> 12) & 0x3F))
-      byte(0x80 | ((code >> 6) & 0x3F))
-      byte(0x80 | (code & 0x3F))
+      let v = b.to_int()
+      out.write_char('%')
+      out.write_char(hex_upper[v >> 4].to_char())
+      out.write_char(hex_upper[v & 0xF].to_char())
     }
   }
   out.to_string()
