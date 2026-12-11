@@ -1,24 +1,12 @@
-----
-import {
-  "moonbit-community/mermaid",
-  "moonbitlang/core/bench",
-  "moonbitlang/core/debug",
-  "moonbitlang/core/double",
-  "moonbitlang/core/env",
-  "moonbitlang/core/json",
-  "moonbitlang/core/string",
-  "moonbitlang/x/fs",
-}
-----
-
 ///|
 /// Verify and benchmark every `testdata/**/<name>.mmd` fixture byte-for-byte
-/// against its reference `.svg` (or required `.error` file).
+/// against its reference `.svg` (or required `.error` file), with the port
+/// as it is in this checkout.
 ///
 /// Usage:
-///   moon run --target native --release scripts/verify_fixtures.mbtx
-///   moon run --target native --release scripts/verify_fixtures.mbtx -- --repeat 3 gantt sequence
-///   moon run --target native scripts/verify_fixtures.mbtx -- -v testdata/gantt
+///   moon run --target native --release cmd/verify
+///   moon run --target native --release cmd/verify -- --repeat 3 gantt sequence
+///   moon run --target native cmd/verify -- -v testdata/gantt
 
 ///|
 fn collect_dirs(root : String, out : Array[String]) -> Unit raise @fs.IOError {

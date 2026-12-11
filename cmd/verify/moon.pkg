@@ -1,0 +1,16 @@
+import {
+  "moonbit-community/mermaid",
+  "moonbitlang/core/bench",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/double",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/x/fs",
+}
+
+supported_targets = "native"
+
+warnings = "-implicit_impl_as_method"
+
+pkgtype(kind: "executable")
