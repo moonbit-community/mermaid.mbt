@@ -1,6 +1,7 @@
 ///|
 /// An unevaluated sum `hi + lo` of two doubles with `|lo|` at most half a
 /// unit in the last place of `hi`: about 106 bits of precision.
+#valtype
 priv struct DD {
   hi : Double
   lo : Double
