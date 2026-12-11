@@ -219,6 +219,28 @@ fn char_code(reference : String) -> Int32? {
 }
 
 ///|
+let control_re : @string.Regex = re"[\u0000-\u001F\u007F-\u009F\u2000-\u200D\uFEFF]"
+
+///|
+// Matches JS `/&#(\w+)(^\w|;)?/g` (without `/m`, `^\w` after `&#\w+` is
+// unreachable; ASCII `\w` is `[0-9A-Za-z_]`).
+let entity_re : @string.Regex = re"&#([0-9A-Za-z_]+);?"
+
+///|
+let control_entity_re : @string.Regex = re"(?i:&(newline|tab);)"
+
+///|
+let escaped_space_re : @string.Regex = re"(\\|%5[cC])((%(6[eE]|72|74))|[nrt])"
+
+///|
+// Equivalent to JS `/^.+(:|&colon;)/im`; group 1 captures the matched scheme.
+let scheme_re : @string.Regex = re"(?:^|[\n\r\u2028\u2029])([^\n\r\u2028\u2029]+(?::|(?i:&colon;)))"
+
+///|
+// Equivalent to JS `/^([^\w]*)(javascript|data|vbscript)/im`.
+let scripting_re : @string.Regex = re"(?:^|[\n\r\u2028\u2029])[^0-9A-Za-z_]*(?i:javascript|data|vbscript)"
+
+///|
 /// What `sanitizeUrl` makes of a link: encodings that could hide a scheme
 /// are undone, scripting schemes are replaced by a blank page, and a plain
 /// web address comes back as the browser's URL parser spells it.
@@ -226,26 +248,13 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
   if url == "" {
     return BLANK_URL
   }
-  let control = try! @jsregex.Regex::compile(
-    "[\\u0000-\\u001F\\u007F-\\u009F\\u2000-\\u200D\\uFEFF]",
-    flags="gim",
-  )
-  let entity = try! @jsregex.Regex::compile("&#(\\w+)(^\\w|;)?", flags="g")
-  let control_entity = try! @jsregex.Regex::compile(
-    "&(newline|tab);",
-    flags="gi",
-  )
-  let escaped_space = try! @jsregex.Regex::compile(
-    "(\\\\|%5[cC])((%(6[eE]|72|74))|[nrt])",
-    flags="g",
-  )
   let mut decoded = decode_uri(js_trim(url))
   while true {
-    decoded = control.replace_all(decoded, _ => "")
+    let view = control_re.replace_by(decoded, _ => "")
     let mut unported = false
-    decoded = entity.replace_all(decoded, found => {
+    let view = entity_re.replace_by(view, found => {
       // `String.fromCharCode` of the reference, read as a number.
-      match char_code(found.group(1).unwrap_or("")) {
+      match char_code(found.group(1).unwrap_or("").to_owned()) {
         Some(unit) if !(unit >= 0xD800 && unit <= 0xDFFF) =>
           Int32::unsafe_to_char(unit).to_string()
         _ => {
@@ -257,14 +266,14 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
     if unported {
       raise Unsupported("Unsupported character reference in link: \{url}")
     }
-    decoded = control_entity.replace_all(decoded, _ => "")
-    decoded = control.replace_all(decoded, _ => "")
-    decoded = escaped_space.replace_all(decoded, _ => "")
-    decoded = decode_uri(js_trim(decoded))
-    if !(control.exec(decoded) is Some(_) ||
-      entity.exec(decoded) is Some(_) ||
-      control_entity.exec(decoded) is Some(_) ||
-      escaped_space.exec(decoded) is Some(_)) {
+    let view = control_entity_re.replace_by(view, _ => "")
+    let view = control_re.replace_by(view, _ => "")
+    let view = escaped_space_re.replace_by(view, _ => "")
+    decoded = decode_uri(js_trim(view))
+    if !(control_re.execute(decoded) is Some(_) ||
+      entity_re.execute(decoded) is Some(_) ||
+      control_entity_re.execute(decoded) is Some(_) ||
+      escaped_space_re.execute(decoded) is Some(_)) {
       break
     }
   }
@@ -274,18 +283,11 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
   if decoded.has_prefix(".") || decoded.has_prefix("/") {
     return decoded
   }
-  // The scheme is everything up to the last colon of the first line.
-  let scheme_pattern = try! @jsregex.Regex::compile(
-    "^.+(:|&colon;)",
-    flags="im",
-  )
-  guard scheme_pattern.exec(decoded) is Some(found) else { return decoded }
-  let scheme = js_trim(found.text().to_lower())
-  let scripting = try! @jsregex.Regex::compile(
-    "^([^\\w]*)(javascript|data|vbscript)",
-    flags="im",
-  )
-  if scripting.exec(scheme) is Some(_) {
+  // The scheme is everything up to the last colon of the first line with one.
+  guard scheme_re.execute(decoded) is Some(found) else { return decoded }
+  guard found.group(1) is Some(raw_scheme) else { return BLANK_URL }
+  let scheme = js_trim(raw_scheme.to_owned().to_lower())
+  if scripting_re.execute(scheme) is Some(_) {
     return BLANK_URL
   }
   let back_sanitized = decoded.replace_all(old="\\", new="/")

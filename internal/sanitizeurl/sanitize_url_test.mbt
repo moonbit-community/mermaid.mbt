@@ -99,3 +99,23 @@ test "percent decoding handles invalid UTF-8 escapes and BOM" {
     content="about:blank",
   )
 }
+
+///|
+test "obfuscated scripting schemes and U+2028 line separators are blocked" {
+  inspect(
+    @sanitizeurl.sanitize_url("foo\u{2028}javascript:alert(1)"),
+    content="about:blank",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("java&NewLine;script&COLON;alert(1)"),
+    content="about:blank",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("java%5Cnscript:alert(1)"),
+    content="about:blank",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("  vb&Tab;script:msgbox(1)"),
+    content="about:blank",
+  )
+}
