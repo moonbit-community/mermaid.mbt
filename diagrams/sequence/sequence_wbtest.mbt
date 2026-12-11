@@ -176,3 +176,34 @@ test "font properties as the CSSOM keeps them" {
   debug_inspect(serialize_font_weight(Json::number(1001)), content="None")
   debug_inspect(serialize_font_weight(Json::string("heavy")), content="None")
 }
+
+///|
+test "sanitize_text, amp_re, line_break_re, and katex_re parity" {
+  // Directly exercise lookahead-free amp_re vs JS /&(?![a-zA-Z0-9#]+;)/g.
+  let escape_bare_amp = (s : String) => {
+    amp_re
+    .replace_by(s, m => {
+      if m.group(1) is Some(_) {
+        m.content()
+      } else {
+        "&amp;"
+      }
+    })
+    .to_owned()
+  }
+  inspect(
+    escape_bare_amp("&&amp; &foo&copy; &copy &lt &#x20; &;"),
+    content="&amp;&amp; &amp;foo&copy; &amp;copy &amp;lt &#x20; &amp;;",
+  )
+  inspect(
+    sanitize_text("a < 1 &&amp; &foo&copy; <BR/> b > 2"),
+    content="a &lt; 1 &amp;&amp; &amp;foo© <br> b &gt; 2",
+  )
+  // Line break variants including JS \s (\u00a0, \n).
+  assert_true(has_breaks("a</br >b"))
+  assert_true(has_breaks("a<Br\u{a0}/>b"))
+  assert_eq(split_breaks("a<br\n>b"), ["a", "b"])
+  // KaTeX regex does not span line terminators (JS `.` semantics).
+  assert_true(katex_re.execute("$$a+b$$") is Some(_))
+  assert_false(katex_re.execute("$$a\nb$$") is Some(_))
+}

@@ -1,4 +1,8 @@
 ///|
+// Explicit JS `\s` class (see text.mbt).
+let indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
 fn string_of(value : Json) -> String {
   match value {
     String(text) => text
@@ -224,10 +228,9 @@ fn SequenceDb::reduce(
     }
     33 | 34 => {
       let description = js_trim(string_of(v(0)))
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(sanitize_text(description), _ => {
-        "\n"
-      })
+      self.acc_description = indent_re
+        .replace_by(sanitize_text(description), _ => "\n")
+        .to_owned()
       Some(Json::string(description))
     }
     35 => block("loopStart", LOOP_START, "loopText", "loopEnd", LOOP_END)

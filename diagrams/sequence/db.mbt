@@ -169,6 +169,19 @@ fn parse_message(text : StringView) -> Json {
 }
 
 ///|
+let markup_re : @string.Regex = re"<[/!?a-zA-Z]"
+
+///|
+// Equivalent to JS `/&(?![a-zA-Z0-9#]+;)/g`: matches `&` followed by an
+// optional entity body; the callback preserves matches where group 1 succeeded.
+let amp_re : @string.Regex = re"&([a-zA-Z0-9#]+;)?"
+
+///|
+// Explicit JS `\s` class (see text.mbt), ASCII `\w` (`[0-9A-Za-z_]`), and
+// JS `.` (`[^\n\r\u2028\u2029]`).
+let box_data_re : @string.Regex = re"^((?:rgba?|hsla?)[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*\([^\n\r\u2028\u2029]*\)|[0-9A-Za-z_]*)([^\n\r\u2028\u2029]*)$"
+
+///|
 /// mermaid's `sanitizeText`. The HTML sanitizer hands text without a `<`
 /// back untouched. With one, the text is parsed as HTML and written out
 /// again; only line breaks are understood here, and text whose `<` cannot
@@ -176,21 +189,24 @@ fn parse_message(text : StringView) -> Json {
 fn sanitize_text(text : String) -> String raise SequenceError {
   guard text.contains("<") else { return text }
   // Every spelling of a line break is written back as `<br>`.
-  let breaks = try! @jsregex.Regex::compile("<\\/?br\\s*\\/?>", flags="gi")
-  let pieces = breaks.split(text)
-  let markup = try! @jsregex.Regex::compile("<[/!?a-zA-Z]")
-  let amp = try! @jsregex.Regex::compile("&(?![a-zA-Z0-9#]+;)", flags="g")
   let sanitized = []
-  for piece in pieces {
-    if markup.exec(piece) is Some(_) {
+  for piece in line_break_re.split(text) {
+    if markup_re.execute(piece) is Some(_) {
       raise SequenceError("Unsupported: HTML markup in sequence diagram text")
     }
     // Character references are resolved, and the three characters HTML
     // cannot write literally come back as references.
     sanitized.push(
       @dom.sanitized_text(
-        amp
-        .replace_all(piece, _ => "&amp;")
+        amp_re
+        .replace_by(piece, m => {
+          if m.group(1) is Some(_) {
+            m.content()
+          } else {
+            "&amp;"
+          }
+        })
+        .to_owned()
         .replace_all(old="<", new="&lt;")
         .replace_all(old=">", new="&gt;"),
       ),
@@ -203,15 +219,13 @@ fn sanitize_text(text : String) -> String raise SequenceError {
 /// The color and title of a `box` line: the color comes first when the
 /// line starts with one, the rest is the title.
 fn parse_box_data(text : String) -> Json raise SequenceError {
-  let pattern = try! @jsregex.Regex::compile(
-    "^((?:rgba?|hsla?)\\s*\\(.*\\)|\\w*)(.*)$",
-  )
-  let (first, rest) = match pattern.exec(text) {
+  let (first, rest) : (StringView, StringView) = match
+    box_data_re.execute(text) {
     Some(found) => (found.group(1).unwrap_or(""), found.group(2).unwrap_or(""))
     None => ("", "")
   }
-  let mut color = if first == "" { "transparent" } else { js_trim(first) }
-  let mut title = if rest == "" { None } else { Some(js_trim(rest)) }
+  let mut color = if first.is_empty() { "transparent" } else { js_trim(first) }
+  let mut title = if rest.is_empty() { None } else { Some(js_trim(rest)) }
   if !css_supports_color(color) {
     color = "transparent"
     title = Some(js_trim(text))
