@@ -177,7 +177,7 @@ fn draw_actor_legend(
       |> ignore
       let line_width = client_width(
         font,
-        line_break.replace_all(line, _ => " "),
+        line_break.replace_by(line, _ => " ").to_owned(),
         font_size,
         x + conf.box_text_margin * 2.0,
       )

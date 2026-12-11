@@ -45,19 +45,20 @@ fn TextStyle::text_length(self : TextStyle, text : String) -> Double {
 }
 
 ///|
+let word_separator : @string.Regex = re"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|<br>"
+
+///|
 /// `text.split(/(\s+|<br>)/)`: the words of a description, with the
 /// separators between them kept as items of their own.
 fn split_words(text : String) -> Array[String] {
-  let separator = try! @jsregex.Regex::compile("\\s+|<br>")
   let parts = []
   let mut last = 0
-  let mut position = 0
-  while position <= text.length() {
-    guard separator.exec(text, from=position) is Some(found) else { break }
-    parts.push(text[last:found.start].to_owned())
-    parts.push(found.text())
-    last = found.end
-    position = found.end
+  for found in word_separator.find(text) {
+    let start = found.before().length()
+    let matched = found.content()
+    parts.push(text[last:start].to_owned())
+    parts.push(matched.to_owned())
+    last = start + matched.length()
   }
   parts.push(text[last:].to_owned())
   parts

@@ -7,10 +7,7 @@ const XHTML : String = "http://www.w3.org/1999/xhtml"
 /// The line break of diagram text as it is written: mermaid's
 /// `lineBreakRegex`, flattened to a blank in the legend and split on in a
 /// box.
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "<br\\s*/?>",
-  flags="gi",
-)
+let line_break : @string.Regex = re"(?i:<br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
 
 ///|
 /// Set `name` to a configuration value the way d3's `attr` does: `null`
@@ -102,7 +99,7 @@ fn draw_text(
   element
   .append("tspan")
   .attr_number("x", x + text_margin * 2.0)
-  .text(line_break.replace_all(text, _ => " "))
+  .text(line_break.replace_by(text, _ => " ").to_owned())
   |> ignore
   element
 }
@@ -258,7 +255,7 @@ fn text_by_tspan(
   class~ : String,
   colour~ : String?,
 ) -> Unit {
-  let lines = line_break.split(content)
+  let lines = line_break.split(content).collect()
   let size = conf.task_font_size
   let count = lines.length().to_double()
   for i, line in lines {
@@ -277,7 +274,7 @@ fn text_by_tspan(
     .append("tspan")
     .attr_number("x", x + width / 2.0)
     .attr_number("dy", dy)
-    .text(line)
+    .text(line.to_owned())
     |> ignore
     text
     .attr_number("y", y + height / 2.0)
