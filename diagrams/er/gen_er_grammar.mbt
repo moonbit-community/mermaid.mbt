@@ -6,7 +6,7 @@
 //   1: return yy_.yytext[0]
 
 ///|
-let erdiagram_grammar : @jison.Grammar = @jison.Grammar::new(
+let erdiagram_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "ER_DIAGRAM", "document", "EOF", "line",
     "statement", "NEWLINE", "entityName", "relSpec", "COLON", "role", "STYLE_SEPARATOR",
@@ -274,92 +274,156 @@ let erdiagram_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[84, 64, 87, 70],
   rules=[
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:[\\}])", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:.*direction\\s+TB[^\\n]*)", "i"),
-    ("^(?:.*direction\\s+BT[^\\n]*)", "i"),
-    ("^(?:.*direction\\s+RL[^\\n]*)", "i"),
-    ("^(?:.*direction\\s+LR[^\\n]*)", "i"),
-    ("^(?:[ \\t\\r]+)", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\"[^\"%\\r\\n\\v\\b\\\\]+\")", "i"),
-    ("^(?:\"[^\"]*\")", "i"),
-    ("^(?:erDiagram\\b)", "i"),
-    ("^(?:\\{)", "i"),
-    ("^(?:#)", "i"),
-    ("^(?:#)", "i"),
-    ("^(?:,)", "i"),
-    ("^(?::::)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:\\b((?:PK)|(?:FK)|(?:UK))\\b)", "i"),
-    ("^(?:([^\\s]*)[~].*[~]([^\\s]*))", "i"),
-    (
-      "^(?:([\\*A-Za-z_\\u00C0-\\uFFFF][A-Za-z0-9\\-\\_\\[\\]\\(\\)\\.,\\u00C0-\\uFFFF\\*]*))",
-      "i",
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
     ),
-    ("^(?:[`])", "i"),
-    ("^(?:[^`]+)", "i"),
-    ("^(?:[`])", "i"),
-    ("^(?:\"[^\"]*\")", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\})", "i"),
-    ("^(?:.)", "i"),
-    ("^(?:\\[)", "i"),
-    ("^(?:\\])", "i"),
-    ("^(?:style\\b)", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:,)", "i"),
-    ("^(?:#)", "i"),
-    ("^(?:classDef\\b)", "i"),
-    ("^(?:class\\b)", "i"),
-    ("^(?:subgraph\\b)", "i"),
-    ("^(?:end\\b\\s*)", "i"),
-    ("^(?:one or zero\\b)", "i"),
-    ("^(?:one or more\\b)", "i"),
-    ("^(?:one or many\\b)", "i"),
-    ("^(?:1\\+)", "i"),
-    ("^(?:\\|o\\b)", "i"),
-    ("^(?:zero or one\\b)", "i"),
-    ("^(?:zero or more\\b)", "i"),
-    ("^(?:zero or many\\b)", "i"),
-    ("^(?:0\\+)", "i"),
-    ("^(?:\\}o\\b)", "i"),
-    ("^(?:many\\(0\\))", "i"),
-    ("^(?:many\\(1\\))", "i"),
-    ("^(?:many\\b)", "i"),
-    ("^(?:\\}\\|)", "i"),
-    ("^(?:one\\b)", "i"),
-    ("^(?:only one\\b)", "i"),
-    ("^(?:[0-9]+\\.[0-9]+)", "i"),
-    ("^(?:1(?=\\s+[A-Za-z_\"']))", "i"),
-    ("^(?:1(?=\\s+[0-9]))", "i"),
-    ("^(?:1(?=(--|\\.\\.|\\.-|-\\.)))", "i"),
-    ("^(?:1\\b)", "i"),
-    ("^(?:[0-9]+)", "i"),
-    ("^(?:\\|\\|)", "i"),
-    ("^(?:o\\|)", "i"),
-    ("^(?:o\\{)", "i"),
-    ("^(?:\\|\\{)", "i"),
-    ("^(?:u(?=[\\.\\-\\|]))", "i"),
-    ("^(?:\\.\\.)", "i"),
-    ("^(?:--)", "i"),
-    ("^(?:to\\b)", "i"),
-    ("^(?:optionally to\\b)", "i"),
-    ("^(?:\\.-)", "i"),
-    ("^(?:-\\.)", "i"),
-    ("^(?:([^\\x00-\\x7F]|\\w|-|\\*)+)", "i"),
-    ("^(?:;)", "i"),
-    ("^(?:([^\\x00-\\x7F]|\\w|-|\\*|\\.)+)", "i"),
-    ("^(?:.)", "i"),
-    ("^(?:$)", "i"),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[}]"),
+    @jison.Regex(re"^[^}]*"),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*[dD][iI][rR][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[tT][bB][^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*[dD][iI][rR][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[bB][tT][^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*[dD][iI][rR][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[rR][lL][^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*[dD][iI][rR][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[lL][rR][^\n]*",
+    ),
+    @jison.Regex(re"^[ \t\r]+"),
+    @jison.Regex(re"^[\n]+"),
+    @jison.Regex(re"^\"[^\"%\r\n\u{b}\u{8}\\]+\""),
+    @jison.Regex(re"^\"[^\"]*\""),
+    @jison.WordCI("erDiagram"),
+    @jison.Literal("{"),
+    @jison.Literal("#"),
+    @jison.Literal("#"),
+    @jison.Literal(","),
+    @jison.Literal(":::"),
+    @jison.Literal(":"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    // ^(?:\b((?:PK)|(?:FK)|(?:UK))\b) (i)
+    @jison.RegexWord(re"^(?:[pP][kK]|[fF][kK]|[uU][kK])"),
+    @jison.Regex(
+      re"^(?:[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*)[~][^\n\r\u{2028}\u{2029}]*[~](?:[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*)",
+    ),
+    // Include \u{b5} (µ): in JS non-/u /i mode Canonicalize('µ') == 'Μ' (U+039C)
+    // which falls inside [\u00C0-\uFFFF].
+    @jison.Regex(
+      re"^(?:[*A-Za-z_\u{b5}\u{c0}-\u{10ffff}][A-Za-z0-9\-_\[\]().,\u{b5}\u{c0}-\u{10ffff}*]*)",
+    ),
+    @jison.Regex(re"^[`]"),
+    @jison.Regex(re"^[^`]+"),
+    @jison.Regex(re"^[`]"),
+    @jison.Regex(re"^\"[^\"]*\""),
+    @jison.Regex(re"^[\n]+"),
+    @jison.Literal("}"),
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
+    @jison.Literal("["),
+    @jison.Literal("]"),
+    @jison.WordCI("style"),
+    @jison.Regex(re"^[\n]+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Literal(":"),
+    @jison.Literal(","),
+    @jison.Literal("#"),
+    @jison.WordCI("classDef"),
+    @jison.WordCI("class"),
+    @jison.WordCI("subgraph"),
+    // ^(?:end\b\s*) (i)
+    @jison.Matcher(rest => {
+      if rest.length() < 3 {
+        return None
+      }
+      let c0 = rest.code_unit_at(0).to_int()
+      let c1 = rest.code_unit_at(1).to_int()
+      let c2 = rest.code_unit_at(2).to_int()
+      if (c0 != 'e'.to_int() && c0 != 'E'.to_int()) ||
+        (c1 != 'n'.to_int() && c1 != 'N'.to_int()) ||
+        (c2 != 'd'.to_int() && c2 != 'D'.to_int()) {
+        return None
+      }
+      if rest.length() > 3 {
+        let next = rest.code_unit_at(3).to_int()
+        if (next >= 'a'.to_int() && next <= 'z'.to_int()) ||
+          (next >= 'A'.to_int() && next <= 'Z'.to_int()) ||
+          (next >= '0'.to_int() && next <= '9'.to_int()) ||
+          next == '_'.to_int() {
+          return None
+        }
+      }
+      match
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*".execute(
+          rest.unsafe_view(start=3, end=rest.length()),
+        ) {
+        Some(found) if found.before().is_empty() =>
+          Some(3 + found.content().length())
+        _ => Some(3)
+      }
+    }),
+    @jison.WordCI("one or zero"),
+    @jison.WordCI("one or more"),
+    @jison.WordCI("one or many"),
+    @jison.Literal("1+"),
+    @jison.WordCI("|o"),
+    @jison.WordCI("zero or one"),
+    @jison.WordCI("zero or more"),
+    @jison.WordCI("zero or many"),
+    @jison.Literal("0+"),
+    @jison.WordCI("}o"),
+    @jison.LiteralCI("many(0)"),
+    @jison.LiteralCI("many(1)"),
+    @jison.WordCI("many"),
+    @jison.Literal("}|"),
+    @jison.WordCI("one"),
+    @jison.WordCI("only one"),
+    @jison.Regex(re"^[0-9]+\.[0-9]+"),
+    // ^(?:1(?=\s+[A-Za-z_"'])) (i)
+    @jison.Literal("1").followed_by(
+      @jison.Regex(
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[A-Za-z_\"']",
+      ),
+    ),
+    // ^(?:1(?=\s+[0-9])) (i)
+    @jison.Literal("1").followed_by(
+      @jison.Regex(
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[0-9]",
+      ),
+    ),
+    // ^(?:1(?=(--|\.\.|\.-|-\.))) (i)
+    @jison.Literal("1").followed_by(@jison.Regex(re"^(?:--|\.\.|\.-|-\.)")),
+    @jison.Word("1"),
+    @jison.Regex(re"^[0-9]+"),
+    @jison.Literal("||"),
+    @jison.LiteralCI("o|"),
+    @jison.LiteralCI("o{"),
+    @jison.Literal("|{"),
+    // ^(?:u(?=[\.\-\|])) (i)
+    @jison.LiteralCI("u").followed_by(@jison.Regex(re"^[\.\-\|]")),
+    @jison.Literal(".."),
+    @jison.Literal("--"),
+    @jison.WordCI("to"),
+    @jison.WordCI("optionally to"),
+    @jison.Literal(".-"),
+    @jison.Literal("-."),
+    @jison.Regex(re"^(?:(?:[^\u{0}-\u{7f}]|[0-9A-Za-z_]|-|\*)+)"),
+    @jison.Literal(";"),
+    @jison.Regex(re"^(?:(?:[^\u{0}-\u{7f}]|[0-9A-Za-z_]|-|\*|\.)+)"),
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
+    @jison.Eof,
   ],
   conditions={
     "style": [36, 37, 38, 39, 40, 78, 79],
