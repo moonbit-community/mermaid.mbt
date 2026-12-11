@@ -1,10 +1,19 @@
 ///|
-/// What separates the rows of a branch name: a backslash and `n`, a line
-/// break, or `<br>`.
-let row_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "\\\\n|\\n|<br\\s*/?>",
-  flags="gi",
-)
+/// What separates the rows of a branch name: a backslash and `n` (case-
+/// insensitive, matching JS `/gi`), a line break, or `<br>`.
+let row_break : @string.Regex = re"(?:\\[nN]|\n|<[bB][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*/?>)"
+
+///|
+fn split_rows(name : String) -> Array[String] {
+  let rows : Array[String] = []
+  let mut from = 0
+  while row_break.execute(name[from:]) is Some(found) {
+    rows.push(found.before().to_owned())
+    from += found.before().length() + found.content().length()
+  }
+  rows.push(name[from:].to_owned())
+  rows
+}
 
 ///|
 /// What `String.prototype.trim` removes.
@@ -24,7 +33,7 @@ fn branch_label(
   let em = f(1.0) * f(size)
   let mut baseline : Float = 0
   let mut edges : (Float, Float, Float, Float)? = None
-  for row in row_break.split(name) {
+  for row in split_rows(name) {
     let row = row.trim(chars=JS_WHITESPACE).to_owned()
     label
     .append("tspan")

@@ -6,11 +6,24 @@ pub(all) suberror Unsupported {
 }
 
 ///|
-/// mermaid's `lineBreakRegex`.
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "</?br\\s*/?>",
-  flags="gi",
-)
+/// mermaid's `lineBreakRegex` (`/</?br\s*/?>/gi`).
+let line_break : @string.Regex = re"</?[bB][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*/?>"
+
+///|
+fn replace_line_breaks(text : String) -> String {
+  guard line_break.execute(text) is Some(first) else { return text }
+  let buf = StringBuilder(capacity=text.length())
+  buf.write_stringview(first.before())
+  buf.write_string("#br#")
+  let mut from = first.before().length() + first.content().length()
+  while line_break.execute(text[from:]) is Some(found) {
+    buf.write_stringview(found.before())
+    buf.write_string("#br#")
+    from += found.before().length() + found.content().length()
+  }
+  buf.write_stringview(text[from:])
+  buf.to_string()
+}
 
 ///|
 /// mermaid's `sanitizeText` as the git graph database calls it, with its
@@ -36,7 +49,7 @@ fn sanitize_text(text : String, html_labels : Bool) -> String raise Unsupported 
     }
     return text
   }
-  let marked = line_break.replace_all(text, _ => "#br#")
+  let marked = replace_line_breaks(text)
   if !marked.contains("#br#") {
     return text
       .replace_all(old="<", new="&lt;")
