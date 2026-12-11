@@ -9,7 +9,144 @@
 //   4: yy_.yytext = yy_.yytext.trim()
 
 ///|
-let sequencediagram_grammar : @jison.Grammar = @jison.Grammar::new(
+fn is_seq_stop_c(c : Int32) -> Bool {
+  c == '+'.to_int() ||
+  c == '<'.to_int() ||
+  c == '-'.to_int() ||
+  c == '>'.to_int() ||
+  c == ':'.to_int() ||
+  c == '\n'.to_int() ||
+  c == ','.to_int() ||
+  c == ';'.to_int()
+}
+
+///|
+fn is_seq_stop_a(c : Int32) -> Bool {
+  is_seq_stop_c(c) ||
+  c == '/'.to_int() ||
+  c == '\\'.to_int() ||
+  c == '('.to_int() ||
+  c == ')'.to_int()
+}
+
+///|
+/// Matches the negative lookahead in sequence rule 60 (case-insensitive `-x`):
+/// `-x|--x|-\)|--\)|-\|\\|-\\|-\/|-\/\/|-\|\/|\/\|-|\\\|-|\/\/-|\\\\-|\/\|-|--\|\\|--|\(\)`.
+fn is_seq_actor_forbidden(rest : StringView, pos : Int32) -> Bool {
+  let n = rest.length()
+  let c0 = rest.code_unit_at(pos).to_int()
+  if c0 == '-'.to_int() {
+    if pos + 1 >= n {
+      return false
+    }
+    let c1 = rest.code_unit_at(pos + 1).to_int()
+    if c1 == 'x'.to_int() ||
+      c1 == 'X'.to_int() ||
+      c1 == ')'.to_int() ||
+      c1 == '\\'.to_int() ||
+      c1 == '/'.to_int() ||
+      c1 == '-'.to_int() {
+      return true
+    }
+    if c1 == '|'.to_int() && pos + 2 < n {
+      let c2 = rest.code_unit_at(pos + 2).to_int()
+      return c2 == '\\'.to_int() || c2 == '/'.to_int()
+    }
+    false
+  } else if c0 == '/'.to_int() {
+    pos + 2 < n &&
+    (
+      rest.code_unit_at(pos + 1).to_int() == '|'.to_int() ||
+      rest.code_unit_at(pos + 1).to_int() == '/'.to_int()
+    ) &&
+    rest.code_unit_at(pos + 2).to_int() == '-'.to_int()
+  } else if c0 == '\\'.to_int() {
+    pos + 2 < n &&
+    (
+      rest.code_unit_at(pos + 1).to_int() == '|'.to_int() ||
+      rest.code_unit_at(pos + 1).to_int() == '\\'.to_int()
+    ) &&
+    rest.code_unit_at(pos + 2).to_int() == '-'.to_int()
+  } else if c0 == '('.to_int() {
+    pos + 1 < n && rest.code_unit_at(pos + 1).to_int() == ')'.to_int()
+  } else {
+    false
+  }
+}
+
+///|
+/// Matches JS sequence rule 60 (`ACTOR`) in O(N) time:
+/// `^(?:[^\/\\\+\()\+<\->\->:\n,;]+((?!...)[\-]*[^\+<\->\->:\n,;]+)*)` (/i).
+fn match_seq_actor(rest : StringView) -> Int32? {
+  let n = rest.length()
+  let mut pos = 0
+  while pos < n && !is_seq_stop_a(rest.code_unit_at(pos).to_int()) {
+    pos += 1
+  }
+  if pos == 0 {
+    return None
+  }
+  while pos < n {
+    if is_seq_actor_forbidden(rest, pos) {
+      break
+    }
+    let mut j = pos
+    while j < n && rest.code_unit_at(j).to_int() == '-'.to_int() {
+      j += 1
+    }
+    let mut k = j
+    while k < n && !is_seq_stop_c(rest.code_unit_at(k).to_int()) {
+      k += 1
+    }
+    if k == j {
+      break
+    }
+    pos = k
+  }
+  Some(pos)
+}
+
+///|
+/// Matches JS `^(?:[^<>:\n,;@]+(?=\s*[\n;#]|$))` in O(N) time, including
+/// backtracking to the last `#` before a stopper `<`, `>`, `:`, `,`, or `@`.
+fn match_seq_id_until_end(rest : StringView) -> Int32? {
+  let n = rest.length()
+  let mut end = 0
+  let mut last_hash = -1
+  while end < n {
+    let c = rest.code_unit_at(end).to_int()
+    if c == '<'.to_int() ||
+      c == '>'.to_int() ||
+      c == ':'.to_int() ||
+      c == '\n'.to_int() ||
+      c == ','.to_int() ||
+      c == ';'.to_int() ||
+      c == '@'.to_int() {
+      break
+    }
+    if c == '#'.to_int() && end > 0 {
+      last_hash = end
+    }
+    end += 1
+  }
+  if end == 0 {
+    return None
+  }
+  if end == n {
+    return Some(end)
+  }
+  let stop = rest.code_unit_at(end).to_int()
+  if stop == '\n'.to_int() || stop == ';'.to_int() {
+    Some(end)
+  } else if last_hash > 0 {
+    Some(last_hash)
+  } else {
+    None
+  }
+}
+
+///|
+let sequencediagram_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "SPACE", "NEWLINE", "SD", "document", "line",
     "statement", "INVALID", "box_section", "box_line", "participant_statement", "create",
@@ -442,103 +579,172 @@ let sequencediagram_grammar : @jison.Grammar = @jison.Grammar::new(
     74,
   ],
   rules=[
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:((?!\\n)\\s)+)", "i"),
-    ("^(?:#[^\\n]*)", "i"),
-    ("^(?:%(?!\\{)[^\\n]*)", "i"),
-    ("^(?:[^\\}]%%[^\\n]*)", "i"),
-    ("^(?:([0-9]+(\\.[0-9]{1,2})?|\\.[0-9]{1,2})(?=[ \\n]+))", "i"),
-    ("^(?:@\\{)", "i"),
-    ("^(?:[^\\}]+)", "i"),
-    ("^(?:\\}(?=\\s+as\\s))", "i"),
-    ("^(?:\\})", "i"),
-    ("^(?:[^<>:\\n,;@\\s]+(?=\\s*@\\{))", "i"),
-    ("^(?:[^<>:\\n,;@\\s]+(?=\\s+as\\s))", "i"),
-    ("^(?:[^<>:\\n,;@]+(?=\\s*[\\n;#]|$))", "i"),
-    ("^(?:[^<>:\\n,;@]*<[^\\n]*)", "i"),
-    ("^(?:[^\\n]+)", "i"),
-    ("^(?:box\\b)", "i"),
-    ("^(?:participant\\b)", "i"),
-    ("^(?:actor\\b)", "i"),
-    ("^(?:create\\b)", "i"),
-    ("^(?:destroy\\b)", "i"),
-    ("^(?:as\\b)", "i"),
-    ("^(?:(?:))", "i"),
-    ("^(?:loop\\b)", "i"),
-    ("^(?:rect\\b)", "i"),
-    ("^(?:opt\\b)", "i"),
-    ("^(?:alt\\b)", "i"),
-    ("^(?:else\\b)", "i"),
-    ("^(?:par\\b)", "i"),
-    ("^(?:par_over\\b)", "i"),
-    ("^(?:and\\b)", "i"),
-    ("^(?:critical\\b)", "i"),
-    ("^(?:option\\b)", "i"),
-    ("^(?:break\\b)", "i"),
-    ("^(?:(?:[:]?(?:no)?wrap)?[^#\\n;]*)", "i"),
-    ("^(?:end\\b)", "i"),
-    ("^(?:left of\\b)", "i"),
-    ("^(?:right of\\b)", "i"),
-    ("^(?:links(?=[ \\t]+[^\\/\\\\\\+\\(\\)<>:\\n,;\\s\\-]))", "i"),
-    ("^(?:link(?=[ \\t]+[^\\/\\\\\\+\\(\\)<>:\\n,;\\s\\-]))", "i"),
-    ("^(?:properties(?=[ \\t]+[^\\/\\\\\\+\\(\\)<>:\\n,;\\s\\-]))", "i"),
-    ("^(?:details(?=[ \\t]+[^\\/\\\\\\+\\(\\)<>:\\n,;\\s\\-]))", "i"),
-    ("^(?:over\\b)", "i"),
-    ("^(?:note\\b)", "i"),
-    ("^(?:activate\\b)", "i"),
-    ("^(?:deactivate\\b)", "i"),
-    ("^(?:title\\s[^#\\n;]+)", "i"),
-    ("^(?:title:\\s[^#\\n;]+)", "i"),
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:[\\}])", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:sequenceDiagram\\b)", "i"),
-    ("^(?:autonumber\\b)", "i"),
-    ("^(?:off\\b)", "i"),
-    ("^(?:,)", "i"),
-    ("^(?:;)", "i"),
-    (
-      "^(?:[^\\/\\\\\\+\\()\\+<\\->\\->:\\n,;]+((?!(-x|--x|-\\)|--\\)|-\\|\\\\|-\\\\|-\\/|-\\/\\/|-\\|\\/|\\/\\|-|\\\\\\|-|\\/\\/-|\\\\\\\\-|\\/\\|-|--\\|\\\\|--|\\(\\)))[\\-]*[^\\+<\\->\\->:\\n,;]+)*)",
-      "i",
+    @jison.Regex(re"^[\n]+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
     ),
-    ("^(?:->>)", "i"),
-    ("^(?:<<->>)", "i"),
-    ("^(?:-->>)", "i"),
-    ("^(?:<<-->>)", "i"),
-    ("^(?:->)", "i"),
-    ("^(?:-->)", "i"),
-    ("^(?:-[x])", "i"),
-    ("^(?:--[x])", "i"),
-    ("^(?:-[\\)])", "i"),
-    ("^(?:--[\\)])", "i"),
-    ("^(?:--\\|\\\\)", "i"),
-    ("^(?:--\\|\\/)", "i"),
-    ("^(?:--\\\\\\\\)", "i"),
-    ("^(?:--\\/\\/)", "i"),
-    ("^(?:\\/\\|--)", "i"),
-    ("^(?:\\\\\\|--)", "i"),
-    ("^(?:\\/\\/--)", "i"),
-    ("^(?:\\\\\\\\--)", "i"),
-    ("^(?:-\\|\\\\)", "i"),
-    ("^(?:-\\|\\/)", "i"),
-    ("^(?:-\\\\\\\\)", "i"),
-    ("^(?:-\\/\\/)", "i"),
-    ("^(?:\\/\\|-)", "i"),
-    ("^(?:\\\\\\|-)", "i"),
-    ("^(?:\\/\\/-)", "i"),
-    ("^(?:\\\\\\\\-)", "i"),
-    ("^(?::(?:(?:no)?wrap)?[^#\\n;]*)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:\\+)", "i"),
-    ("^(?:-)", "i"),
-    ("^(?:\\(\\))", "i"),
-    ("^(?:$)", "i"),
-    ("^(?:.)", "i"),
+    // ^(?:((?!\n)\s)+) (i)
+    @jison.Regex(
+      re"^[ \t\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(re"^#[^\n]*"),
+    // ^(?:%(?!\{)[^\n]*) (i)
+    @jison.Matcher(rest => {
+      if rest.length() == 0 || rest.code_unit_at(0).to_int() != '%'.to_int() {
+        return None
+      }
+      if rest.length() > 1 && rest.code_unit_at(1).to_int() == '{'.to_int() {
+        return None
+      }
+      let mut i = 1
+      while i < rest.length() && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+        i += 1
+      }
+      Some(i)
+    }),
+    @jison.Regex(re"^[^}]%%[^\n]*"),
+    // ^(?:([0-9]+(\.[0-9]{1,2})?|\.[0-9]{1,2})(?=[ \n]+)) (i)
+    @jison.Regex(re"^(?:[0-9]+(?:\.[0-9][0-9]?)?|\.[0-9][0-9]?)").followed_by(
+      @jison.Regex(re"^[ \n]"),
+    ),
+    @jison.Literal("@{"),
+    @jison.Regex(re"^[^}]+"),
+    // ^(?:\}(?=\s+as\s)) (i)
+    @jison.Literal("}").followed_by(
+      @jison.Regex(
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[aA][sS][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    @jison.Literal("}"),
+    // ^(?:[^<>:\n,;@\s]+(?=\s*@\{)) (i)
+    @jison.Regex(
+      re"^[^<>:\n,;@ \t\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ).followed_by(
+      @jison.Regex(
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*@[{]",
+      ),
+    ),
+    // ^(?:[^<>:\n,;@\s]+(?=\s+as\s)) (i)
+    @jison.Regex(
+      re"^[^<>:\n,;@ \t\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ).followed_by(
+      @jison.Regex(
+        re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[aA][sS][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    // ^(?:[^<>:\n,;@]+(?=\s*[\n;#]|$)) (i)
+    @jison.Matcher(match_seq_id_until_end),
+    @jison.Regex(re"^[^<>:\n,;@]*<[^\n]*"),
+    @jison.Regex(re"^[^\n]+"),
+    @jison.WordCI("box"),
+    @jison.WordCI("participant"),
+    @jison.WordCI("actor"),
+    @jison.WordCI("create"),
+    @jison.WordCI("destroy"),
+    @jison.WordCI("as"),
+    @jison.Literal(""),
+    @jison.WordCI("loop"),
+    @jison.WordCI("rect"),
+    @jison.WordCI("opt"),
+    @jison.WordCI("alt"),
+    @jison.WordCI("else"),
+    @jison.WordCI("par"),
+    @jison.WordCI("par_over"),
+    @jison.WordCI("and"),
+    @jison.WordCI("critical"),
+    @jison.WordCI("option"),
+    @jison.WordCI("break"),
+    @jison.Regex(re"^(?:[:]?(?:[nN][oO])?[wW][rR][aA][pP])?[^#\n;]*"),
+    @jison.WordCI("end"),
+    @jison.WordCI("left of"),
+    @jison.WordCI("right of"),
+    // ^(?:links(?=[ \t]+[^\/\\\+\(\)<>:\n,;\s\-])) (i)
+    @jison.LiteralCI("links").followed_by(
+      @jison.Regex(
+        re"^[ \t]+[^/\\+()<>:,;\- \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    // ^(?:link(?=[ \t]+[^\/\\\+\(\)<>:\n,;\s\-])) (i)
+    @jison.LiteralCI("link").followed_by(
+      @jison.Regex(
+        re"^[ \t]+[^/\\+()<>:,;\- \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    // ^(?:properties(?=[ \t]+[^\/\\\+\(\)<>:\n,;\s\-])) (i)
+    @jison.LiteralCI("properties").followed_by(
+      @jison.Regex(
+        re"^[ \t]+[^/\\+()<>:,;\- \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    // ^(?:details(?=[ \t]+[^\/\\\+\(\)<>:\n,;\s\-])) (i)
+    @jison.LiteralCI("details").followed_by(
+      @jison.Regex(
+        re"^[ \t]+[^/\\+()<>:,;\- \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+      ),
+    ),
+    @jison.WordCI("over"),
+    @jison.WordCI("note"),
+    @jison.WordCI("activate"),
+    @jison.WordCI("deactivate"),
+    @jison.Regex(
+      re"^[tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[tT][iI][tT][lL][eE]:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[}]"),
+    @jison.Regex(re"^[^}]*"),
+    @jison.WordCI("sequenceDiagram"),
+    @jison.WordCI("autonumber"),
+    @jison.WordCI("off"),
+    @jison.Literal(","),
+    @jison.Literal(";"),
+    // ^(?:[^\/\\\+\()\+<\->\->:\n,;]+((?!...)[\-]*[^\+<\->\->:\n,;]+)*) (i)
+    @jison.Matcher(match_seq_actor),
+    @jison.Literal("->>"),
+    @jison.Literal("<<->>"),
+    @jison.Literal("-->>"),
+    @jison.Literal("<<-->>"),
+    @jison.Literal("->"),
+    @jison.Literal("-->"),
+    @jison.Regex(re"^-[xX]"),
+    @jison.Regex(re"^--[xX]"),
+    @jison.Regex(re"^-[)]"),
+    @jison.Regex(re"^--[)]"),
+    @jison.Literal("--|\\"),
+    @jison.Literal("--|/"),
+    @jison.Literal("--\\\\"),
+    @jison.Literal("--//"),
+    @jison.Literal("/|--"),
+    @jison.Literal("\\|--"),
+    @jison.Literal("//--"),
+    @jison.Literal("\\\\--"),
+    @jison.Literal("-|\\"),
+    @jison.Literal("-|/"),
+    @jison.Literal("-\\\\"),
+    @jison.Literal("-//"),
+    @jison.Literal("/|-"),
+    @jison.Literal("\\|-"),
+    @jison.Literal("//-"),
+    @jison.Literal("\\\\-"),
+    @jison.Regex(re"^:(?:(?:[nN][oO])?[wW][rR][aA][pP])?[^#\n;]*"),
+    @jison.Literal(":"),
+    @jison.Literal("+"),
+    @jison.Literal("-"),
+    @jison.Literal("()"),
+    @jison.Eof,
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
   ],
   conditions={
     "acc_descr_multiline": [53, 54],
