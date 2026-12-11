@@ -1,5 +1,7 @@
 import {
   "moonbit-community/mermaid/internal/jsregex",
+  "moonbitlang/core/encoding/percent",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/string",
 }
 

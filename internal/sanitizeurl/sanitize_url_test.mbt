@@ -77,3 +77,25 @@ test "character references are read as JavaScript numbers" {
 test "a host that decodes to a forbidden code point is no address" {
   inspect(@sanitizeurl.sanitize_url("https://a%3Ab/%ZZ"), content="about:blank")
 }
+
+///|
+test "percent decoding handles invalid UTF-8 escapes and BOM" {
+  // Invalid UTF-8 percent sequences (overlong, surrogate, truncated) leave input undecoded.
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/%C0%AF"),
+    content="https://x.example/%C0%AF",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/%ED%A0%80"),
+    content="https://x.example/%ED%A0%80",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/%2"),
+    content="https://x.example/%2",
+  )
+  // Encoded BOM in percent-escape is decoded and stripped as a control character.
+  inspect(
+    @sanitizeurl.sanitize_url("%EF%BB%BFjavascript:alert(1)"),
+    content="about:blank",
+  )
+}
