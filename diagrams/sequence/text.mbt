@@ -149,16 +149,19 @@ fn js_round(value : Double) -> Double {
 }
 
 ///|
+// Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
+// does not provide `\s`.
+let line_break_re : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
+
+///|
 /// Split text at `<br>` tags (`common.lineBreakRegex`).
 fn split_breaks(text : String) -> Array[String] {
-  let breaks = try! @jsregex.Regex::compile("<\\/?br\\s*\\/?>", flags="gi")
-  breaks.split(text)
+  line_break_re.split(text).map(StringView::to_owned).collect()
 }
 
 ///|
 fn has_breaks(text : String) -> Bool {
-  let breaks = try! @jsregex.Regex::compile("<\\/?br\\s*\\/?>", flags="i")
-  breaks.exec(text) is Some(_)
+  line_break_re.execute(text) is Some(_)
 }
 
 ///|

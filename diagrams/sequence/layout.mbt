@@ -36,10 +36,14 @@ fn Renderer::actor(self : Renderer, key : String?) -> Actor? {
 }
 
 ///|
+// JS `.` excludes line terminators; non-greedy vs greedy is equivalent for
+// match existence.
+let katex_re : @string.Regex = re"\$\$[^\n\r\u2028\u2029]*\$\$"
+
+///|
 /// KaTeX needs the browser's MathML layout; nothing of it is ported.
 fn reject_katex(text : String) -> Unit raise SequenceError {
-  let katex = try! @jsregex.Regex::compile("\\$\\$(.*?)\\$\\$")
-  if katex.exec(text) is Some(_) {
+  if katex_re.execute(text) is Some(_) {
     raise SequenceError("Unsupported: KaTeX math in a sequence diagram")
   }
 }
