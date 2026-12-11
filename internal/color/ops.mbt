@@ -13,8 +13,16 @@ pub fn adjust(
 ) -> String raise ColorError {
   let channels = Channels::parse(color)
   // Every target is computed from the unmodified color before any is applied.
-  let (h0, s0, l0) = (channels.h(), channels.s(), channels.l())
-  let (r0, g0, b0) = (channels.r(), channels.g(), channels.b())
+  let (h0, s0, l0) = if h != 0.0 || s != 0.0 || l != 0.0 {
+    channels.hsl_data()
+  } else {
+    (0.0, 0.0, 0.0)
+  }
+  let (r0, g0, b0) = if r != 0.0 || g != 0.0 || b != 0.0 {
+    channels.rgb_data()
+  } else {
+    (0.0, 0.0, 0.0)
+  }
   if h != 0.0 {
     channels.set_hsl(h=clamp_hue(h0 + h))
   }
