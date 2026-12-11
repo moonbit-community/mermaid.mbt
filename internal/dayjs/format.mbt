@@ -10,24 +10,13 @@ let months : Array[String] = [
 ]
 
 ///|
-fn regex(source : String) -> @jsregex.Regex {
-  @jsregex.Regex::compile(source) catch {
-    _ => abort("invalid pattern \{source}")
-  }
-}
-
-///|
 /// The tokens of the advancedFormat plugin (brackets protect literal
 /// text).
-let advanced_tokens : @jsregex.Regex = regex(
-  "\\[([^\\]]+)]|Q|wo|ww|w|WW|W|zzz|z|gggg|GGGG|Do|X|x|k{1,2}|S",
-)
+let advanced_tokens : @string.Regex = re"\[([^\]]+)\]|Q|wo|ww|w|WW|W|zzz|z|gggg|GGGG|Do|X|x|k{1,2}|S"
 
 ///|
 /// The tokens of dayjs proper.
-let base_tokens : @jsregex.Regex = regex(
-  "\\[([^\\]]+)]|YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS",
-)
+let base_tokens : @string.Regex = re"\[([^\]]+)\]|YYYY|YY|M{1,4}|D{1,2}|d{1,4}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS"
 
 ///|
 /// An integer-valued number as JavaScript prints it.
@@ -63,8 +52,8 @@ pub fn Dayjs::format(
   let time = self.time
   let template = if template == "" { "YYYY-MM-DDTHH:mm:ssZ" } else { template }
   let mut missing : String? = None
-  let advanced = advanced_tokens.replace_all(template, found => {
-    let token = found.text()
+  let advanced = advanced_tokens.replace_by(template, found => {
+    let token = found.content()
     match token {
       "Q" => integer(((zone.month(time) + 1.0) / 3.0).ceil())
       "Do" => ordinal(zone.date(time))
@@ -111,29 +100,30 @@ pub fn Dayjs::format(
   let minutes = zone.minutes(time)
   let seconds = zone.seconds(time)
   let two = (value : Double) => integer(value).pad_start(2, '0')
-  base_tokens.replace_all(advanced, found => {
+  base_tokens
+  .replace_by(advanced, found => {
     if found.group(1) is Some(literal) {
       return literal
     }
-    match found.text() {
+    match found.content() {
       "YY" => {
         let text = integer(year)
         if text.length() > 2 {
-          text[text.length() - 2:].to_owned()
+          text[text.length() - 2:]
         } else {
-          text
+          text[:]
         }
       }
       "YYYY" => integer(year).pad_start(4, '0')
       "M" => (month + 1).to_string()
       "MM" => two((month + 1).to_double())
-      "MMM" => months[month][:3].to_owned()
+      "MMM" => months[month][:3]
       "MMMM" => months[month]
       "D" => integer(date)
       "DD" => two(date)
       "d" => weekday.to_string()
-      "dd" => weekdays[weekday][:2].to_owned()
-      "ddd" => weekdays[weekday][:3].to_owned()
+      "dd" => weekdays[weekday][:2]
+      "ddd" => weekdays[weekday][:3]
       "dddd" => weekdays[weekday]
       "H" => integer(hours)
       "HH" => two(hours)
@@ -151,4 +141,5 @@ pub fn Dayjs::format(
       _ => zone_text.replace(old=":", new="")
     }
   })
+  .to_owned()
 }

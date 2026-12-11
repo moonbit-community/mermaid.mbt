@@ -29,53 +29,52 @@ priv struct Parts {
 /// token with the pattern that finds its value.
 priv enum Piece {
   Literal(Int32)
-  Token(String)
+  Token(StringView)
 }
 
 ///|
-let locale_formats : @jsregex.Regex = regex(
-  "(\\[[^\\]]+])|(LTS?|l{1,4}|L{1,4})",
-)
+let locale_formats : @string.Regex = re"(\[[^\]]+\])|(LTS?|l{1,4}|L{1,4})"
 
 ///|
-let format_pieces : @jsregex.Regex = regex(
-  "(\\[[^[]*\\])|([-_:/.,()\\s]+)|(A|a|Q|YYYY|YY?|ww?|MM?M?M?|Do|DD?|hh?|HH?|mm?|ss?|S{1,3}|z|ZZ?)",
-)
+// Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
+// does not provide `\s`.
+let format_pieces : @string.Regex = re"(\[[^\[]*\])|([\-_:/.,()\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+)|(A|a|Q|YYYY|YY?|ww?|MM?M?M?|Do|DD?|hh?|HH?|mm?|ss?|S{1,3}|z|ZZ?)"
 
 ///|
-let match_1 : @jsregex.Regex = regex("\\d")
+let match_1 : @string.Regex = re"[0-9]"
 
 ///|
-let match_2 : @jsregex.Regex = regex("\\d\\d")
+let match_2 : @string.Regex = re"[0-9]{2}"
 
 ///|
-let match_3 : @jsregex.Regex = regex("\\d{3}")
+let match_3 : @string.Regex = re"[0-9]{3}"
 
 ///|
-let match_4 : @jsregex.Regex = regex("\\d{4}")
+let match_4 : @string.Regex = re"[0-9]{4}"
 
 ///|
-let match_1_to_2 : @jsregex.Regex = regex("\\d\\d?")
+let match_1_to_2 : @string.Regex = re"[0-9][0-9]?"
 
 ///|
-let match_signed : @jsregex.Regex = regex("[+-]?\\d+")
+let match_signed : @string.Regex = re"[+\-]?[0-9]+"
 
 ///|
-let match_word : @jsregex.Regex = regex("\\d*[^-_:/,()\\s\\d]+")
+// Uses the same explicit JS `\s` class as `format_pieces`.
+let match_word : @string.Regex = re"[0-9]*[^\-_:/,()\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff0-9]+"
 
 ///|
-let match_offset : @jsregex.Regex = regex("[+-]\\d\\d:?(\\d\\d)?|Z")
+let match_offset : @string.Regex = re"[+\-][0-9]{2}:?([0-9]{2})?|Z"
 
 ///|
-let digits : @jsregex.Regex = regex("\\d+")
+let digits : @string.Regex = re"[0-9]+"
 
 ///|
-let offset_parts : @jsregex.Regex = regex("([+-]|\\d\\d)")
+let offset_parts : @string.Regex = re"([+\-]|[0-9]{2})"
 
 ///|
 /// The pattern that finds a token's value, if the token is one the plugin
 /// parses.
-fn token_pattern(token : String) -> @jsregex.Regex? {
+fn token_pattern(token : StringView) -> @string.Regex? {
   match token {
     "A" | "a" | "Do" | "MMM" | "MMMM" => Some(match_word)
     "Q" | "S" => Some(match_1)
@@ -92,7 +91,7 @@ fn token_pattern(token : String) -> @jsregex.Regex? {
 
 ///|
 /// A string of digits (with an optional sign) as a number.
-fn to_number(text : String) -> Double {
+fn to_number(text : StringView) -> Double {
   let mut value = 0.0
   let mut negative = false
   for i, c in text {
@@ -112,7 +111,7 @@ fn to_number(text : String) -> Double {
 ///|
 /// Store the value a token's pattern found. `None` stands for the
 /// exception upstream throws on an unknown month name.
-fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
+fn Parts::store(self : Parts, token : StringView, found : StringView) -> Unit? {
   match token {
     "A" => self.afternoon = Some(found == "PM")
     "a" => self.afternoon = Some(found == "pm")
@@ -129,8 +128,8 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
     }
     "Do" => {
       // The leading digits, unless the whole is a proper ordinal.
-      guard digits.exec(found) is Some(number) else { return None }
-      self.day = Some((to_number(number.text()), true))
+      guard digits.execute(found) is Some(number) else { return None }
+      self.day = Some((to_number(number.content()), true))
       for day in 1..<32 {
         let name = ordinal(day.to_double())
         if name[1:name.length() - 1] == found {
@@ -147,7 +146,9 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
       self.month = Some((index + 1).to_double())
     }
     "MMMM" => {
-      guard months.search(found) is Some(index) else { return None }
+      guard months.search_by(name => name[:] == found) is Some(index) else {
+        return None
+      }
       self.month = Some((index + 1).to_double())
     }
     "Y" | "YYYY" => self.year = Some(to_number(found))
@@ -161,12 +162,10 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
         if found == "Z" {
           0.0
         } else {
-          let parts = []
-          let mut from = 0
-          while offset_parts.exec(found, from~) is Some(part) {
-            parts.push(part.text())
-            from = part.end
-          }
+          let parts = offset_parts
+            .find(found)
+            .map(part => part.content())
+            .collect()
           let minutes = 60.0 * to_number(parts[1]) +
             (if parts.length() > 2 { to_number(parts[2]) } else { 0.0 })
           if minutes == 0.0 {
@@ -187,17 +186,14 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
 /// throws: a locale-dependent token (`L`, `LT`, ...), for which the
 /// English locale has no definition, or a format with nothing in it.
 fn compile_format(format : String) -> Array[Piece]? {
-  let mut from = 0
-  while locale_formats.exec(format, from~) is Some(found) {
+  for found in locale_formats.find(format) {
     if found.group(1) is None {
       return None
     }
-    from = found.end
   }
   let pieces = []
-  let mut from = 0
-  while format_pieces.exec(format, from~) is Some(found) {
-    let text = found.text()
+  for found in format_pieces.find(format) {
+    let text = found.content()
     pieces.push(
       if token_pattern(text) is Some(_) {
         Token(text)
@@ -213,7 +209,6 @@ fn compile_format(format : String) -> Array[Piece]? {
         Literal(length)
       },
     )
-    from = found.end
   }
   if pieces.is_empty() {
     None
@@ -224,7 +219,7 @@ fn compile_format(format : String) -> Array[Piece]? {
 
 ///|
 /// `text.replace(part, "")`: drop the first occurrence.
-fn remove_first(text : String, part : String) -> String {
+fn remove_first(text : String, part : StringView) -> String {
   match text.split_once(part) {
     Some((head, rest)) => "\{head}\{rest}"
     None => text
@@ -262,12 +257,16 @@ fn parse_lenient(
       Token(token) => {
         guard token_pattern(token) is Some(pattern) else { return nan }
         // The value is searched for from the current position on, then
-        // cut out of the string wherever it first occurs.
-        guard pattern.exec(rest[start:].to_owned()) is Some(found) else {
+        // cut out of the string wherever it first occurs. Guard against
+        // out-of-range offsets and splitting a UTF-16 surrogate pair.
+        guard start < rest.length() &&
+          !(rest[start] >= 0xDC00 && rest[start] <= 0xDFFF) else {
           return nan
         }
-        guard parts.store(token, found.text()) is Some(_) else { return nan }
-        rest = remove_first(rest, found.text())
+        guard pattern.execute(rest[start:]) is Some(found) else { return nan }
+        let matched = found.content()
+        guard parts.store(token, matched) is Some(_) else { return nan }
+        rest = remove_first(rest, matched)
       }
     }
   }
@@ -322,8 +321,15 @@ fn parse_lenient(
 }
 
 ///|
-/// A canonical decimal integer, as `String(number)` prints one.
-let canonical_integer : @jsregex.Regex = regex("^(?:0|-?[1-9]\\d*)$")
+/// A canonical decimal integer, as `String(number)` prints one (`^(?:0|-?[1-9]\d*)$`).
+fn is_canonical_integer(text : StringView) -> Bool {
+  match text {
+    "0" => true
+    ['-', '1'..<='9', .. rest] | ['1'..<='9', .. rest] =>
+      rest.all(c => c is ('0'..<='9'))
+    _ => false
+  }
+}
 
 ///|
 /// `dayjs(text, format, true)`: parse `text` strictly according to
@@ -338,7 +344,7 @@ pub fn Dayjs::parse(
   let invalid : Dayjs = { zone, time: @double.not_a_number, }
   if format == "x" || format == "X" {
     // A Unix timestamp; strictness leaves only the canonical spelling.
-    if !canonical_integer.matches(text) || text.length() > 17 {
+    if !is_canonical_integer(text) || text.length() > 17 {
       return invalid
     }
     let scale = if format == "X" { 1000.0 } else { 1.0 }

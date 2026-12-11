@@ -59,3 +59,30 @@ test "calendar arithmetic" {
   inspect(date.add(6.0, "y").diff_years(date), content="6")
   inspect(@dayjs.duration_milliseconds("month", 2.0), content="5256000000")
 }
+
+///|
+test "parse handles surrogate boundaries, locale rejection, and ordinals" {
+  let zone = @jsdate.Zone::reference()
+  // Literal offset landing inside a UTF-16 surrogate pair returns Invalid Date
+  // instead of aborting on StringView slicing.
+  inspect(
+    @dayjs.Dayjs::parse(zone, "😀2020", "[a]YYYY", now=0.0).is_valid(),
+    content="false",
+  )
+  // Unbracketed locale tokens are rejected; bracketed ones are literal.
+  inspect(
+    @dayjs.Dayjs::parse(zone, "2020", "L", now=0.0).is_valid(),
+    content="false",
+  )
+  inspect(
+    @dayjs.Dayjs::parse(zone, "L2020", "[L]YYYY", now=0.0).is_valid(),
+    content="true",
+  )
+  // `Do` ordinal token matches before `D`.
+  inspect(
+    @dayjs.Dayjs::parse(zone, "2024-03-21st", "YYYY-MM-Do", now=0.0).format(
+      "YYYY-MM-DD",
+    ),
+    content="2024-03-21",
+  )
+}
