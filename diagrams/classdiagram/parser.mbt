@@ -116,8 +116,11 @@ fn ClassDb::reduce(
     }
     32 | 33 => {
       let description = js_trim(s(0))
-      let indent = try! @jsregex.Regex::compile("\\n\\s+", flags="g")
-      self.acc_description = indent.replace_all(description, _ => "\n")
+      self.acc_description = if description.contains("\n") {
+        acc_indent_re.replace_by(description, _ => "\n").to_owned()
+      } else {
+        description
+      }
       Some(Json::string(description))
     }
     34 => {
@@ -321,3 +324,6 @@ pub fn parse(source : String, config : @config.Config) -> ClassDb raise {
   |> ignore
   db
 }
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"

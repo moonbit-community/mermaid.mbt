@@ -18,9 +18,8 @@ pub struct ClassMember {
 
 ///|
 /// `/([#+~-])?(.+)\((.*)\)([\s$*])?(.*)([$*])?/`
-let method_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "([#+~-])?(.+)\\((.*)\\)([\\s$*])?(.*)([$*])?",
-)
+/// `[^\n\r\u2028\u2029]` matches JS `.` (excluding line terminators).
+let method_pattern : @string.Regex = re"([#+~\-])?([^\n\r\u2028\u2029]+)\(([^\n\r\u2028\u2029]*)\)([\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff$*])?([^\n\r\u2028\u2029]*)([$*])?"
 
 ///|
 fn is_visibility(text : String) -> Bool {
@@ -29,7 +28,7 @@ fn is_visibility(text : String) -> Bool {
 
 ///|
 /// `text.trim()` as JavaScript trims.
-fn js_trim(text : String) -> String {
+fn js_trim(text : StringView) -> String {
   text.trim(chars=" \t\n\r\u{b}\u{c}\u{a0}\u{feff}\u{2028}\u{2029}").to_owned()
 }
 
@@ -45,13 +44,13 @@ fn ClassMember::new(
   let mut parameters = ""
   let mut return_type = ""
   if member_type == "method" {
-    if method_pattern.exec(input) is Some(found) {
+    if method_pattern.execute(input) is Some(found) {
       let group = (index : Int32) => found.group(index).unwrap_or("")
       let detected = js_trim(group(1))
       if is_visibility(detected) {
         visibility = detected
       }
-      id = group(2)
+      id = group(2).to_owned()
       parameters = js_trim(group(3))
       classifier = js_trim(group(4))
       return_type = js_trim(group(5))
