@@ -58,4 +58,6 @@ test "calendar arithmetic" {
   )
   inspect(date.add(6.0, "y").diff_years(date), content="6")
   inspect(@dayjs.duration_milliseconds("month", 2.0), content="5256000000")
+  inspect(@dayjs.duration_milliseconds("Months", 2.0), content="5256000000")
+  inspect(@dayjs.duration_milliseconds("days", 1.0), content="86400000")
 }

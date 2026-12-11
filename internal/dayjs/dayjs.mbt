@@ -56,19 +56,22 @@ fn js_round(value : Double) -> Double {
 /// The unit a name or abbreviation stands for (dayjs's `prettyUnit`).
 fn pretty_unit(unit : String) -> String {
   match unit {
-    "M" => "month"
-    "y" => "year"
-    "w" => "week"
-    "d" => "day"
-    "D" => "date"
-    "h" => "hour"
-    "m" => "minute"
-    "s" => "second"
-    "ms" => "millisecond"
-    "Q" => "quarter"
+    "M" | "month" | "months" => "month"
+    "y" | "year" | "years" => "year"
+    "w" | "week" | "weeks" => "week"
+    "d" | "day" | "days" => "day"
+    "D" | "date" | "dates" => "date"
+    "h" | "hour" | "hours" => "hour"
+    "m" | "minute" | "minutes" => "minute"
+    "s" | "second" | "seconds" => "second"
+    "ms" | "millisecond" | "milliseconds" => "millisecond"
+    "Q" | "quarter" | "quarters" => "quarter"
     _ => {
       let lower = unit.to_lower()
-      lower.strip_suffix("s").unwrap_or(lower[:]).to_owned()
+      match lower {
+        [.. base, 's'] => base.to_owned()
+        _ => lower
+      }
     }
   }
 }
@@ -188,13 +191,9 @@ fn month_diff(a : Dayjs, b : Dayjs) -> Double {
 }
 
 ///|
-/// dayjs's `absFloor`: truncate toward zero.
+/// dayjs's `absFloor`: truncate toward zero (normalizing `-0.0` to `0.0`).
 fn abs_floor(value : Double) -> Double {
-  if value < 0.0 {
-    value.ceil() + 0.0
-  } else {
-    value.floor()
-  }
+  value.trunc() + 0.0
 }
 
 ///|
@@ -239,11 +238,11 @@ fn Dayjs::iso_week_year(self : Dayjs) -> Double {
 /// `isoWeek()`.
 fn Dayjs::iso_week(self : Dayjs) -> Double {
   let thursday = self.nearest_thursday()
-  let start = self.with_time(self.zone.make(self.iso_week_year(), 0.0))
-  let mut offset = 4.0 - start.iso_weekday()
-  if start.iso_weekday() > 4.0 {
-    offset += 7.0
-  }
+  let start = self.with_time(
+    self.zone.make(self.zone.full_year(thursday.time), 0.0),
+  )
+  let weekday = start.iso_weekday()
+  let offset = if weekday > 4.0 { 11.0 - weekday } else { 4.0 - weekday }
   thursday.diff_weeks(start.add(offset, "day")) + 1.0
 }
 
@@ -251,15 +250,15 @@ fn Dayjs::iso_week(self : Dayjs) -> Double {
 /// `dayjs.duration({ [unit]: amount }).asMilliseconds()`: the nominal
 /// length of a unit, a month being 365 days / 12 and a year 365 days.
 pub fn duration_milliseconds(unit : String, amount : Double) -> Double {
-  let length = match pretty_unit(unit) + "s" {
-    "years" => 31536000000.0
-    "months" => 2628000000.0
-    "weeks" => 604800000.0
-    "days" => 86400000.0
-    "hours" => 3600000.0
-    "minutes" => 60000.0
-    "seconds" => 1000.0
-    "milliseconds" => 1.0
+  let length = match pretty_unit(unit) {
+    "year" => 31536000000.0
+    "month" => 2628000000.0
+    "week" => 604800000.0
+    "day" => 86400000.0
+    "hour" => 3600000.0
+    "minute" => 60000.0
+    "second" => 1000.0
+    "millisecond" => 1.0
     _ => @double.not_a_number
   }
   amount * length

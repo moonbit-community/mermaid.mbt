@@ -1,19 +1,17 @@
 ///|
-let weekdays : Array[String] = [
+let weekdays : ReadOnlyArray[String] = [
   "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 ]
 
 ///|
-let months : Array[String] = [
+let months : ReadOnlyArray[String] = [
   "January", "February", "March", "April", "May", "June", "July", "August", "September",
   "October", "November", "December",
 ]
 
 ///|
 fn regex(source : String) -> @jsregex.Regex {
-  @jsregex.Regex::compile(source) catch {
-    _ => abort("invalid pattern \{source}")
-  }
+  try! @jsregex.Regex::compile(source)
 }
 
 ///|
@@ -36,17 +34,25 @@ fn integer(value : Double) -> String {
 }
 
 ///|
+fn ordinal_suffix(n : Int32) -> String {
+  match n % 100 {
+    11 | 12 | 13 => "th"
+    rest =>
+      match rest % 10 {
+        1 => "st"
+        2 => "nd"
+        3 => "rd"
+        _ => "th"
+      }
+  }
+}
+
+///|
 /// The English ordinal of a number, in brackets so that the base formatter
 /// copies it.
 fn ordinal(n : Double) -> String {
   let n = n.to_int()
-  let rest = n % 100
-  let suffixes = ["th", "st", "nd", "rd"]
-  let suffix = match suffixes.get((rest - 20) % 10) {
-    Some(suffix) => suffix
-    None => suffixes.get(rest).unwrap_or("th")
-  }
-  "[\{n}\{suffix}]"
+  "[\{n}\{ordinal_suffix(n)}]"
 }
 
 ///|
@@ -61,7 +67,11 @@ pub fn Dayjs::format(
   }
   let zone = self.zone
   let time = self.time
-  let template = if template == "" { "YYYY-MM-DDTHH:mm:ssZ" } else { template }
+  let template = if template.is_empty() {
+    "YYYY-MM-DDTHH:mm:ssZ"
+  } else {
+    template
+  }
   let mut missing : String? = None
   let advanced = advanced_tokens.replace_all(template, found => {
     let token = found.text()
@@ -96,12 +106,6 @@ pub fn Dayjs::format(
   if missing is Some(message) {
     raise DayjsError(message)
   }
-  let offset = -self.utc_offset()
-  let magnitude = offset.abs()
-  let zone_text = (if offset <= 0.0 { "+" } else { "-" }) +
-    integer((magnitude / 60.0).floor()).pad_start(2, '0') +
-    ":" +
-    integer(magnitude % 60.0).pad_start(2, '0')
   let year = zone.full_year(time)
   let month = zone.month(time).to_int()
   let date = zone.date(time)
@@ -111,6 +115,18 @@ pub fn Dayjs::format(
   let minutes = zone.minutes(time)
   let seconds = zone.seconds(time)
   let two = (value : Double) => integer(value).pad_start(2, '0')
+  let format_zone = (with_colon : Bool) => {
+    let offset = -self.utc_offset()
+    let magnitude = offset.abs()
+    let sign = if offset <= 0.0 { "+" } else { "-" }
+    let zh = two((magnitude / 60.0).floor())
+    let zm = two(magnitude % 60.0)
+    if with_colon {
+      "\{sign}\{zh}:\{zm}"
+    } else {
+      "\{sign}\{zh}\{zm}"
+    }
+  }
   base_tokens.replace_all(advanced, found => {
     if found.group(1) is Some(literal) {
       return literal
@@ -146,9 +162,9 @@ pub fn Dayjs::format(
       "s" => integer(seconds)
       "ss" => two(seconds)
       "SSS" => integer(zone.milliseconds(time)).pad_start(3, '0')
-      "Z" => zone_text
+      "Z" => format_zone(true)
       // "ZZ": the offset without its colon.
-      _ => zone_text.replace(old=":", new="")
+      _ => format_zone(false)
     }
   })
 }
