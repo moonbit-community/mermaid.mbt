@@ -47,11 +47,18 @@ test "sign, symbol, padding and alignment" {
   inspect(formatted("*^12.1f", 3.14159), content="****3.1*****")
   inspect(formatted("x<8d", 42.0), content="42xxxxxx")
   inspect(formatted("c", 65.5), content="65.5")
+  inspect(formatted("==6d", -42.0), content="−===42")
+  inspect(formatted(">6d", 42.0), content="    42")
+  inspect(formatted("0=6d", -42.0), content="−00042")
 }
 
 ///|
 test "an invalid specifier is refused" {
   inspect(formatted("bogus!", 1.0), content="invalid format: bogus!")
+  inspect(formatted("\n>5d", 1.0), content="invalid format: \n>5d")
+  inspect(formatted("\r>5d", 1.0), content="invalid format: \r>5d")
+  inspect(formatted("\u{2028}>5d", 1.0), content="invalid format: \u{2028}>5d")
+  inspect(formatted("5d\n", 1.0), content="invalid format: 5d\n")
   inspect(formatted(".2~f", 1.5), content="1.5")
 }
 
