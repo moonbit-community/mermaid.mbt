@@ -2,7 +2,7 @@
 // Do not edit by hand.
 
 ///|
-let gantt_grammar : @jison.Grammar = @jison.Grammar::new(
+let gantt_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "gantt", "document", "EOF", "line", "SPACE",
     "statement", "NL", "weekday", "weekday_monday", "weekday_tuesday", "weekday_wednesday",
@@ -185,59 +185,125 @@ let gantt_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[],
   rules=[
-    ("^(?:%%\\{)", "i"),
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:[\\}])", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:%%(?!\\{)*[^\\n]*)", "i"),
-    ("^(?:[^\\}]%%*[^\\n]*)", "i"),
-    ("^(?:%%*[^\\n]*[\\n]*)", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:%[^\\n]*)", "i"),
-    ("^(?:href[\\s]+[\"])", "i"),
-    ("^(?:[\"])", "i"),
-    ("^(?:[^\"]*)", "i"),
-    ("^(?:call[\\s]+)", "i"),
-    ("^(?:\\([\\s]*\\))", "i"),
-    ("^(?:\\()", "i"),
-    ("^(?:[^(]*)", "i"),
-    ("^(?:\\))", "i"),
-    ("^(?:[^)]*)", "i"),
-    ("^(?:click[\\s]+)", "i"),
-    ("^(?:[\\s\\n])", "i"),
-    ("^(?:[^\\s\\n]*)", "i"),
-    ("^(?:gantt\\b)", "i"),
-    ("^(?:dateFormat\\s[^#\\n;]+)", "i"),
-    ("^(?:inclusiveEndDates\\b)", "i"),
-    ("^(?:topAxis\\b)", "i"),
-    ("^(?:axisFormat\\s[^#\\n;]+)", "i"),
-    ("^(?:tickInterval\\s[^#\\n;]+)", "i"),
-    ("^(?:includes\\s[^#\\n;]+)", "i"),
-    ("^(?:excludes\\s[^#\\n;]+)", "i"),
-    ("^(?:todayMarker\\s[^\\n;]+)", "i"),
-    ("^(?:weekday\\s+monday\\b)", "i"),
-    ("^(?:weekday\\s+tuesday\\b)", "i"),
-    ("^(?:weekday\\s+wednesday\\b)", "i"),
-    ("^(?:weekday\\s+thursday\\b)", "i"),
-    ("^(?:weekday\\s+friday\\b)", "i"),
-    ("^(?:weekday\\s+saturday\\b)", "i"),
-    ("^(?:weekday\\s+sunday\\b)", "i"),
-    ("^(?:weekend\\s+friday\\b)", "i"),
-    ("^(?:weekend\\s+saturday\\b)", "i"),
-    ("^(?:\\d\\d\\d\\d-\\d\\d-\\d\\d\\b)", "i"),
-    ("^(?:title\\s[^\\n]+)", "i"),
-    ("^(?:accDescription\\s[^#\\n;]+)", "i"),
-    ("^(?:section\\s[^\\n]+)", "i"),
-    ("^(?:[^:\\n]+)", "i"),
-    ("^(?::[^#\\n;]+)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:$)", "i"),
-    ("^(?:.)", "i"),
+    @jison.Literal("%%{"),
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[}]"),
+    @jison.Regex(re"^[^}]*"),
+    @jison.Regex(re"^%%[^\n]*"),
+    @jison.Regex(re"^[^}]%%*[^\n]*"),
+    @jison.Regex(re"^%%*[^\n]*[\n]*"),
+    @jison.Regex(re"^[\n]+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(re"^%[^\n]*"),
+    @jison.Regex(
+      re"^[hH][rR][eE][fF][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[\"]",
+    ),
+    @jison.Regex(re"^[\"]"),
+    @jison.Regex(re"^[^\"]*"),
+    @jison.Regex(
+      re"^[cC][aA][lL][lL][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(
+      re"^\([ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*\)",
+    ),
+    @jison.Literal("("),
+    @jison.Regex(re"^[^(]*"),
+    @jison.Literal(")"),
+    @jison.Regex(re"^[^)]*"),
+    @jison.Regex(
+      re"^[cC][lL][iI][cC][kK][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}\n]",
+    ),
+    @jison.Regex(
+      re"^[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}\n]*",
+    ),
+    @jison.WordCI("gantt"),
+    @jison.Regex(
+      re"^[dD][aA][tT][eE][fF][oO][rR][mM][aA][tT][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.WordCI("inclusiveEndDates"),
+    @jison.WordCI("topAxis"),
+    @jison.Regex(
+      re"^[aA][xX][iI][sS][fF][oO][rR][mM][aA][tT][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[tT][iI][cC][kK][iI][nN][tT][eE][rR][vV][aA][lL][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[iI][nN][cC][lL][uU][dD][eE][sS][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[eE][xX][cC][lL][uU][dD][eE][sS][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[tT][oO][dD][aA][yY][mM][aA][rR][kK][eE][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^\n;]+",
+    ),
+    // ^(?:weekday\s+monday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[mM][oO][nN][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+tuesday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[tT][uU][eE][sS][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+wednesday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[wW][eE][dD][nN][eE][sS][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+thursday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[tT][hH][uU][rR][sS][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+friday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[fF][rR][iI][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+saturday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[sS][aA][tT][uU][rR][dD][aA][yY]",
+    ),
+    // ^(?:weekday\s+sunday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][dD][aA][yY][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[sS][uU][nN][dD][aA][yY]",
+    ),
+    // ^(?:weekend\s+friday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][eE][nN][dD][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[fF][rR][iI][dD][aA][yY]",
+    ),
+    // ^(?:weekend\s+saturday\b) (i)
+    @jison.RegexWord(
+      re"^[wW][eE][eE][kK][eE][nN][dD][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+[sS][aA][tT][uU][rR][dD][aA][yY]",
+    ),
+    // ^(?:\d\d\d\d-\d\d-\d\d\b) (i)
+    @jison.RegexWord(re"^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"),
+    @jison.Regex(
+      re"^[tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^\n]+",
+    ),
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][iI][pP][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    @jison.Regex(
+      re"^[sS][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^\n]+",
+    ),
+    @jison.Regex(re"^[^:\n]+"),
+    @jison.Regex(re"^:[^#\n;]+"),
+    @jison.Literal(":"),
+    @jison.Eof,
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
   ],
   conditions={
     "acc_descr_multiline": [6, 7],
