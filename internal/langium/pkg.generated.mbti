@@ -4,14 +4,43 @@ package "moonbit-community/mermaid/internal/langium"
 import {
   "moonbit-community/mermaid/internal/jsregex",
   "moonbitlang/core/debug",
+  "moonbitlang/core/string",
 }
 
 // Values
+pub fn acc_descr_token(leading_ws? : Bool) -> TokenType
+
+pub fn acc_title_token(leading_ws? : Bool) -> TokenType
+
+pub fn diagram_keyword_token(String, longer_alt? : Array[String]) -> TokenType
+
+pub fn directive_token() -> TokenType
+
+pub fn followed_by_ws_or_eof(StringView) -> Bool
+
+pub fn is_js_ws_char(Char) -> Bool
+
 pub fn keyword_token(String, longer_alt? : Array[String]) -> TokenType
+
+pub fn literal_token(String, String, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
+
+pub fn match_trailing_eol_or_ws(StringView) -> Int32?
+
+pub fn matcher_token(String, (StringView) -> Int32?, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
+
+pub fn quoted_string_token() -> TokenType
+
+pub fn regex_token(String, @string.Regex, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
+
+pub fn single_line_comment_token() -> TokenType
 
 pub fn terminal_token(String, String, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
 
+pub fn title_token(leading_ws? : Bool) -> TokenType
+
 pub fn tokenize(String, Array[TokenType]) -> Array[Token] raise ParseError
+
+pub fn yaml_token() -> TokenType
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -48,6 +77,8 @@ pub(all) struct Token {
 pub(all) enum TokenPattern {
   Literal(String)
   Pattern(@jsregex.Regex)
+  Regex(@string.Regex)
+  Matcher((StringView) -> Int32?)
 }
 
 pub struct TokenStream {
