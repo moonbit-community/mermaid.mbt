@@ -123,3 +123,21 @@ test "characters no rule names are tokens of their own" {
   }
   inspect(message.has_suffix("got '}'"), content="true")
 }
+
+///|
+test "attributes accept U+00B5 micro sign and astral unicode" {
+  let db = parse(
+    (
+      #|erDiagram
+      #|    SENSOR {
+      #|        µ-unit aµb
+      #|        string 🌡️_reading
+      #|    }
+    ),
+  )
+  let attrs = db.entities["SENSOR"].attributes
+  json_inspect(attrs.map(a => (a.type_, a.name)), content=[
+    ["µ-unit", "aµb"],
+    ["string", "🌡️_reading"],
+  ])
+}
