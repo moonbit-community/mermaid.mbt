@@ -2,7 +2,17 @@
 // Do not edit by hand.
 
 ///|
-let xychart_grammar : @jison.Grammar = @jison.Grammar::new(
+fn xychart_comment_not_directive(rest : StringView) -> Int32? {
+  guard rest.has_prefix("%%") && !rest.has_prefix("%%{") else { return None }
+  let mut i = 2
+  while i < rest.length() && rest.code_unit_at(i) != '\n' {
+    i += 1
+  }
+  Some(i)
+}
+
+///|
+let xychart_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "eol", "XYCHART", "chartConfig", "document",
     "CHART_ORIENTATION", "statement", "title", "text", "X_AXIS", "parseXAxis", "Y_AXIS",
@@ -161,56 +171,73 @@ let xychart_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[8, 1, 10, 3, 21, 2, 74, 30, 75, 20],
   rules=[
-    ("^(?:%%(?!\\{)[^\\n]*)", "i"),
-    ("^(?:[^\\}]%%[^\\n]*)", "i"),
-    ("^(?:(\\r?\\n))", "i"),
-    ("^(?:(\\r?\\n))", "i"),
-    ("^(?:[\\n\\r]+)", "i"),
-    ("^(?:%%[^\\n]*)", "i"),
-    ("^(?:title\\b)", "i"),
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:\\})", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:xychart-beta\\b)", "i"),
-    ("^(?:xychart\\b)", "i"),
-    ("^(?:(?:vertical|horizontal))", "i"),
-    ("^(?:x-axis\\b)", "i"),
-    ("^(?:y-axis\\b)", "i"),
-    ("^(?:\\[)", "i"),
-    ("^(?:-->)", "i"),
-    ("^(?:line\\b)", "i"),
-    ("^(?:bar\\b)", "i"),
-    ("^(?:\\[)", "i"),
-    ("^(?:[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))", "i"),
-    ("^(?:\\])", "i"),
-    (
-      "^(?:(?:`\\)                                    \\{ this\\.pushState\\(md_string\\); \\}\\n<md_string>\\(\\?:\\(\\?!`\"\\)\\.\\)\\+                  \\{ return MD_STR; \\}\\n<md_string>\\(\\?:`))",
-      "i",
+    // ^(?:%%(?!\{)[^\n]*)
+    @jison.Matcher(xychart_comment_not_directive),
+    @jison.Regex(re"^[^}]%%[^\n]*"),
+    @jison.Regex(re"^\r?\n"),
+    @jison.Regex(re"^\r?\n"),
+    @jison.Regex(re"^[\n\r]+"),
+    @jison.Regex(re"^%%[^\n]*"),
+    @jison.WordCI("title"),
+    // ^(?:accTitle\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
     ),
-    ("^(?:[\"])", "i"),
-    ("^(?:[\"])", "i"),
-    ("^(?:[^\"]*)", "i"),
-    ("^(?:\\[)", "i"),
-    ("^(?:\\])", "i"),
-    ("^(?:[A-Za-z]+)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:\\+)", "i"),
-    ("^(?:,)", "i"),
-    ("^(?:=)", "i"),
-    ("^(?:\\*)", "i"),
-    ("^(?:#)", "i"),
-    ("^(?:[\\_])", "i"),
-    ("^(?:\\.)", "i"),
-    ("^(?:&)", "i"),
-    ("^(?:-)", "i"),
-    ("^(?:[0-9]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:;)", "i"),
-    ("^(?:$)", "i"),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*\{\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Literal("}"),
+    @jison.Regex(re"^[^}]*"),
+    @jison.WordCI("xychart-beta"),
+    @jison.WordCI("xychart"),
+    // ^(?:(?:vertical|horizontal)) /i
+    @jison.Regex(
+      re"^(?:[vV][eE][rR][tT][iI][cC][aA][lL]|[hH][oO][rR][iI][zZ][oO][nN][tT][aA][lL])",
+    ),
+    @jison.WordCI("x-axis"),
+    @jison.WordCI("y-axis"),
+    @jison.Literal("["),
+    @jison.Literal("-->"),
+    @jison.WordCI("line"),
+    @jison.WordCI("bar"),
+    @jison.Literal("["),
+    @jison.Regex(re"^[+\-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"),
+    @jison.Literal("]"),
+    // Upstream xychart.jison literal rule (every regex metachar escaped).
+    @jison.LiteralCI(
+      "`)                                    { this.pushState(md_string); }\n<md_string>(?:(?!`\").)+                  { return MD_STR; }\n<md_string>(?:`",
+    ),
+    @jison.Literal("\""),
+    @jison.Literal("\""),
+    @jison.Regex(re"^[^\"]*"),
+    @jison.Literal("["),
+    @jison.Literal("]"),
+    @jison.Regex(re"^[A-Za-z]+"),
+    @jison.Literal(":"),
+    @jison.Literal("+"),
+    @jison.Literal(","),
+    @jison.Literal("="),
+    @jison.Literal("*"),
+    @jison.Literal("#"),
+    @jison.Literal("_"),
+    @jison.Literal("."),
+    @jison.Literal("&"),
+    @jison.Literal("-"),
+    @jison.Regex(re"^[0-9]+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Literal(";"),
+    @jison.Eof,
   ],
   conditions={
     "data_inner": [

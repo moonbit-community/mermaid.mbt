@@ -64,3 +64,20 @@ test "metadata documents" {
     ),
   )
 }
+
+///|
+test "kanban shapeData rule stops at unquoted caret" {
+  // Upstream `kanban.jison` rule `<shapeData>[^}^"]+` excludes `^`, so an
+  // unquoted `^` inside `@{ ... }` is unrecognized, while quoted `"a^b"` works.
+  let bad = "kanban\n  col\n    id[t]@{ assigned: a^b }\n"
+  let failed = try {
+    ignore(parse(bad, @config.Config::new()))
+    false
+  } catch {
+    _ => true
+  }
+  assert_eq(failed, true)
+  let ok = "kanban\n  col\n    id[t]@{ assigned: \"a^b\" }\n"
+  let db = parse(ok, @config.Config::new())
+  assert_eq(db.nodes.length(), 2)
+}
