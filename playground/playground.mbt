@@ -6,6 +6,7 @@
 /// for none) into an `<svg>` with the id `id`. The result is JSON text:
 /// `{"svg": "..."}`, or `{"error": "...", "kind": "..."}` when the diagram
 /// cannot be rendered.
+#export_name("render_svg")
 pub fn render_svg(text : String, config : String, id : String) -> String {
   let site : Json = if config.trim() is "" {
     Json::object(Map([]))
