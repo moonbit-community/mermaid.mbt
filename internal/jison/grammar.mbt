@@ -55,7 +55,7 @@ pub struct Grammar {
   priv productions : Array[(Int32, Int32)]
   priv table : Array[Map[Int32, Action]]
   priv default_actions : Map[Int32, Action]
-  priv rules : Array[@jsregex.Regex]
+  priv rules : Array[LexRule]
   priv conditions : Map[String, Condition]
   priv lex_ops : Array[Array[LexOp]]
   /// Whether the lexer takes the longest match instead of the first.
@@ -63,7 +63,7 @@ pub struct Grammar {
 }
 
 ///|
-/// Build a grammar from the flat tables written by scripts/gen_jison.py.
+/// Build a grammar from flat LALR tables and typed `LexRule`s.
 ///
 /// - `symbols`: symbol names, indexed by symbol number.
 /// - `terminals`: numbers of the terminal symbols.
@@ -71,16 +71,17 @@ pub struct Grammar {
 /// - `table`: per state, a count followed by that many triples of symbol,
 ///   action kind (0 goto, 1 shift, 2 reduce, 3 accept) and operand.
 /// - `default_actions`: pairs of state and production to reduce by.
-/// - `rules`: lexer patterns with their flags.
+/// - `rules`: typed lexer rules (`LexRule`).
 /// - `conditions`: per start condition, the rule numbers that apply.
 /// - `lex_ops`: per lexer rule, what to do on a match.
-pub fn Grammar::new(
+/// - `flex`: whether the lexer takes the longest match instead of the first.
+pub fn Grammar::from_rules(
   symbols~ : Array[String],
   terminals~ : Array[Int32],
   productions~ : Array[Int32],
   table~ : Array[Int32],
   default_actions~ : Array[Int32],
-  rules~ : Array[(String, String)],
+  rules~ : Array[LexRule],
   conditions~ : Map[String, Array[Int32]],
   lex_ops~ : Array[Array[LexOp]],
   flex~ : Bool = false,
@@ -121,13 +122,6 @@ pub fn Grammar::new(
   for i = 0; i + 1 < default_actions.length(); i = i + 2 {
     defaults[default_actions[i]] = Reduce(default_actions[i + 1])
   }
-  let compiled = rules.map(rule => {
-    @jsregex.Regex::compile(rule.0, flags=rule.1) catch {
-      // The patterns are generated; one that does not compile is a bug in
-      // the regex engine, and never matching is the safest fallback.
-      _ => try! @jsregex.Regex::compile("[]")
-    }
-  })
   let by_name : Map[String, Condition] = Map([])
   for name, indices in conditions {
     by_name[name] = { rules: indices, }
@@ -138,11 +132,48 @@ pub fn Grammar::new(
     productions: pairs,
     table: states,
     default_actions: defaults,
-    rules: compiled,
+    rules,
     conditions: by_name,
     lex_ops,
     flex,
   }
+}
+
+///|
+/// Build a grammar from legacy `(pattern, flags)` strings (temporary while
+/// grammars migrate to `Grammar::from_rules`; see `Grammar::from_rules` for
+/// the table parameter formats).
+pub fn Grammar::new(
+  symbols~ : Array[String],
+  terminals~ : Array[Int32],
+  productions~ : Array[Int32],
+  table~ : Array[Int32],
+  default_actions~ : Array[Int32],
+  rules~ : Array[(String, String)],
+  conditions~ : Map[String, Array[Int32]],
+  lex_ops~ : Array[Array[LexOp]],
+  flex~ : Bool = false,
+) -> Grammar {
+  let compiled = rules.map(rule => {
+    Legacy(
+      @jsregex.Regex::compile(rule.0, flags=rule.1) catch {
+        // The patterns are generated; one that does not compile is a bug in
+        // the regex engine, and never matching is the safest fallback.
+        _ => try! @jsregex.Regex::compile("[]")
+      },
+    )
+  })
+  Grammar::from_rules(
+    symbols~,
+    terminals~,
+    productions~,
+    table~,
+    default_actions~,
+    rules=compiled,
+    conditions~,
+    lex_ops~,
+    flex~,
+  )
 }
 
 ///|
