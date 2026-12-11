@@ -77,3 +77,23 @@ test "character references are read as JavaScript numbers" {
 test "a host that decodes to a forbidden code point is no address" {
   inspect(@sanitizeurl.sanitize_url("https://a%3Ab/%ZZ"), content="about:blank")
 }
+
+///|
+test "normalize_http_url handles non-BMP paths and empty query/fragment" {
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/%C3%A9/%F0%9F%98%80?a=1#h"),
+    content="https://x.example/%C3%A9/%F0%9F%98%80?a=1#h",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/?"),
+    content="https://x.example/?",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/#"),
+    content="https://x.example/#",
+  )
+  inspect(
+    @sanitizeurl.sanitize_url("https://x.example/?#"),
+    content="https://x.example/?#",
+  )
+}
