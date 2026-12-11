@@ -27,12 +27,6 @@ fn is_visibility(text : String) -> Bool {
 }
 
 ///|
-/// `text.trim()` as JavaScript trims.
-fn js_trim(text : StringView) -> String {
-  text.trim(chars=" \t\n\r\u{b}\u{c}\u{a0}\u{feff}\u{2028}\u{2029}").to_owned()
-}
-
-///|
 /// Parse a member line that has been sanitized: `parseMember`.
 fn ClassMember::new(
   input : String,
@@ -46,14 +40,14 @@ fn ClassMember::new(
   if member_type == "method" {
     if method_pattern.execute(input) is Some(found) {
       let group = (index : Int32) => found.group(index).unwrap_or("")
-      let detected = js_trim(group(1))
+      let detected = @js.trim(group(1))
       if is_visibility(detected) {
         visibility = detected
       }
       id = group(2).to_owned()
-      parameters = js_trim(group(3))
-      classifier = js_trim(group(4))
-      return_type = js_trim(group(5))
+      parameters = @js.trim(group(3))
+      classifier = @js.trim(group(4))
+      return_type = @js.trim(group(5))
       if classifier == "" && return_type is [.. prefix, '$' | '*' as last] {
         classifier = last.to_string()
         return_type = prefix.to_owned()
@@ -79,7 +73,7 @@ fn ClassMember::new(
     id = if start < end { input[start:end].to_owned() } else { "" }
   }
   // One leading space survives.
-  id = if id.has_prefix(" ") { " " + js_trim(id) } else { js_trim(id) }
+  id = if id.has_prefix(" ") { " " + @js.trim(id) } else { @js.trim(id) }
   let generic = @rendering.parse_generic_types
   let combined = (if visibility == "" { "" } else { "\\" + visibility }) +
     generic(id) +

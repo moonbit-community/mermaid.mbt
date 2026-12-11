@@ -219,17 +219,17 @@ fn separation_amount(
   // `decideDirectionsForOverlappingNodes`
   let direction_x = if a.center_x() < b.center_x() { -1.0 } else { 1.0 }
   let direction_y = if a.center_y() < b.center_y() { -1.0 } else { 1.0 }
-  overlap[0] = js_min(a.right(), b.right()) - js_max(a.x, b.x)
-  overlap[1] = js_min(a.bottom(), b.bottom()) - js_max(a.y, b.y)
+  overlap[0] = @js.min(a.right(), b.right()) - @js.max(a.x, b.x)
+  overlap[1] = @js.min(a.bottom(), b.bottom()) - @js.max(a.y, b.y)
   if a.x <= b.x && a.right() >= b.right() {
-    overlap[0] += js_min(b.x - a.x, a.right() - b.right())
+    overlap[0] += @js.min(b.x - a.x, a.right() - b.right())
   } else if b.x <= a.x && b.right() >= a.right() {
-    overlap[0] += js_min(a.x - b.x, b.right() - a.right())
+    overlap[0] += @js.min(a.x - b.x, b.right() - a.right())
   }
   if a.y <= b.y && a.bottom() >= b.bottom() {
-    overlap[1] += js_min(b.y - a.y, a.bottom() - b.bottom())
+    overlap[1] += @js.min(b.y - a.y, a.bottom() - b.bottom())
   } else if b.y <= a.y && b.bottom() >= a.bottom() {
-    overlap[1] += js_min(a.y - b.y, b.bottom() - a.bottom())
+    overlap[1] += @js.min(a.y - b.y, b.bottom() - a.bottom())
   }
   let mut slope = ((b.center_y() - a.center_y()) / (b.center_x() - a.center_x())).abs()
   if b.center_y() == a.center_y() && b.center_x() == a.center_x() {
@@ -244,37 +244,4 @@ fn separation_amount(
   }
   overlap[0] = -1.0 * direction_x * (move_by_x / 2.0 + separation_buffer)
   overlap[1] = -1.0 * direction_y * (move_by_y / 2.0 + separation_buffer)
-}
-
-///|
-/// `Math.min` of two numbers.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else if b < a {
-    b
-  } else if a == 0.0 && 1.0 / a < 0.0 {
-    // Of two zeros the negative one.
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max` of two numbers.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else if b > a {
-    b
-  } else if a == 0.0 && 1.0 / a > 0.0 {
-    a
-  } else {
-    b
-  }
 }

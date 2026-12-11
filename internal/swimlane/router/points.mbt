@@ -23,7 +23,7 @@ fn Router::segment_coords(self : Router) -> Map[(Int32, Int32), Double] {
       for s in segments[1:] {
         if s.3 < cluster_end {
           current_cluster.push(s)
-          cluster_end = @model.js_max(cluster_end, s.4)
+          cluster_end = @js.max(cluster_end, s.4)
         } else {
           clusters.push(current_cluster)
           current_cluster = [s]
@@ -221,10 +221,7 @@ fn node_boundary_clamp(p : @model.Pt, node : @model.Node) -> @model.Pt {
   let d_right = right - p.x
   let d_top = p.y - top
   let d_bottom = bottom - p.y
-  let min_d = @model.js_min(
-    @model.js_min(@model.js_min(d_left, d_right), d_top),
-    d_bottom,
-  )
+  let min_d = @js.min(@js.min(@js.min(d_left, d_right), d_top), d_bottom)
   if min_d == d_left {
     return @model.pt(left, p.y)
   }

@@ -65,7 +65,7 @@ test "degenerate arcs" {
     ),
     content="M0,-10A10,10,0,0,1,10,0L5,0A5,5,0,0,0,0,-5Z",
   )
-  inspect(@d3.js_round(2.5), content="3")
-  inspect(@d3.js_round(-2.5), content="-2")
-  inspect(@d3.js_round(0.49999999999999994), content="0")
+  inspect(2.5.round(), content="3")
+  inspect((-2.5).round(), content="-2")
+  inspect(0.49999999999999994.round(), content="0")
 }

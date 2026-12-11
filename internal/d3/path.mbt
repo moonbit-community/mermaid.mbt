@@ -8,17 +8,6 @@ const PI : Double = 3.141592653589793
 const TAU : Double = 6.283185307179586
 
 ///|
-/// `Math.round`: to the nearest integer, halves towards positive infinity.
-pub fn js_round(value : Double) -> Double {
-  let floor = value.floor()
-  if value - floor >= 0.5 {
-    floor + 1.0
-  } else {
-    floor
-  }
-}
-
-///|
 /// Print a number the way JavaScript's `String(number)` does.
 pub fn number(value : Double) -> String {
   if value == 0.0 {
@@ -51,7 +40,7 @@ fn Path::coordinate(self : Path, value : Double) -> String {
   match self.digits {
     Some(digits) if digits <= 15 => {
       let k = @jsmath.pow10(digits)
-      number(js_round(value * k) / k)
+      number((value * k).round() / k)
     }
     _ => number(value)
   }

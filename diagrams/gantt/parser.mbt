@@ -106,14 +106,14 @@ fn GanttDb::reduce(
     23 => self.includes = merge_tokens(self.includes, substr(v(0), 9))
     24 => self.today_marker = substr(v(0), 12)
     27 => self.title = sanitize_text(substr(v(0), 6))
-    28 => self.acc_title = sanitize_text(js_trim(v(1))).trim_start().to_owned()
+    28 => self.acc_title = sanitize_text(@js.trim(v(1))).trim_start().to_owned()
     29 =>
       self.acc_description = indentation
-        .replace_by(sanitize_text(js_trim(v(1))), _ => "\n")
+        .replace_by(sanitize_text(@js.trim(v(1))), _ => "\n")
         .to_owned()
     30 =>
       self.acc_description = indentation
-        .replace_by(sanitize_text(js_trim(v(0))), _ => "\n")
+        .replace_by(sanitize_text(@js.trim(v(0))), _ => "\n")
         .to_owned()
     31 => self.add_section(substr(v(0), 8))
     33 => self.add_task(v(0), v(1))

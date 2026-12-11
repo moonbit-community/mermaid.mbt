@@ -101,8 +101,7 @@ fn class_add_text(
         let rest = text[1:]
           .replace_all(old="&gt;", new=">")
           .replace_all(old="&lt;", new="<")
-          .trim(chars=" \t\n\r\u{b}\u{c}\u{a0}\u{feff}\u{2028}\u{2029}")
-          .to_owned()
+          |> @js.trim
         text[:1].to_owned() +
         (if text.length() > 1 && text[1] == ' ' { " " } else { "" }) +
         rest

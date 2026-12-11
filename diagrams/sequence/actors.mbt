@@ -262,7 +262,7 @@ fn draw_icon(
   guard icon is String(icon) else {
     raise SequenceError("actor.properties.icon.trim is not a function")
   }
-  let source = js_trim(icon)
+  let source = @js.trim(icon)
   if source.has_prefix("@") {
     return
   }

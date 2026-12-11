@@ -83,8 +83,8 @@ fn UsecaseDb::compiled_styles(
   for name in ["default", ..classes] {
     guard self.class_defs.get(name) is Some(styles) else { continue }
     for raw in styles {
-      let style = js_trim(raw)
-      let property = js_trim(style.before(":").unwrap_or(style))
+      let style = @js.trim(raw)
+      let property = @js.trim(style.before(":").unwrap_or(style))
       if property != "" {
         compiled[property] = style
       }

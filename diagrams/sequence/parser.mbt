@@ -222,12 +222,12 @@ fn SequenceDb::reduce(
       Some(Json::string(title))
     }
     32 => {
-      let title = js_trim(string_of(v(0)))
+      let title = @js.trim(string_of(v(0)))
       self.acc_title = sanitize_text(title).trim_start().to_owned()
       Some(Json::string(title))
     }
     33 | 34 => {
-      let description = js_trim(string_of(v(0)))
+      let description = @js.trim(string_of(v(0)))
       self.acc_description = indent_re
         .replace_by(sanitize_text(description), _ => "\n")
         .to_owned()
@@ -354,7 +354,7 @@ fn SequenceDb::reduce(
       }
       Some(Json::object(actor))
     }
-    77 => Some(Json::string(js_trim(string_of(v(1)))))
+    77 => Some(Json::string(@js.trim(string_of(v(1)))))
     78 | 79 => {
       let actor : Map[String, Json] = {
         "type": "addParticipant",
@@ -364,7 +364,7 @@ fn SequenceDb::reduce(
     }
     106 => {
       // The text follows a colon.
-      let text = js_trim(string_of(v(0)))
+      let text = @js.trim(string_of(v(0)))
       Some(parse_message(if text.length() > 1 { text[1:] } else { "" }))
     }
     _ => None
@@ -389,7 +389,7 @@ pub fn parse(source : String, config : @config.Config) -> SequenceDb raise {
     reduce=reduction => db.reduce(reduction),
     hook=(_, lexer) => {
       // Every custom action of this grammar trims the token.
-      lexer.set_text(js_trim(lexer.text()))
+      lexer.set_text(@js.trim(lexer.text()))
       Continue
     },
   )

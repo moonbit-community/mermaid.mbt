@@ -49,7 +49,7 @@ fn split_white_space(text : String) -> Array[String] {
   let word = StringBuilder()
   let mut in_space = false
   for c in text {
-    if @diagram.is_js_space(c) {
+    if @js.is_space(c) {
       if !in_space {
         words.push(word.to_string())
         word.reset()

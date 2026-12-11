@@ -18,8 +18,6 @@ pub fn format(String) -> Format raise FormatError
 
 pub fn[T] hierarchy(T, (T) -> Array[T]) -> HierarchyNode[T]
 
-pub fn js_round(Double) -> Double
-
 pub fn[T] js_sort(Array[T], (T, T) -> Double) -> Unit
 
 pub fn line(String, Array[(Double, Double)]) -> String?

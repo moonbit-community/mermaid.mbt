@@ -83,7 +83,7 @@ fn convert_string(text : String) -> String {
 ///|
 /// The value converter of `ARCH_ICON`: `input.replace(/[()]/g, '').trim()`.
 fn convert_icon(text : String) -> String {
-  js_trim(String::from_array([ for c in text if c != '(' && c != ')' => c ]))
+  @js.trim(String::from_array([ for c in text if c != '(' && c != ')' => c ]))
 }
 
 ///|
@@ -92,7 +92,7 @@ fn convert_icon(text : String) -> String {
 fn convert_title(text : String) -> String {
   // `input.replace(/^\[|]$/g, '').trim()`
   let inner = text[1:text.length() - 1].to_owned()
-  let result = js_trim(inner)
+  let result = @js.trim(inner)
   let quoted = result.length() >= 2 &&
     (
       (result.has_prefix("\"") && result.has_suffix("\"")) ||
@@ -109,44 +109,7 @@ fn convert_title(text : String) -> String {
     .to_owned()
     .replace_all(old="\\\"", new="\"")
     .replace_all(old="\\'", new="'")
-  js_trim(unquoted)
-}
-
-///|
-/// White space as `String.prototype.trim` sees it.
-fn is_js_space(c : Char) -> Bool {
-  match c.to_int() {
-    0x09
-    | 0x0a
-    | 0x0b
-    | 0x0c
-    | 0x0d
-    | 0x20
-    | 0xa0
-    | 0x1680
-    | 0x2028
-    | 0x2029
-    | 0x202f
-    | 0x205f
-    | 0x3000
-    | 0xfeff => true
-    code => code >= 0x2000 && code <= 0x200a
-  }
-}
-
-///|
-/// `String.prototype.trim`.
-fn js_trim(text : String) -> String {
-  let chars = text.to_array()
-  let mut start = 0
-  let mut end = chars.length()
-  while start < end && is_js_space(chars[start]) {
-    start += 1
-  }
-  while end > start && is_js_space(chars[end - 1]) {
-    end -= 1
-  }
-  String::from_array(chars[start:end])
+  @js.trim(unquoted)
 }
 
 ///|

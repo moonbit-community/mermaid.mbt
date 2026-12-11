@@ -16,6 +16,7 @@ import {
   "moonbit-community/mermaid/internal/swimlane/layering" @swimlane_layering,
   "moonbit-community/mermaid/internal/swimlane/model" @swimlane_model,
   "moonbit-community/elk/engine/all" @elk,
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

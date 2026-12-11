@@ -137,7 +137,7 @@ fn BlockDb::set_css_class(
     let found = match self.blocks.get(Some(id)) {
       Some(found) => found
       None => {
-        let trimmed = js_trim(id)
+        let trimmed = @js.trim(id)
         let found = Block::new(id=trimmed, type_="na")
         self.blocks[Some(trimmed)] = found
         found
@@ -288,19 +288,9 @@ fn type_of_brackets(type_str : String?) -> String {
 }
 
 ///|
-/// JavaScript's `String.prototype.trim`.
-fn js_trim(text : String) -> String {
-  text
-  .trim(
-    chars=" \t\n\r\u{000b}\u{000c}\u{00a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}",
-  )
-  .to_owned()
-}
-
-///|
 /// The arrow at the end of a link, from its last character.
 fn edge_end_type(link : String) -> String {
-  let link = js_trim(link)
+  let link = @js.trim(link)
   match link.get_char(link.length() - 1) {
     Some('x') => "arrow_cross"
     Some('o') => "arrow_circle"
@@ -312,7 +302,7 @@ fn edge_end_type(link : String) -> String {
 ///|
 /// The arrow at the start of a link, from its first character.
 fn edge_start_type(link : String) -> String {
-  match js_trim(link).get_char(0) {
+  match @js.trim(link).get_char(0) {
     Some('x') => "arrow_cross"
     Some('o') => "arrow_circle"
     Some('<') => "arrow_point"

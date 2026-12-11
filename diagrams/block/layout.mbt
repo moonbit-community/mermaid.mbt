@@ -177,7 +177,7 @@ fn layout_blocks(block : Block, padding : Double) -> Unit raise BlockError {
     }
     let mut filled = child.width_in_columns.unwrap_or(1.0)
     if columns > 0.0 {
-      filled = js_min(filled, columns - col_pos % columns)
+      filled = @js.min(filled, columns - col_pos % columns)
     }
     col_pos += filled
   }
@@ -217,19 +217,9 @@ fn layout_blocks(block : Block, padding : Double) -> Unit raise BlockError {
     let mut filled = child.width_in_columns.unwrap_or(1.0)
     if columns > 0.0 {
       // Overflowing lines do not affect later lines.
-      filled = js_min(filled, columns - column_pos % columns)
+      filled = @js.min(filled, columns - column_pos % columns)
     }
     column_pos += filled
-  }
-}
-
-///|
-/// `Math.min`, which is NaN when either argument is.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else {
-    a.min(b)
   }
 }
 

@@ -418,7 +418,7 @@ fn Renderer::draw_popup(
     let (size, css_size) = match font.size {
       Number(size, ..) => (size, @dom.number(size) + "px")
       String(text) => {
-        let number = @string.parse_double(js_trim(text)) catch {
+        let number = @string.parse_double(@js.trim(text)) catch {
           _ => @double.not_a_number
         }
         if number == number {

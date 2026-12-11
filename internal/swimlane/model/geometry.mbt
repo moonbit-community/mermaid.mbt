@@ -104,10 +104,10 @@ pub fn overlap_length(
   b1 : Double,
   b2 : Double,
 ) -> Double {
-  js_max(
+  @js.max(
     0.0,
-    js_min(js_max(a1, a2), js_max(b1, b2)) -
-    js_max(js_min(a1, a2), js_min(b1, b2)),
+    @js.min(@js.max(a1, a2), @js.max(b1, b2)) -
+    @js.max(@js.min(a1, a2), @js.min(b1, b2)),
   )
 }
 
@@ -216,10 +216,10 @@ pub fn segment_bounds_overlap_rect(
   rect : Rect,
   buffer~ : Double = 0.0,
 ) -> Bool {
-  let seg_min_x = js_min(a.x, b.x)
-  let seg_max_x = js_max(a.x, b.x)
-  let seg_min_y = js_min(a.y, b.y)
-  let seg_max_y = js_max(a.y, b.y)
+  let seg_min_x = @js.min(a.x, b.x)
+  let seg_max_x = @js.max(a.x, b.x)
+  let seg_min_y = @js.min(a.y, b.y)
+  let seg_max_y = @js.max(a.y, b.y)
   seg_max_x > rect.left - buffer &&
   seg_min_x < rect.right + buffer &&
   seg_max_y > rect.top - buffer &&
@@ -323,9 +323,9 @@ pub fn build_orthogonal_port_path(
         return None
       }
       let int_x = if src_side == Left {
-        js_min(src.x, dst.x) - anchor
+        @js.min(src.x, dst.x) - anchor
       } else {
-        js_max(src.x, dst.x) + anchor
+        @js.max(src.x, dst.x) + anchor
       }
       return Some([src, pt(int_x, src.y), pt(int_x, dst.y), dst])
     }
@@ -337,9 +337,9 @@ pub fn build_orthogonal_port_path(
         return None
       }
       let int_y = if src_side == Top {
-        js_min(src.y, dst.y) - anchor
+        @js.min(src.y, dst.y) - anchor
       } else {
-        js_max(src.y, dst.y) + anchor
+        @js.max(src.y, dst.y) + anchor
       }
       return Some([src, pt(src.x, int_y), pt(dst.x, int_y), dst])
     }
@@ -529,11 +529,11 @@ pub fn orthogonal_segments_cross(
   let (ha, hb) = if s1h { (a1, b1) } else { (a2, b2) }
   let (va, vb) = if s1v { (a1, b1) } else { (a2, b2) }
   let h_y = ha.y
-  let h_x1 = js_min(ha.x, hb.x)
-  let h_x2 = js_max(ha.x, hb.x)
+  let h_x1 = @js.min(ha.x, hb.x)
+  let h_x2 = @js.max(ha.x, hb.x)
   let v_x = va.x
-  let v_y1 = js_min(va.y, vb.y)
-  let v_y2 = js_max(va.y, vb.y)
+  let v_y1 = @js.min(va.y, vb.y)
+  let v_y2 = @js.max(va.y, vb.y)
   if v_x < h_x1 || v_x > h_x2 || h_y < v_y1 || h_y > v_y2 {
     return false
   }
@@ -621,11 +621,11 @@ pub fn orthogonal_segments_strictly_cross(
   let (ha, hb) = if a_horiz { (a1, b1) } else { (a2, b2) }
   let (va, vb) = if a_horiz { (a2, b2) } else { (a1, b1) }
   let h_y = ha.y
-  let h_xmin = js_min(ha.x, hb.x)
-  let h_xmax = js_max(ha.x, hb.x)
+  let h_xmin = @js.min(ha.x, hb.x)
+  let h_xmax = @js.max(ha.x, hb.x)
   let v_x = va.x
-  let v_ymin = js_min(va.y, vb.y)
-  let v_ymax = js_max(va.y, vb.y)
+  let v_ymin = @js.min(va.y, vb.y)
+  let v_ymax = @js.max(va.y, vb.y)
   v_x > h_xmin + epsilon &&
   v_x < h_xmax - epsilon &&
   h_y > v_ymin + epsilon &&
@@ -634,8 +634,8 @@ pub fn orthogonal_segments_strictly_cross(
 
 ///|
 fn strictly_between(value : Double, a : Double, b : Double) -> Bool {
-  let lo = js_min(a, b)
-  let hi = js_max(a, b)
+  let lo = @js.min(a, b)
+  let hi = @js.max(a, b)
   value > lo + EPS && value < hi - EPS
 }
 

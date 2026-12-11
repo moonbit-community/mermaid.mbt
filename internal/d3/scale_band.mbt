@@ -42,8 +42,8 @@ pub fn BandScale::new(
   start += (stop - start - step * (n - padding_inner)) * align
   let mut bandwidth = step * (1.0 - padding_inner)
   if round {
-    start = js_round(start)
-    bandwidth = js_round(bandwidth)
+    start = start.round()
+    bandwidth = bandwidth.round()
   }
   let positions : Map[String, Double] = Map([])
   for i, value in distinct {

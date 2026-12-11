@@ -2,22 +2,7 @@
 /// Whether JavaScript's `\s` (and `String.prototype.trim`) takes `c` for
 /// white space.
 pub fn is_js_space(c : Char) -> Bool {
-  c
-  is ('\t'
-  | '\n'
-  | '\u{0b}'
-  | '\u{0c}'
-  | '\r'
-  | ' '
-  | '\u{a0}'
-  | '\u{1680}'
-  | '\u{2000}'..<='\u{200a}'
-  | '\u{2028}'
-  | '\u{2029}'
-  | '\u{202f}'
-  | '\u{205f}'
-  | '\u{3000}'
-  | '\u{feff}')
+  @js.is_space(c)
 }
 
 ///|
@@ -27,7 +12,7 @@ pub fn parse_float(text : String) -> Double {
   let chars = text.to_array()
   let n = chars.length()
   let mut i = 0
-  while i < n && is_js_space(chars[i]) {
+  while i < n && @js.is_space(chars[i]) {
     i += 1
   }
   let start = i

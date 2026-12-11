@@ -43,16 +43,6 @@ fn Dayjs::with_time(self : Dayjs, time : Double) -> Dayjs {
 }
 
 ///|
-/// `Math.round`.
-fn js_round(value : Double) -> Double {
-  if value.is_nan() || value == value.floor() {
-    value
-  } else {
-    (value + 0.5).floor()
-  }
-}
-
-///|
 /// The unit a name or abbreviation stands for (dayjs's `prettyUnit`).
 fn pretty_unit(unit : String) -> String {
   match unit {
@@ -119,7 +109,7 @@ fn Dayjs::set_month_or_year(
 pub fn Dayjs::add(self : Dayjs, amount : Double, unit : String) -> Dayjs {
   let zone = self.zone
   let days = (factor : Double) => {
-    self.set_date(zone.date(self.time) + js_round(factor * amount))
+    self.set_date(zone.date(self.time) + (factor * amount).round())
   }
   match pretty_unit(unit) {
     "month" =>
@@ -159,7 +149,7 @@ pub fn Dayjs::end_of_day(self : Dayjs) -> Dayjs {
 ///|
 /// `utcOffset()`: minutes east of UTC, rounded to a quarter of an hour.
 fn Dayjs::utc_offset(self : Dayjs) -> Double {
-  15.0 * -js_round(self.zone.timezone_offset(self.time) / 15.0) + 0.0
+  15.0 * -(self.zone.timezone_offset(self.time) / 15.0).round() + 0.0
 }
 
 ///|

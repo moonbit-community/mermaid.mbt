@@ -81,7 +81,7 @@ fn Calendar::tick_interval(
     return self.year.every(tick_step(start / YEAR, stop / YEAR, count))
   }
   if i == 0 {
-    return time_millisecond().every(js_max(tick_step(start, stop, count), 1.0))
+    return time_millisecond().every(@js.max(tick_step(start, stop, count), 1.0))
   }
   // The step below `target` wins when it comes closer to it.
   if target / intervals[i - 1].2 < intervals[i].2 / target {
@@ -89,18 +89,6 @@ fn Calendar::tick_interval(
   }
   let (interval, step, _) = intervals[i]
   interval.every(step)
-}
-
-///|
-/// `Math.max` on two numbers: NaN if either is.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else {
-    b
-  }
 }
 
 ///|
@@ -196,7 +184,7 @@ pub fn TimeScale::apply(self : TimeScale, date : Double) -> Double {
   }
   let value = r0 * (1.0 - t) + r1 * t
   if self.round {
-    js_round(value)
+    value.round()
   } else {
     value
   }

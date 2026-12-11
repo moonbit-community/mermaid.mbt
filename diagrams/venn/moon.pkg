@@ -9,6 +9,7 @@ import {
   "moonbit-community/mermaid/internal/rough",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/double",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

@@ -29,7 +29,7 @@ fn Timeline::reduce(
     // `accTitle` and `accDescr` are stored where nothing reads them:
     // mermaid asks the diagram's database for them, and this one does not
     // pass the common getters on.
-    12 | 13 | 14 => Some(@journeycommon.js_trim(v(0)))
+    12 | 13 | 14 => Some(@js.trim(v(0)))
     15 => {
       let section = v(0)[8:].to_owned()
       self.current_section = section

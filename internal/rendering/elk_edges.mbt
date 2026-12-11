@@ -382,17 +382,6 @@ priv struct StraightenedRun {
 }
 
 ///|
-fn js_sign(value : Double) -> Double {
-  if value > 0.0 {
-    1.0
-  } else if value < 0.0 {
-    -1.0
-  } else {
-    value
-  }
-}
-
-///|
 /// Collapse the small step ELK leaves right after a port: the port is
 /// moved onto the row of the channel the edge continues in.
 fn straighten_front(pts : Array[Point]) -> (Array[Point], StraightenedRun)? {
@@ -416,9 +405,9 @@ fn straighten_front(pts : Array[Point]) -> (Array[Point], StraightenedRun)? {
     return None
   }
   let forward = if axis == 'h' {
-    js_sign(p1.x - p0.x) == js_sign(p3.x - p2.x)
+    (p1.x - p0.x).signum() == (p3.x - p2.x).signum()
   } else {
-    js_sign(p1.y - p0.y) == js_sign(p3.y - p2.y)
+    (p1.y - p0.y).signum() == (p3.y - p2.y).signum()
   }
   if !forward {
     return None

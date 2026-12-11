@@ -52,7 +52,7 @@ fn distance_from_intersect_area(
   r2 : Double,
   overlap : Double,
 ) -> Double raise VennError {
-  if js_min(r1, r2) * js_min(r1, r2) * PI <= overlap + SMALL {
+  if @js.min(r1, r2) * @js.min(r1, r2) * PI <= overlap + SMALL {
     return (r1 - r2).abs()
   }
   bisect(distance => circle_overlap(r1, r2, distance) - overlap, 0.0, r1 + r2)
@@ -98,24 +98,83 @@ fn circle_of(circles : Dict[Circle], set : String) -> Circle {
 }
 
 ///|
-/// `lossFunction(circles, overlaps)`: the squared differences between
-/// the overlaps the circles have and those asked for.
-fn loss_function(circles : Dict[Circle], overlaps : Array[Area]) -> Double {
-  let mut output = 0.0
-  for area in overlaps {
-    let overlap = match area.sets {
-      [_] => continue
-      [left, right] => {
-        let a = circle_of(circles, left)
-        let b = circle_of(circles, right)
-        circle_overlap(a.radius, b.radius, distance(a.x, a.y, b.x, b.y))
-      }
-      _ => intersection_area(area.sets.map(set => circle_of(circles, set))).0
+/// An overlap `lossFunction` weighs, with its sets resolved once to their
+/// places among the circles being laid out: the optimisers evaluate the
+/// loss thousands of times, and venn.js's lookups by set name would
+/// dominate them.
+priv enum Overlap {
+  /// The lens of two circles, and the area asked of it.
+  Pair(Int32, Int32, Double)
+  /// What three circles or more share, and the area asked of it.
+  Many(Array[Int32], Double)
+}
+
+///|
+/// The overlaps among `areas`, for circles in the order of `setids`.
+/// Single sets weigh nothing and are left out.
+fn overlaps_of(areas : Array[Area], setids : Array[String]) -> Array[Overlap] {
+  let places = Map::from_array(setids.mapi((i, setid) => (setid, i)))
+  let place = set => {
+    match places.get(set) {
+      Some(i) => i
+      None => abort("no circle for set \{set}")
     }
-    // The weight of every area is 1.
-    output += 1.0 * (overlap - area.size) * (overlap - area.size)
+  }
+  areas.filter_map(area => {
+    match area.sets {
+      [_] => None
+      [left, right] => Some(Pair(place(left), place(right), area.size))
+      sets => Some(Many(sets.map(place), area.size))
+    }
+  })
+}
+
+///|
+/// `lossFunction` of circles with these `radii` whose centres are at
+/// `positions`, as `[x0, y0, x1, y1, ...]`: the squared differences
+/// between the overlaps the circles have and those asked for. The weight
+/// of every area is 1.
+fn loss_at(
+  overlaps : Array[Overlap],
+  positions : Array[Double],
+  radii : Array[Double],
+) -> Double {
+  let mut output = 0.0
+  for overlap in overlaps {
+    let error = match overlap {
+      Pair(a, b, size) => {
+        let d = distance(
+          positions[2 * a],
+          positions[2 * a + 1],
+          positions[2 * b],
+          positions[2 * b + 1],
+        )
+        circle_overlap(radii[a], radii[b], d) - size
+      }
+      Many(sets, size) => {
+        let circles = sets.map(i => {
+          Circle::new(positions[2 * i], positions[2 * i + 1], radii[i])
+        })
+        intersection_area(circles).0 - size
+      }
+    }
+    output += error * error
   }
   output
+}
+
+///|
+/// `lossFunction(circles, overlaps)`
+fn loss_function(circles : Dict[Circle], areas : Array[Area]) -> Double {
+  let setids = circles.keys()
+  let positions = []
+  let radii = []
+  for setid in setids {
+    let circle = circle_of(circles, setid)
+    positions..push(circle.x).push(circle.y)
+    radii.push(circle.radius)
+  }
+  loss_at(overlaps_of(areas, setids), positions, radii)
 }
 
 ///|
@@ -147,7 +206,7 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
     let left = current.sets[0]
     let right = current.sets[1]
     if current.size + SMALL >=
-      js_min(circle_of(circles, left).size, circle_of(circles, right).size) {
+      @js.min(circle_of(circles, left).size, circle_of(circles, right).size) {
       weight = 0.0
     }
     if set_overlaps.get(left) is Some(overlaps) {
@@ -300,7 +359,7 @@ fn constrained_mds_layout(
     distances[right][left] = distance
     distances[left][right] = distance
     let mut c = 0.0
-    if current.size + 1.0e-10 >= js_min(sets[left].size, sets[right].size) {
+    if current.size + 1.0e-10 >= @js.min(sets[left].size, sets[right].size) {
       c = 1.0
     } else if current.size <= 1.0e-10 {
       c = -1.0
@@ -373,26 +432,15 @@ fn venn_layout(
   let circles = best_initial_layout(areas, max_iterations, random)
   let setids = circles.keys()
   let initial = []
+  let radii = []
   for setid in setids {
     let circle = circle_of(circles, setid)
-    initial.push(circle.x)
-    initial.push(circle.y)
+    initial..push(circle.x).push(circle.y)
+    radii.push(circle.radius)
   }
+  let overlaps = overlaps_of(areas, setids)
   let solution = nelder_mead(
-    values => {
-      let current : Dict[Circle] = Dict::new()
-      for i, setid in setids {
-        current.set(
-          setid,
-          Circle::new(
-            values[2 * i],
-            values[2 * i + 1],
-            circle_of(circles, setid).radius,
-          ),
-        )
-      }
-      loss_function(current, areas)
-    },
+    values => loss_at(overlaps, values, radii),
     initial,
     max_iterations~,
   )

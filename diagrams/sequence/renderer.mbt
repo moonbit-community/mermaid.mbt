@@ -31,7 +31,7 @@ fn Renderer::draw_note(
   text.text_margin = conf.note_margin
   text.valign = Some("center")
   let lines = self.draw_text(group, text)
-  let text_height = js_round(lines.fold(init=0.0, (sum, line) => sum + line.1))
+  let text_height = lines.fold(init=0.0, (sum, line) => sum + line.1).round()
   rect_element.attr_number("height", text_height + 2.0 * conf.note_margin)
   |> ignore
   bounds.bump_vertical_pos(text_height + 2.0 * conf.note_margin)
@@ -172,7 +172,7 @@ fn Renderer::draw_message(
   let kind = model.kind
   let dims = text_dimensions(model.message, conf.message_font)
   let text = TextData::new(conf.message_font, width=100.0)
-  text.x = js_min(startx, stopx)
+  text.x = @js.min(startx, stopx)
   text.y = model.starty + 10.0
   text.width = Some((stopx - startx).abs())
   text.class_name = Some("messageText")
@@ -725,7 +725,7 @@ pub fn draw(
     }
     if is_message_line(msg.kind) {
       // Rounded to two decimals, against floating point drift.
-      sequence_index = js_round((sequence_index + sequence_index_step) * 100.0) /
+      sequence_index = ((sequence_index + sequence_index_step) * 100.0).round() /
         100.0
     }
   }

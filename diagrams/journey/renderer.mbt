@@ -209,8 +209,8 @@ fn Bounds::insert(
   stop_x : Double,
   stop_y : Double,
 ) -> Unit {
-  let (x0, x1) = (js_min(start_x, stop_x), js_max(start_x, stop_x))
-  let (y0, y1) = (js_min(start_y, stop_y), js_max(start_y, stop_y))
+  let (x0, x1) = (@js.min(start_x, stop_x), @js.max(start_x, stop_x))
+  let (y0, y1) = (@js.min(start_y, stop_y), @js.max(start_y, stop_y))
   if self.empty {
     self.empty = false
     self.start_x = x0
@@ -218,34 +218,10 @@ fn Bounds::insert(
     self.stop_x = x1
     self.stop_y = y1
   } else {
-    self.start_x = js_min(x0, self.start_x)
-    self.start_y = js_min(y0, self.start_y)
-    self.stop_x = js_max(x1, self.stop_x)
-    self.stop_y = js_max(y1, self.stop_y)
-  }
-}
-
-///|
-/// `Math.min`, which is `NaN` as soon as one argument is.
-fn js_min(a : Double, b : Double) -> Double {
-  if a != a || b != b {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max`, which is `NaN` as soon as one argument is.
-fn js_max(a : Double, b : Double) -> Double {
-  if a != a || b != b {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else {
-    b
+    self.start_x = @js.min(x0, self.start_x)
+    self.start_y = @js.min(y0, self.start_y)
+    self.stop_x = @js.max(x1, self.stop_x)
+    self.stop_y = @js.max(y1, self.stop_y)
   }
 }
 

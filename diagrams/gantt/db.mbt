@@ -108,17 +108,8 @@ fn GanttDb::new() -> GanttDb {
 }
 
 ///|
-let js_ws_chars = " \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 fn js_trim_view(text : StringView) -> StringView {
-  text.trim(chars=js_ws_chars)
-}
-
-///|
-/// JavaScript's `String.prototype.trim`.
-fn js_trim(text : String) -> String {
-  js_trim_view(text).to_owned()
+  text.trim(chars=@js.WHITESPACE)
 }
 
 ///|

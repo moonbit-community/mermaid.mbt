@@ -56,7 +56,7 @@ fn draw_swimlane(
       raise Unsupported("themeCSS that restyles the swimlane labels")
     }
     let family = theme.text("fontFamily")
-    let font = if @journeycommon.js_trim(family) == "" {
+    let font = if @js.trim(family) == "" {
       // `font-family:;` is no declaration: the page's font is inherited.
       @font.Stack::page_default(bold=true)
     } else {

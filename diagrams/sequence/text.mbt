@@ -143,12 +143,6 @@ fn line_box(
 }
 
 ///|
-/// `Math.round`.
-fn js_round(value : Double) -> Double {
-  (value + 0.5).floor()
-}
-
-///|
 // Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
 // does not provide `\s`.
 let line_break_re : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
@@ -211,10 +205,10 @@ fn text_dimensions(
       if line_width == 0.0 && box_height == 0.0 {
         raise SequenceError("svg element not in render tree")
       }
-      width = js_round(width.max(line_width))
-      let rounded = js_round(box_height)
+      width = width.max(line_width).round()
+      let rounded = box_height.round()
       height += rounded
-      line_height = js_round(line_height.max(rounded))
+      line_height = line_height.max(rounded).round()
     }
     dims.push({ width, height, line_height, })
   }

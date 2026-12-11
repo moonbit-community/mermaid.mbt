@@ -183,18 +183,6 @@ priv struct Router {
 }
 
 ///|
-/// `Math.sign`.
-fn js_sign(x : Double) -> Double {
-  if x > 0.0 {
-    1.0
-  } else if x < 0.0 {
-    -1.0
-  } else {
-    x
-  }
-}
-
-///|
 /// The name of a side, as upstream spells it in keys.
 fn side_name(side : @model.Side) -> String {
   match side {

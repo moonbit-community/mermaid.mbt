@@ -155,11 +155,11 @@ fn fas_build_state(
     graph_op(() => fas_graph.set_edge(e.v, e.w, edge_weight))
     if fas_graph.node(e.v) is Some(entry) {
       entry.out += weight
-      max_out = js_max(max_out, entry.out)
+      max_out = @js.max(max_out, entry.out)
     }
     if fas_graph.node(e.w) is Some(entry) {
       entry.ins += weight
-      max_in = js_max(max_in, entry.ins)
+      max_in = @js.max(max_in, entry.ins)
     }
   }
   let count = max_out + max_in + 3.0

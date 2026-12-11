@@ -57,8 +57,8 @@ fn GanttDb::start_date(
   text : String,
   now : Double,
 ) -> Double? raise GanttError {
-  let text = js_trim(text)
-  let format = js_trim(self.date_format)
+  let text = @js.trim(text)
+  let format = @js.trim(self.date_format)
   if (format == "x" || format == "X") && is_all_digits(text) {
     let value = @string.parse_double(text) catch { _ => @double.not_a_number }
     return Some(@jsdate.time_clip(value))
@@ -121,7 +121,7 @@ fn GanttDb::end_date(
   text : String,
   now : Double,
 ) -> Double? raise GanttError {
-  let text = js_trim(text)
+  let text = @js.trim(text)
   if until_statement.execute(text) is Some(found) {
     let mut earliest : Task? = None
     for id in referenced_ids(found) {
@@ -141,7 +141,7 @@ fn GanttDb::end_date(
       None => Some(self.today(now))
     }
   }
-  let parsed = self.parse_date(text, js_trim(self.date_format), now)
+  let parsed = self.parse_date(text, @js.trim(self.date_format), now)
   if parsed.is_valid() {
     let parsed = if self.inclusive_end_dates {
       parsed.add(1.0, "d")
@@ -165,7 +165,7 @@ fn GanttDb::is_excluded(
   self : GanttDb,
   date : @dayjs.Dayjs,
 ) -> Bool raise GanttError {
-  let formatted = date.format(js_trim(self.date_format)) catch {
+  let formatted = date.format(@js.trim(self.date_format)) catch {
     @dayjs.DayjsError(message) => raise GanttError(message)
   }
   let date_only = date.format("YYYY-MM-DD") catch {

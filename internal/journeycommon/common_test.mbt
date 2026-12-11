@@ -69,7 +69,7 @@ test "Number() of a string" {
 
 ///|
 test "trim removes what JavaScript calls white space" {
-  inspect(@journeycommon.js_trim("\u{feff}\u{a0} a b\u{3000}\n"), content="a b")
+  inspect(@js.trim("\u{feff}\u{a0} a b\u{3000}\n"), content="a b")
 }
 
 ///|

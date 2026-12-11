@@ -188,7 +188,7 @@ pub fn draw(
       let x = if anchor_end { node.x0 - 6.0 } else { node.x1 + 6.0 }
       let id = sankey.nodes[node.index]
       let text = if show_values {
-        "\{id}\n\{prefix}\{n(@d3.js_round(node.value * 100.0) / 100.0)}\{suffix}"
+        "\{id}\n\{prefix}\{n((node.value * 100.0).round() / 100.0)}\{suffix}"
       } else {
         id
       }

@@ -257,7 +257,7 @@ fn link(tokens : @langium.TokenStream) -> AstLink raise @langium.ParseError {
   // The value converter drops the semicolon and trims.
   let link_label = tokens
     .accept("LINK_LABEL")
-    .map(token => js_trim(token.text[1:]))
+    .map(token => @js.trim(token.text[1:]))
   eol(tokens)
   { from, from_port, arrow, to, to_port, link_label, }
 }
@@ -294,21 +294,6 @@ fn pipeline(
   tokens.expect("}") |> ignore
   eol(tokens)
   { parent, components, }
-}
-
-///|
-/// `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  let chars = text.to_array()
-  let mut start = 0
-  let mut end = chars.length()
-  while start < end && @diagram.is_js_space(chars[start]) {
-    start += 1
-  }
-  while end > start && @diagram.is_js_space(chars[end - 1]) {
-    end -= 1
-  }
-  String::from_array(chars[start:end])
 }
 
 ///|
@@ -524,8 +509,8 @@ pub fn parse(source : String) -> Wardley raise {
       match stage.second_name {
         // A stage with two names, like "Genesis / Concept".
         Some(second) if second != "" =>
-          "\{js_trim(stage.name)} / \{js_trim(second)}"
-        _ => js_trim(stage.name)
+          "\{@js.trim(stage.name)} / \{@js.trim(second)}"
+        _ => @js.trim(stage.name)
       }
     })
     map.stage_boundaries = Some(stages.filter_map(stage => stage.boundary))

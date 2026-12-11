@@ -29,19 +29,6 @@ let along_segment_ts : Array[Double] = [
 ]
 
 ///|
-/// `Math.sign`.
-fn js_sign(x : Double) -> Double {
-  if x > 0.0 {
-    1.0
-  } else if x < 0.0 {
-    -1.0
-  } else {
-    // 0, -0 and NaN are their own sign.
-    x
-  }
-}
-
-///|
 /// The space the marker at one end of the route takes: `markerClearanceRectFor`.
 fn marker_clearance_rect_for(
   pts : Array[@model.Pt],
@@ -65,38 +52,38 @@ fn marker_clearance_rect_for(
     return None
   }
   if dy.abs() <= @model.EPS {
-    let x2 = tip.x + js_sign(dx) * MARKER_CLEARANCE_LENGTH
+    let x2 = tip.x + dx.signum() * MARKER_CLEARANCE_LENGTH
     return Some({
-      left: @model.js_min(tip.x, x2),
-      right: @model.js_max(tip.x, x2),
+      left: @js.min(tip.x, x2),
+      right: @js.max(tip.x, x2),
       top: tip.y - MARKER_CLEARANCE_HALF_WIDTH,
       bottom: tip.y + MARKER_CLEARANCE_HALF_WIDTH,
     })
   }
   if dx.abs() <= @model.EPS {
-    let y2 = tip.y + js_sign(dy) * MARKER_CLEARANCE_LENGTH
+    let y2 = tip.y + dy.signum() * MARKER_CLEARANCE_LENGTH
     return Some({
       left: tip.x - MARKER_CLEARANCE_HALF_WIDTH,
       right: tip.x + MARKER_CLEARANCE_HALF_WIDTH,
-      top: @model.js_min(tip.y, y2),
-      bottom: @model.js_max(tip.y, y2),
+      top: @js.min(tip.y, y2),
+      bottom: @js.max(tip.y, y2),
     })
   }
   Some({
-    left: @model.js_min(tip.x, inner.x),
-    right: @model.js_max(tip.x, inner.x),
-    top: @model.js_min(tip.y, inner.y),
-    bottom: @model.js_max(tip.y, inner.y),
+    left: @js.min(tip.x, inner.x),
+    right: @js.max(tip.x, inner.x),
+    top: @js.min(tip.y, inner.y),
+    bottom: @js.max(tip.y, inner.y),
   })
 }
 
 ///|
 fn normalize_rect(rect : @model.Rect) -> @model.Rect {
   {
-    left: @model.js_min(rect.left, rect.right),
-    right: @model.js_max(rect.left, rect.right),
-    top: @model.js_min(rect.top, rect.bottom),
-    bottom: @model.js_max(rect.top, rect.bottom),
+    left: @js.min(rect.left, rect.right),
+    right: @js.max(rect.left, rect.right),
+    top: @js.min(rect.top, rect.bottom),
+    bottom: @js.max(rect.top, rect.bottom),
   }
 }
 
@@ -306,7 +293,7 @@ pub fn anchor_labels_to_polyline(
       (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
     }
     let clamp = (value : Double, min : Double, max : Double) => {
-      @model.js_min(max, @model.js_max(min, value))
+      @js.min(max, @js.max(min, value))
     }
     let point_inside_rect_inclusive = (
       mid_x : Double,

@@ -136,10 +136,10 @@ fn bounding_box(circles : Array[Circle]) -> Bounds {
   let mut y_max = @double.neg_infinity
   let mut y_min = @double.infinity
   for c in circles {
-    x_max = js_max(x_max, c.x + c.radius)
-    x_min = js_min(x_min, c.x - c.radius)
-    y_max = js_max(y_max, c.y + c.radius)
-    y_min = js_min(y_min, c.y - c.radius)
+    x_max = @js.max(x_max, c.x + c.radius)
+    x_min = @js.min(x_min, c.x - c.radius)
+    y_max = @js.max(y_max, c.y + c.radius)
+    y_min = @js.min(y_min, c.y - c.radius)
   }
   { x_min, x_max, y_min, y_max, }
 }
@@ -239,7 +239,7 @@ fn scale_solution(
   }
   let x_scaling = width / (x_max - x_min)
   let y_scaling = height / (y_max - y_min)
-  let scaling = js_min(y_scaling, x_scaling)
+  let scaling = @js.min(y_scaling, x_scaling)
   let x_offset = (width - (x_max - x_min) * scaling) / 2.0
   let y_offset = (height - (y_max - y_min) * scaling) / 2.0
   to_object_notation(

@@ -201,7 +201,7 @@ pub fn draw(db : BlockDb, context : @diagram.Context) -> Unit raise {
   } else {
     (rendered.x, rendered.y, rendered.width, rendered.height)
   }
-  let magic_factor = 1.0.max(@d3.js_round(0.125 * (width / height)))
+  let magic_factor = 1.0.max((0.125 * (width / height)).round())
   @diagram.configure_svg_size(
     svg,
     height + magic_factor + 10.0,

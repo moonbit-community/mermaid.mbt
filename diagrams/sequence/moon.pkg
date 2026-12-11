@@ -10,6 +10,7 @@ import {
   "moonbitlang/core/double",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

@@ -785,7 +785,7 @@ fn FlowDb::add_sub_graph(
   }
   // `subgraph some title` without an id: the text is only a title
   // (`/\s/`, JavaScript's white space).
-  if same_text && title_text.any(@diagram.is_js_space) {
+  if same_text && title_text.any(@js.is_space) {
     sub_graph_id = None
   }
   // Flatten one level, drop directions and blanks, keep first occurrences.

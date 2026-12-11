@@ -31,7 +31,7 @@ fn uniform_font_size(
     while !fits(item, font_size) && font_size > 0.0 {
       font_size -= 1.0
     }
-    smallest = js_min(smallest, font_size)
+    smallest = @js.min(smallest, font_size)
   }
   smallest.floor()
 }

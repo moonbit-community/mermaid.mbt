@@ -90,7 +90,7 @@ priv struct LeafSizes {
 ///|
 /// The size of a value under a label of `label_size`.
 fn LeafSizes::value_size(self : LeafSizes, label_size : Double) -> Double {
-  let scaled = @d3.js_round(label_size * 0.6)
+  let scaled = (label_size * 0.6).round()
   let capped = if scaled < self.base_value { scaled } else { self.base_value }
   if capped > self.min_value {
     capped

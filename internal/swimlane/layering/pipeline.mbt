@@ -12,7 +12,7 @@ const MIN_TOP_LANE_HORIZONTAL_PADDING : Double = 20.0
 ///|
 /// `topLaneHorizontalPadding`.
 fn top_lane_horizontal_padding(lane : @model.Node) -> Double {
-  @model.js_max(
+  @js.max(
     lane.padding.unwrap_or(MIN_TOP_LANE_HORIZONTAL_PADDING),
     MIN_TOP_LANE_HORIZONTAL_PADDING,
   )
@@ -37,10 +37,10 @@ fn assign_top_lane_title_rect(lane : @model.Node) -> Unit {
     return
   }
   let top = y - height / 2.0
-  let header_bottom = @model.js_min(content_top, y + height / 2.0)
-  let title_height = @model.js_min(
+  let header_bottom = @js.min(content_top, y + height / 2.0)
+  let title_height = @js.min(
     TOP_LANE_TITLE_BAND_HEIGHT,
-    @model.js_max(0.0, header_bottom - top),
+    @js.max(0.0, header_bottom - top),
   )
   let bottom = top + title_height
   if bottom <= top {
@@ -162,10 +162,10 @@ fn write_back(
       let cw = child.width.unwrap_or(0.0)
       let ch = child.height.unwrap_or(0.0)
       if cx is Some(cx) && cy is Some(cy) {
-        min_x = @model.js_min(min_x, cx - cw / 2.0)
-        max_x = @model.js_max(max_x, cx + cw / 2.0)
-        min_y = @model.js_min(min_y, cy - ch / 2.0)
-        max_y = @model.js_max(max_y, cy + ch / 2.0)
+        min_x = @js.min(min_x, cx - cw / 2.0)
+        max_x = @js.max(max_x, cx + cw / 2.0)
+        min_y = @js.min(min_y, cy - ch / 2.0)
+        max_y = @js.max(max_y, cy + ch / 2.0)
       }
     }
     if min_x == @double.infinity || min_y == @double.infinity {
@@ -189,8 +189,8 @@ fn write_back(
         2.0 * top_lane_horizontal_padding(group)
       }
       let vertical_pad = pad
-      let w = @model.js_max(0.0, max_x - min_x) + horizontal_pad
-      let h = @model.js_max(0.0, max_y - min_y) + vertical_pad
+      let w = @js.max(0.0, max_x - min_x) + horizontal_pad
+      let h = @js.max(0.0, max_y - min_y) + vertical_pad
       group.x = Some((min_x + max_x) / 2.0)
       group.y = Some((min_y + max_y) / 2.0)
       group.width = Some(w)
@@ -212,15 +212,15 @@ fn write_back(
     guard group_bounds.get(lane.id) is Some((_, _, min_y, max_y)) else {
       continue
     }
-    global_min_y = @model.js_min(global_min_y, min_y)
-    global_max_y = @model.js_max(global_max_y, max_y)
+    global_min_y = @js.min(global_min_y, min_y)
+    global_max_y = @js.max(global_max_y, max_y)
   }
   if global_min_y == @double.infinity || global_max_y == @double.neg_infinity {
     return
   }
-  let content_height = @model.js_max(0.0, global_max_y - global_min_y)
+  let content_height = @js.max(0.0, global_max_y - global_min_y)
   let min_header_margin = 36.0
-  let vertical_margin = @model.js_max(max_pad, min_header_margin)
+  let vertical_margin = @js.max(max_pad, min_header_margin)
   let lane_height = content_height + 2.0 * vertical_margin
   let center_y = (global_min_y + global_max_y) / 2.0
   for lane in top_level_groups {
@@ -237,7 +237,7 @@ fn write_back(
     guard group_bounds.get(lane.id) is Some((min_x, max_x, _, _)) else {
       continue
     }
-    let content_width = @model.js_max(0.0, max_x - min_x) +
+    let content_width = @js.max(0.0, max_x - min_x) +
       2.0 * top_lane_horizontal_padding(lane)
     lane_ids.push(lane.id)
     centers.push((min_x + max_x) / 2.0)
@@ -263,9 +263,9 @@ fn write_back(
     let mut upper_bound = @double.infinity
     for i, base_w in base_widths {
       if i % 2 == 0 {
-        lower_bound = @model.js_max(lower_bound, base_w - u[i])
+        lower_bound = @js.max(lower_bound, base_w - u[i])
       } else {
-        upper_bound = @model.js_min(upper_bound, u[i] - base_w)
+        upper_bound = @js.min(upper_bound, u[i] - base_w)
       }
     }
     let x = if lower_bound <= upper_bound {
@@ -275,7 +275,7 @@ fn write_back(
     }
     for i, lane_id in lane_ids {
       let w = u[i] + (if i % 2 == 0 { x } else { -x })
-      let final_width = @model.js_max(base_widths[i], w)
+      let final_width = @js.max(base_widths[i], w)
       lane_widths[lane_id] = final_width
     }
   }

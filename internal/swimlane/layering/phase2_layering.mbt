@@ -189,16 +189,16 @@ fn assign_layers_gravity(
   let clamp_feasible = (v : String, desired : Double) => {
     let mut lb = 0.0
     for u in preds.get(v).unwrap_or([]) {
-      lb = @model.js_max(lb, rank(u) + 1.0)
+      lb = @js.max(lb, rank(u) + 1.0)
     }
     let mut ub = @double.infinity
     for w in succs.get(v).unwrap_or([]) {
-      ub = @model.js_min(ub, rank(w) - 1.0)
+      ub = @js.min(ub, rank(w) - 1.0)
     }
     if ub.is_inf() || ub.is_nan() {
-      ub = @model.js_max(lb, desired)
+      ub = @js.max(lb, desired)
     }
-    @model.js_min(@model.js_max(desired, lb), ub)
+    @js.min(@js.max(desired, lb), ub)
   }
   let relax_order = (node_order : Array[String]) => {
     let mut changed = false
@@ -226,7 +226,7 @@ fn assign_layers_gravity(
       } else {
         rank(v)
       }
-      let desired = @model.js_round((pred_avg + succ_avg) / 2.0)
+      let desired = ((pred_avg + succ_avg) / 2.0).round()
       let clamped = clamp_feasible(v, desired)
       if rank_of.get(v).map(r => r.to_double()) != Some(clamped) {
         rank_of[v] = clamped.to_int()

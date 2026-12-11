@@ -368,21 +368,7 @@ fn Visitor::metadata(
 
 ///|
 fn stereotype(node : @chevrotain.CstNode) -> String {
-  js_trim(node.tokens("STEREOTYPE_TEXT")[0].image)
-}
-
-///|
-/// JavaScript's `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  let mut start = 0
-  let mut end = text.length()
-  while start < end && is_blank(text[start:start + 1]) {
-    start += 1
-  }
-  while end > start && is_blank(text[end - 1:end]) {
-    end -= 1
-  }
-  text[start:end].to_owned()
+  @js.trim(node.tokens("STEREOTYPE_TEXT")[0].image)
 }
 
 ///|
@@ -681,13 +667,13 @@ fn Visitor::statement(
     "accTitleStatement" => {
       let image = node.tokens("ACC_TITLE_LINE")[0].image
       guard image.split_once(":") is Some((_, rest)) else { return }
-      drafts.acc_title = js_trim(rest)
+      drafts.acc_title = @js.trim(rest)
     }
     "accDescrStatement" =>
       match node.tokens("ACC_DESCR_LINE") {
         [line, ..] => {
           guard line.image.split_once(":") is Some((_, rest)) else { return }
-          drafts.acc_description = js_trim(rest)
+          drafts.acc_description = @js.trim(rest)
         }
         [] => {
           let image = node.tokens("ACC_DESCR_BLOCK")[0].image
@@ -696,7 +682,7 @@ fn Visitor::statement(
             return
           }
           // The block ends at the first closing brace of the source.
-          drafts.acc_description = js_trim(image[open + 1:close])
+          drafts.acc_description = @js.trim(image[open + 1:close])
         }
       }
     "directionStatement" =>

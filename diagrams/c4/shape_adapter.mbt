@@ -54,7 +54,7 @@ fn resolve_node_shape(
   }
   if string_of_prop(props, "tags") is Some(tags) {
     for tag in tags.split(",") {
-      if keyword_shape(Some(js_trim(tag.to_owned()))) is Some(shape) {
+      if keyword_shape(Some(@js.trim(tag.to_owned()))) is Some(shape) {
         return shape
       }
     }

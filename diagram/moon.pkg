@@ -6,6 +6,7 @@ import {
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/double",
   "moonbitlang/core/string",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

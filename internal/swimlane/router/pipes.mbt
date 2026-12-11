@@ -23,8 +23,8 @@ fn Router::get_or_add_pipe(
       pipe
     }
   }
-  pipe.span_min = @model.js_min(pipe.span_min, span_min)
-  pipe.span_max = @model.js_max(pipe.span_max, span_max)
+  pipe.span_min = @js.min(pipe.span_min, span_min)
+  pipe.span_max = @js.max(pipe.span_max, span_max)
   pipe
 }
 
@@ -39,10 +39,10 @@ fn Router::is_segment_blocked(
   exclude_start : String,
   exclude_end : String,
 ) -> Bool {
-  let seg_min_x = @model.js_min(p1.x, p2.x)
-  let seg_max_x = @model.js_max(p1.x, p2.x)
-  let seg_min_y = @model.js_min(p1.y, p2.y)
-  let seg_max_y = @model.js_max(p1.y, p2.y)
+  let seg_min_x = @js.min(p1.x, p2.x)
+  let seg_max_x = @js.max(p1.x, p2.x)
+  let seg_min_y = @js.min(p1.y, p2.y)
+  let seg_max_y = @js.max(p1.y, p2.y)
   self.obstacles.any(obs => {
     if exclude_start != "" && obs.node_id == exclude_start {
       return false
@@ -84,8 +84,8 @@ fn Router::crossing_penalty(
   let mut penalties = 0.0
   if is_horizontal {
     let y = from.y
-    let min_x = @model.js_min(from.x, to.x) - EPS7
-    let max_x = @model.js_max(from.x, to.x) + EPS7
+    let min_x = @js.min(from.x, to.x) - EPS7
+    let max_x = @js.max(from.x, to.x) + EPS7
     if max_x <= min_x {
       return 0.0
     }
@@ -102,8 +102,8 @@ fn Router::crossing_penalty(
     }
   } else if is_vertical {
     let x = from.x
-    let min_y = @model.js_min(from.y, to.y) - EPS7
-    let max_y = @model.js_max(from.y, to.y) + EPS7
+    let min_y = @js.min(from.y, to.y) - EPS7
+    let max_y = @js.max(from.y, to.y) + EPS7
     if max_y <= min_y {
       return 0.0
     }

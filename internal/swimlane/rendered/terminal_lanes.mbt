@@ -81,8 +81,8 @@ fn terminal_lane_for(
       at_start,
       vertical: true,
       coord: boundary.x,
-      min: @model.js_min(boundary.y, rail_end.y),
-      max: @model.js_max(boundary.y, rail_end.y),
+      min: @js.min(boundary.y, rail_end.y),
+      max: @js.max(boundary.y, rail_end.y),
       boundary,
       rail_end,
       rect,
@@ -95,8 +95,8 @@ fn terminal_lane_for(
       at_start,
       vertical: false,
       coord: boundary.y,
-      min: @model.js_min(boundary.x, rail_end.x),
-      max: @model.js_max(boundary.x, rail_end.x),
+      min: @js.min(boundary.x, rail_end.x),
+      max: @js.max(boundary.x, rail_end.x),
       boundary,
       rail_end,
       rect,
@@ -108,7 +108,7 @@ fn terminal_lane_for(
 ///|
 /// `projectedOverlapLength`.
 fn projected_overlap_length(a : TerminalLane, b : TerminalLane) -> Double {
-  @model.js_max(0.0, @model.js_min(a.max, b.max) - @model.js_max(a.min, b.min))
+  @js.max(0.0, @js.min(a.max, b.max) - @js.max(a.min, b.min))
 }
 
 ///|

@@ -157,20 +157,9 @@ fn find_crossings(edges : Array[Edge]) -> Array[Crossing] {
 }
 
 ///|
-/// `Math.round`.
-fn js_round(x : Double) -> Double {
-  let ceiling = x.ceil()
-  if ceiling - 0.5 > x {
-    ceiling - 1.0
-  } else {
-    ceiling
-  }
-}
-
-///|
 /// A coordinate with at most three decimals.
 fn fmt3(value : Double) -> String {
-  @dom.number(js_round(value * 1000.0) / 1000.0)
+  @dom.number((value * 1000.0).round() / 1000.0)
 }
 
 ///|

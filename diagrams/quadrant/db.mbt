@@ -102,7 +102,7 @@ pub fn Quadrant::set_title(
 ///|
 /// Text of the chart as the database stores it: trimmed and sanitized.
 fn text_sanitizer(text : String) -> String raise @journeycommon.SanitizeError {
-  @journeycommon.sanitize_text(@journeycommon.js_trim(text))
+  @journeycommon.sanitize_text(@js.trim(text))
 }
 
 ///|
@@ -136,12 +136,12 @@ fn parse_styles(styles : Array[String]) -> Styles raise QuadrantError {
     stroke_width: None,
   }
   for style in styles {
-    let parts = @journeycommon.js_trim(style).split(":").collect()
-    let key = @journeycommon.js_trim(parts[0].to_owned())
+    let parts = @js.trim(style).split(":").collect()
+    let key = @js.trim(parts[0].to_owned())
     // A style without a colon has no value, which JavaScript tests and
     // prints as the text `undefined`.
     let value = if parts.length() > 1 {
-      @journeycommon.js_trim(parts[1].to_owned())
+      @js.trim(parts[1].to_owned())
     } else {
       "undefined"
     }

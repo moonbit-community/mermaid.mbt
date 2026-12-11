@@ -69,16 +69,6 @@ fn place_text(
 }
 
 ///|
-/// What `String.prototype.trim` removes, as `@diagram.is_js_space` takes it.
-const JS_WHITESPACE : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
-/// `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  text.trim(chars=JS_WHITESPACE).to_owned()
-}
-
-///|
 /// The declarations of a node's class, sorted by what they style:
 /// mermaid's `styles2String`.
 priv struct SplitStyles {
@@ -99,9 +89,9 @@ fn split_styles(styles : Array[String]) -> SplitStyles {
   let map : Map[String, String] = Map([])
   for style in styles {
     let parts = style.split(":").to_array()
-    let key = js_trim(parts[0])
+    let key = @js.trim(parts[0])
     // A declaration without a colon has no value, which joins as nothing.
-    map[key] = if parts is [_, value, ..] { js_trim(value) } else { "" }
+    map[key] = if parts is [_, value, ..] { @js.trim(value) } else { "" }
   }
   let label = []
   let label_keys = []

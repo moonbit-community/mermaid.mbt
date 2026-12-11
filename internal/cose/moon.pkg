@@ -1,5 +1,6 @@
 import {
   "moonbit-community/mermaid/internal/jsmath",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

@@ -480,8 +480,8 @@ fn Scene::draw_pipelines(self : Scene) -> Unit {
     let mut y = 0.0
     for component_id in pipeline.component_ids {
       if positions.get(component_id) is Some(position) {
-        min_x = js_min(min_x, position.x)
-        max_x = js_max(max_x, position.x)
+        min_x = @js.min(min_x, position.x)
+        max_x = @js.max(max_x, position.x)
         y = position.y
       }
     }
@@ -509,29 +509,5 @@ fn Scene::draw_pipelines(self : Scene) -> Unit {
       .attr("ry", "4")
       |> ignore
     }
-  }
-}
-
-///|
-/// `Math.min` of two numbers.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max` of two numbers.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else {
-    b
   }
 }

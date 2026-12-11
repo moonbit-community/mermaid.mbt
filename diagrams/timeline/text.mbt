@@ -79,10 +79,10 @@ fn wrap(text : String, width : Double, style : TextStyle) -> Array[String] {
   for word in split_words(text) {
     let current = spans.length() - 1
     line.push(word)
-    spans[current] = @journeycommon.js_trim(line.join(" "))
+    spans[current] = @js.trim(line.join(" "))
     if style.text_length(spans[current]) > width || word == "<br>" {
       line.pop() |> ignore
-      spans[current] = @journeycommon.js_trim(line.join(" "))
+      spans[current] = @js.trim(line.join(" "))
       line = if word == "<br>" { [""] } else { [word] }
       spans.push(word)
     }

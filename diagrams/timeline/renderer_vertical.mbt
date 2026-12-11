@@ -51,7 +51,7 @@ fn draw_vertical(timeline : Timeline, context : @diagram.Context) -> Unit raise 
   let right_width = EVENT_WIDTH + NODE_PADDING * 2.0 + EVENT_AXIS_GAP
   let has_sections = sections.length() > 0
   let timeline_x = master_x + left_width
-  let section_width = js_max(
+  let section_width = @js.max(
     50.0,
     left_width + right_width - NODE_PADDING * 2.0,
   )
@@ -62,7 +62,7 @@ fn draw_vertical(timeline : Timeline, context : @diagram.Context) -> Unit raise 
       width=section_width,
       padding=NODE_PADDING,
     )
-    max_section_height = js_max(max_section_height, height)
+    max_section_height = @js.max(max_section_height, height)
   }
   let mut max_task_height = 0.0
   let mut max_event_stack_height = 0.0
@@ -72,7 +72,7 @@ fn draw_vertical(timeline : Timeline, context : @diagram.Context) -> Unit raise 
       width=NODE_WIDTH,
       padding=NODE_PADDING,
     )
-    max_task_height = js_max(max_task_height, height)
+    max_task_height = @js.max(max_task_height, height)
     let mut stack = 0.0
     for event in task.events {
       stack += env.virtual_node_height(
@@ -84,9 +84,9 @@ fn draw_vertical(timeline : Timeline, context : @diagram.Context) -> Unit raise 
     if task.events.length() > 0 {
       stack += (task.events.length() - 1).to_double() * EVENT_SPACING
     }
-    max_event_stack_height = js_max(max_event_stack_height, stack)
+    max_event_stack_height = @js.max(max_event_stack_height, stack)
   }
-  let task_spacing = js_max(max_task_height, max_event_stack_height) +
+  let task_spacing = @js.max(max_task_height, max_event_stack_height) +
     TASK_VERTICAL_GAP
   let mut master_y = 50.0
   if has_sections {
@@ -122,7 +122,7 @@ fn draw_vertical(timeline : Timeline, context : @diagram.Context) -> Unit raise 
       let count = own.length().to_double()
       master_y += node.height +
         SECTION_TASK_GAP +
-        task_spacing * js_max(count, 1.0) -
+        task_spacing * @js.max(count, 1.0) -
         (if own.length() > 0 { TASK_VERTICAL_GAP * 2.0 } else { 0.0 })
     }
   } else {
@@ -193,7 +193,7 @@ fn draw_tasks_vertical(
     let task_x = timeline_x - TASK_AXIS_GAP - node.width
     wrapper.attr("transform", "translate(\{n(task_x)}, \{n(master_y)})")
     |> ignore
-    max_task_height = js_max(max_task_height, node.height)
+    max_task_height = @js.max(max_task_height, node.height)
     // Each event is joined to the axis by a dashed line at its middle.
     let events_x = timeline_x + EVENT_AXIS_GAP
     let mut y = master_y

@@ -84,7 +84,7 @@ fn ebnf_primary(tokens : @langium.TokenStream) -> Node raise {
     "STRING" => Terminal(decode_escaped_string(tokens.expect("STRING").text))
     "SPECIAL_SEQUENCE" => {
       let text = tokens.expect("SPECIAL_SEQUENCE").text
-      Special(@journeycommon.js_trim(text[1:text.length() - 1].to_owned()))
+      Special(@js.trim(text[1:text.length() - 1].to_owned()))
     }
     "ID" => NonTerminal(tokens.expect("ID").text)
     "(" => {
