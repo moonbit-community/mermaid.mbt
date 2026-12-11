@@ -1,5 +1,4 @@
-// Hand-written linear-time matchers for marked's GitHub-flavoured inline
-// rules (replacing the `@jsregex` inline rules in `marked_rules.mbt`).
+// Hand-written linear-time matchers for marked's GitHub-flavoured inline rules.
 // All positions and lengths are UTF-16 code-unit offsets, matching JavaScript.
 
 ///|

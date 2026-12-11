@@ -1,7 +1,6 @@
-// Hand-written linear-time matchers for marked's GitHub-flavoured block
-// rules (replacing the `@jsregex` block rules in `marked_rules.mbt` and the
-// dynamically compiled list regexes in `marked.mbt`).
-// All positions and lengths are UTF-16 code-unit offsets, matching JavaScript.
+// Hand-written linear-time matchers for marked's GitHub-flavoured block and
+// list rules. All positions and lengths are UTF-16 code-unit offsets, matching
+// JavaScript.
 
 ///|
 /// Whether `c` is matched by JavaScript's `.` without the `s` flag

@@ -1,6 +1,8 @@
-// marked's lexer (see `marked_rules.mbt`): `blockTokens` for the blocks,
-// `inlineTokens` for the inline tokens of paragraphs. Positions are UTF-16
-// offsets, as in JavaScript.
+// marked's lexer with the options mermaid gives it (GitHub flavoured, no
+// `breaks`), as far as labels need it: `blockTokens` for the blocks (mermaid
+// writes every block but a paragraph out as its raw text), `inlineTokens` for
+// the inline tokens of paragraphs. Positions are UTF-16 offsets, as in
+// JavaScript.
 
 ///|
 /// What JavaScript's `\s` takes for white space, by code unit.

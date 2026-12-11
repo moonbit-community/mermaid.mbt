@@ -18,8 +18,4 @@ import {
   "moonbit-community/elk/engine/all" @elk,
 }
 
-import {
-  "moonbit-community/mermaid/internal/jsregex",
-} for "wbtest"
-
 warnings = "-implicit_impl_as_method"
