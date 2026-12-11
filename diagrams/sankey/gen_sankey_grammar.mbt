@@ -5,7 +5,7 @@
 //   0: this.popState("escaped_text")
 
 ///|
-let sankey_grammar : @jison.Grammar = @jison.Grammar::new(
+let sankey_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "SANKEY", "NEWLINE", "csv", "opt_eof", "record",
     "csv_tail", "EOF", "field[source]", "COMMA", "field[target]", "field[value]",
@@ -28,18 +28,18 @@ let sankey_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[11, 1, 12, 5],
   rules=[
-    ("^(?:sankey-beta\\b)", "i"),
-    ("^(?:sankey\\b)", "i"),
-    ("^(?:$)", "i"),
-    ("^(?:((\\u000D\\u000A)|(\\u000A)))", "i"),
-    ("^(?:(\\u002C))", "i"),
-    ("^(?:(\\u0022))", "i"),
-    ("^(?:([\\u0020-\\u0021\\u0023-\\u002B\\u002D-\\u007E])*)", "i"),
-    ("^(?:(\\u0022)(?!(\\u0022)))", "i"),
-    (
-      "^(?:(([\\u0020-\\u0021\\u0023-\\u002B\\u002D-\\u007E])|(\\u002C)|(\\u000D)|(\\u000A)|(\\u0022)(\\u0022))*)",
-      "i",
-    ),
+    @jison.WordCI("sankey-beta"),
+    @jison.WordCI("sankey"),
+    @jison.Eof,
+    @jison.Regex(re"^(?:\r\n|\n)"),
+    @jison.Literal(","),
+    @jison.Literal("\""),
+    // ^(?:([\u0020-\u0021\u0023-\u002B\u002D-\u007E])*)
+    @jison.Regex(re"^[\u{20}-\u{21}\u{23}-\u{2b}\u{2d}-\u{7e}]*"),
+    // ^(?:(\u0022)(?!(\u0022)))
+    @jison.Literal("\"").not_followed_by(@jison.Literal("\"")),
+    // ^(?:(([\u0020-\u0021\u0023-\u002B\u002D-\u007E])|(\u002C)|(\u000D)|(\u000A)|(\u0022)(\u0022))*)
+    @jison.Regex(re"^(?:[\u{20}-\u{21}\u{23}-\u{2b}\u{2d}-\u{7e},\r\n]|\"\")*"),
   ],
   conditions={
     "csv": [2, 3, 4, 5, 6, 7, 8],

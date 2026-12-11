@@ -2,7 +2,17 @@
 // Do not edit by hand.
 
 ///|
-let journey_grammar : @jison.Grammar = @jison.Grammar::new(
+fn journey_comment_not_directive(rest : StringView) -> Int32? {
+  guard rest.has_prefix("%") && !rest.has_prefix("%{") else { return None }
+  let mut i = 1
+  while i < rest.length() && rest.code_unit_at(i) != '\n' {
+    i += 1
+  }
+  Some(i)
+}
+
+///|
+let journey_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "journey", "document", "EOF", "line", "SPACE",
     "statement", "NEWLINE", "title", "acc_title", "acc_title_value", "acc_descr",
@@ -36,26 +46,46 @@ let journey_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[],
   rules=[
-    ("^(?:%(?!\\{)[^\\n]*)", "i"),
-    ("^(?:[^\\}]%%[^\\n]*)", "i"),
-    ("^(?:[\\n]+)", "i"),
-    ("^(?:\\s+)", "i"),
-    ("^(?:#[^\\n]*)", "i"),
-    ("^(?:journey\\b)", "i"),
-    ("^(?:title\\s[^#\\n;]+)", "i"),
-    ("^(?:accTitle\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*:\\s*)", "i"),
-    ("^(?:(?!\\n||)*[^\\n]*)", "i"),
-    ("^(?:accDescr\\s*\\{\\s*)", "i"),
-    ("^(?:[\\}])", "i"),
-    ("^(?:[^\\}]*)", "i"),
-    ("^(?:section\\s[^#:\\n;]+)", "i"),
-    ("^(?:[^#:\\n;]+)", "i"),
-    ("^(?::[^#\\n;]+)", "i"),
-    ("^(?::)", "i"),
-    ("^(?:$)", "i"),
-    ("^(?:.)", "i"),
+    // ^(?:%(?!\{)[^\n]*)
+    @jison.Matcher(journey_comment_not_directive),
+    @jison.Regex(re"^[^}]%%[^\n]*"),
+    @jison.Regex(re"^\n+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(re"^#[^\n]*"),
+    @jison.WordCI("journey"),
+    // ^(?:title\s[^#\n;]+) /i
+    @jison.Regex(
+      re"^[tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#\n;]+",
+    ),
+    // ^(?:accTitle\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][tT][iI][tT][lL][eE][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*:\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:(?!\n||)*[^\n]*)
+    @jison.Regex(re"^[^\n]*"),
+    // ^(?:accDescr\s*\{\s*) /i
+    @jison.Regex(
+      re"^[aA][cC][cC][dD][eE][sS][cC][rR][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Literal("}"),
+    @jison.Regex(re"^[^}]*"),
+    // ^(?:section\s[^#:\n;]+) /i
+    @jison.Regex(
+      re"^[sS][eE][cC][tT][iI][oO][nN][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}][^#:\n;]+",
+    ),
+    @jison.Regex(re"^[^#:\n;]+"),
+    @jison.Regex(re"^:[^#\n;]+"),
+    @jison.Literal(":"),
+    @jison.Eof,
+    @jison.Regex(re"^[^\n\r\u{2028}\u{2029}]"),
   ],
   conditions={
     "acc_descr_multiline": [12, 13],
