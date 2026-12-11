@@ -2,6 +2,7 @@ import {
   "moonbit-community/mermaid/internal/jsdate",
   "moonbit-community/mermaid/internal/jsregex",
   "moonbitlang/core/double",
+  "moonbitlang/core/string",
 }
 
 warnings = "-implicit_impl_as_method"
