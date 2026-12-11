@@ -28,34 +28,51 @@ fn hex_digit(c : Char) -> Int32? {
 }
 
 ///|
+fn hex_pair(hi : Char, lo : Char) -> Double? {
+  guard hex_digit(hi) is Some(h) && hex_digit(lo) is Some(l) else {
+    return None
+  }
+  Some((h * 16 + l).to_double())
+}
+
+///|
 /// `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa`.
 fn parse_hex(color : StringView, source : String) -> Channels? {
-  guard color is ['#', .. digits] else { return None }
-  let values = []
-  for c in digits {
-    guard hex_digit(c) is Some(d) else { return None }
-    values.push(d)
-  }
-  let channel = fn(i : Int32) -> Double {
-    if values.length() <= 4 {
-      (values[i] * 17).to_double()
-    } else {
-      (values[2 * i] * 16 + values[2 * i + 1]).to_double()
+  match color {
+    ['#', r, g, b] => {
+      guard hex_pair(r, r) is Some(r) &&
+        hex_pair(g, g) is Some(g) &&
+        hex_pair(b, b) is Some(b) else {
+        return None
+      }
+      Some(Channels::from_rgb(r, g, b, 1.0, source~))
     }
-  }
-  match values.length() {
-    3 | 6 =>
-      Some(Channels::from_rgb(channel(0), channel(1), channel(2), 1.0, source~))
-    4 | 8 =>
-      Some(
-        Channels::from_rgb(
-          channel(0),
-          channel(1),
-          channel(2),
-          channel(3) / 255.0,
-          source~,
-        ),
-      )
+    ['#', r, g, b, a] => {
+      guard hex_pair(r, r) is Some(r) &&
+        hex_pair(g, g) is Some(g) &&
+        hex_pair(b, b) is Some(b) &&
+        hex_pair(a, a) is Some(a) else {
+        return None
+      }
+      Some(Channels::from_rgb(r, g, b, a / 255.0, source~))
+    }
+    ['#', r1, r2, g1, g2, b1, b2] => {
+      guard hex_pair(r1, r2) is Some(r) &&
+        hex_pair(g1, g2) is Some(g) &&
+        hex_pair(b1, b2) is Some(b) else {
+        return None
+      }
+      Some(Channels::from_rgb(r, g, b, 1.0, source~))
+    }
+    ['#', r1, r2, g1, g2, b1, b2, a1, a2] => {
+      guard hex_pair(r1, r2) is Some(r) &&
+        hex_pair(g1, g2) is Some(g) &&
+        hex_pair(b1, b2) is Some(b) &&
+        hex_pair(a1, a2) is Some(a) else {
+        return None
+      }
+      Some(Channels::from_rgb(r, g, b, a / 255.0, source~))
+    }
     _ => None
   }
 }
@@ -64,70 +81,68 @@ fn parse_hex(color : StringView, source : String) -> Channels? {
 /// One numeric argument of a color function, with its unit suffix.
 priv struct Argument {
   value : Double
-  unit : String
+  unit : StringView
 }
 
 ///|
 /// Split the arguments of `name(...)`, which may be separated by commas,
 /// whitespace, or (before the alpha) a slash. Returns `None` when the text is
-/// not a call to one of `names` or an argument is not a number.
-fn parse_function(color : String, names : Array[String]) -> Array[Argument]? {
-  let lower = color.to_lower()
-  let mut body : StringView? = None
-  for name in names {
-    if lower.strip_prefix(name + "(") is Some(rest) &&
-      rest.strip_suffix(")") is Some(inner) {
-      body = Some(inner)
-      break
-    }
+/// not a call to `name1` or `name2`, or when an argument is not a number.
+fn parse_function(
+  color : StringView,
+  name1 : StringView,
+  name2 : StringView,
+) -> Array[Argument]? {
+  guard color.split_once("(") is Some((name, rest)) &&
+    rest.strip_suffix(")") is Some(body) &&
+    (name.equal_ignore_ascii_case(name1) || name.equal_ignore_ascii_case(name2)) else {
+    return None
   }
-  guard body is Some(body) else { return None }
-  let arguments = []
-  let token = StringBuilder()
-  let flush = fn() -> Bool {
-    if token.is_empty() {
-      return true
+  let arguments : Array[Argument] = []
+  let is_sep = (c : Char) => c is (' ' | '\t' | '\n' | ',' | '/')
+  for rest = body {
+    let rest = rest.trim_start(chars=" \t\n,/")
+    if rest.is_empty() {
+      break Some(arguments)
     }
-    let text = token.to_string()
-    token.reset()
-    match parse_argument(text) {
-      Some(argument) => {
-        arguments.push(argument)
-        true
-      }
-      None => false
+    let (token, next) = match rest.find_by(is_sep) {
+      Some(idx) => (rest[:idx], rest[idx:])
+      None => (rest, "")
     }
+    guard parse_argument(token) is Some(argument) else { return None }
+    arguments.push(argument)
+    continue next
   }
-  for c in body {
-    match c {
-      ' ' | '\t' | '\n' | ',' | '/' => if !flush() { return None }
-      _ => token.write_char(c)
-    }
-  }
-  guard flush() else { return None }
-  Some(arguments)
 }
 
 ///|
-fn parse_argument(text : String) -> Argument? {
-  let text = text.strip_prefix("+").unwrap_or(text)
-  let mut end = text.length()
-  while end > 0 &&
-        !(text.get_char(end - 1) is Some('0'..<='9') ||
-        text.get_char(end - 1) is Some('.')) {
-    end -= 1
+fn parse_argument(text : StringView) -> Argument? {
+  let text = match text {
+    ['+', .. rest] => rest
+    _ => text
   }
-  guard end > 0 else { return None }
-  let value = @string.parse_double(text[:end]) catch { _ => return None }
-  Some({ value, unit: text[end:].to_owned(), })
+  let num = for s = text {
+    match s {
+      [.., '0'..<='9' | '.'] => break s
+      [.. init, _] => continue init
+      [] => return None
+    }
+  }
+  let unit = text[num.length():]
+  let value = @string.parse_double(num) catch { _ => return None }
+  Some({ value, unit, })
 }
 
 ///|
 fn parse_rgb(color : String) -> Channels? {
-  guard parse_function(color, ["rgba", "rgb"]) is Some(arguments) else {
+  guard parse_function(color, "rgba", "rgb") is Some(arguments) else {
     return None
   }
-  guard arguments.length() is (3 | 4) else { return None }
+  let (a0, a1, a2, a3) = match arguments {
+    [a0, a1, a2] => (a0, a1, a2, None)
+    [a0, a1, a2, a3] => (a0, a1, a2, Some(a3))
+    _ => return None
+  }
   let channel = fn(argument : Argument) -> Double? {
     match argument.unit {
       "" => Some(clamp_rgb(argument.value))
@@ -135,48 +150,54 @@ fn parse_rgb(color : String) -> Channels? {
       _ => None
     }
   }
-  guard channel(arguments[0]) is Some(r) &&
-    channel(arguments[1]) is Some(g) &&
-    channel(arguments[2]) is Some(b) else {
+  guard channel(a0) is Some(r) &&
+    channel(a1) is Some(g) &&
+    channel(a2) is Some(b) else {
     return None
   }
-  guard parse_alpha(arguments) is Some(a) else { return None }
+  guard parse_alpha(a3) is Some(a) else { return None }
   Some(Channels::from_rgb(r, g, b, a, source=color))
 }
 
 ///|
-fn parse_alpha(arguments : Array[Argument]) -> Double? {
-  guard arguments.get(3) is Some(alpha) else { return Some(1.0) }
-  match alpha.unit {
-    "" => Some(clamp_alpha(alpha.value))
-    "%" => Some(clamp_alpha(alpha.value / 100.0))
-    _ => None
+fn parse_alpha(alpha : Argument?) -> Double? {
+  match alpha {
+    None => Some(1.0)
+    Some({ value, unit: "", }) => Some(clamp_alpha(value))
+    Some({ value, unit: "%", }) => Some(clamp_alpha(value / 100.0))
+    Some(_) => None
   }
 }
 
 ///|
 fn parse_hsl(color : String) -> Channels? {
-  guard parse_function(color, ["hsla", "hsl"]) is Some(arguments) else {
+  guard parse_function(color, "hsla", "hsl") is Some(arguments) else {
     return None
   }
-  guard arguments.length() is (3 | 4) else { return None }
-  let hue = arguments[0]
-  let h = match hue.unit {
-    "" | "deg" => clamp_hue(hue.value)
-    "grad" => clamp_hue(hue.value * 0.9)
-    "rad" => clamp_hue(hue.value * 180.0 / @math.PI)
-    "turn" => clamp_hue(hue.value * 360.0)
+  let (hue, sat, light, alpha) = match arguments {
+    [hue, { value: sat, unit: "%", }, { value: light, unit: "%", }] =>
+      (hue, sat, light, None)
+    [hue, { value: sat, unit: "%", }, { value: light, unit: "%", }, alpha] =>
+      (hue, sat, light, Some(alpha))
     _ => return None
   }
-  guard arguments[1].unit == "%" && arguments[2].unit == "%" else {
+  let h = if hue.unit.is_empty() || hue.unit.equal_ignore_ascii_case("deg") {
+    clamp_hue(hue.value)
+  } else if hue.unit.equal_ignore_ascii_case("grad") {
+    clamp_hue(hue.value * 0.9)
+  } else if hue.unit.equal_ignore_ascii_case("rad") {
+    clamp_hue(hue.value * 180.0 / @math.PI)
+  } else if hue.unit.equal_ignore_ascii_case("turn") {
+    clamp_hue(hue.value * 360.0)
+  } else {
     return None
   }
-  guard parse_alpha(arguments) is Some(a) else { return None }
+  guard parse_alpha(alpha) is Some(a) else { return None }
   Some(
     Channels::from_hsl(
       h,
-      clamp_percent(arguments[1].value),
-      clamp_percent(arguments[2].value),
+      clamp_percent(sat),
+      clamp_percent(light),
       a,
       source=color,
     ),

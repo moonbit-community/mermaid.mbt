@@ -261,3 +261,27 @@ test "hsl colors as the browser resolves them" {
   inspect(rgb("hsl(120, 40%, 10.7843137255%)"), content="17 39 17")
   inspect(rgb("hsl(247.5, 0%, 3.3333333333%)"), content="9 9 9")
 }
+
+///|
+test "case-insensitive function names/units, signs, and invalid hex lengths" {
+  let c = @color.Channels::parse("HSL(+0.5TURN, +100%, 50%)")
+  debug_inspect((c.h(), c.s(), c.l(), c.a()), content="(180, 100, 50, 1)")
+  let c = @color.Channels::parse("RGBA( +10 , 20 , 30 / 50% )")
+  debug_inspect((c.r(), c.g(), c.b(), c.a()), content="(10, 20, 30, 0.5)")
+  let c = @color.Channels::parse("rgb(1E2, -0, 0)")
+  debug_inspect((c.r(), c.g(), c.b(), c.a()), content="(100, 0, 0, 1)")
+  inspect(@color.to_rgba("rgb(1E2, -0, 0)"), content="rgb(100, 0, 0)")
+  let invalid = [
+    "#12", "#12345", "#1234567", "#123456789", "rgb(1, 2)", "rgb(1, 2, 3\u{1F600})",
+    "rgb(1\u{1F600} 2 3)",
+  ]
+  for s in invalid {
+    let ok = try {
+      ignore(@color.Channels::parse(s))
+      true
+    } catch {
+      _ => false
+    }
+    assert_false(ok)
+  }
+}
