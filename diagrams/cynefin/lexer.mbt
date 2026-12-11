@@ -8,41 +8,21 @@
 let token_types : Array[@langium.TokenType] = [
   @langium.keyword_token("cynefin-beta:"),
   // Upstream's token builder forbids text right after the bare keyword.
-  @langium.terminal_token("cynefin-beta", "cynefin-beta(?:(?=%%)|(?!\\S))"),
+  @langium.diagram_keyword_token("cynefin-beta"),
   @langium.keyword_token("-->"),
   @langium.keyword_token(":"),
-  @langium.terminal_token(
-    "DOMAIN_NAME", "complex|complicated|clear|chaotic|confusion",
+  @langium.regex_token(
+    "DOMAIN_NAME", re"^(?:complex|complicated|clear|chaotic|confusion)",
   ),
-  @langium.terminal_token(
-    "ACC_DESCR", "[\\t ]*accDescr(?:[\\t ]*:([^\\n\\r]*?(?=%%)|[^\\n\\r]*)|\\s*{([^}]*)})",
-  ),
-  @langium.terminal_token(
-    "ACC_TITLE", "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
-  ),
-  @langium.terminal_token(
-    "TITLE", "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
-  ),
-  @langium.terminal_token(
-    "STRING", "\"([^\"\\\\]|\\\\.)*\"|'([^'\\\\]|\\\\.)*'",
-  ),
-  @langium.terminal_token("NEWLINE", "\\r?\\n"),
-  @langium.terminal_token("WHITESPACE", "[\\t ]+", hidden=true),
-  @langium.terminal_token(
-    "YAML",
-    "---[\\t ]*\\r?\\n(?:[\\S\\s]*?\\r?\\n)?---(?:\\r?\\n|(?!\\S))",
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "DIRECTIVE",
-    "[\\t ]*%%{[\\S\\s]*?}%%(?:\\r?\\n|(?!\\S))",
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "SINGLE_LINE_COMMENT",
-    "[\\t ]*%%[^\\n\\r]*",
-    hidden=true,
-  ),
+  @langium.acc_descr_token(),
+  @langium.acc_title_token(),
+  @langium.title_token(),
+  @langium.quoted_string_token(),
+  @langium.regex_token("NEWLINE", re"^\r?\n"),
+  @langium.regex_token("WHITESPACE", re"^[\t ]+", hidden=true),
+  @langium.yaml_token(),
+  @langium.directive_token(),
+  @langium.single_line_comment_token(),
 ]
 
 ///|
