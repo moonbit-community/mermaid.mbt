@@ -1,69 +1,82 @@
 ///|
-test "LexRule variants match equivalent JS regexes across offsets and edge cases" {
-  let check = (
-    rule : LexRule,
-    pattern : String,
-    flags : String,
-    inputs : Array[String],
-  ) => {
-    let legacy = Legacy(try! @jsregex.Regex::compile(pattern, flags~))
-    for s in inputs {
-      for at in 0..<=s.length() {
-        assert_eq(rule.match_len(s, at), legacy.match_len(s, at))
+test "LexRule variants match expected lengths across offsets and edge cases" {
+  // Literal & LiteralCI
+  assert_eq(Literal("").match_len("", 0), Some(0))
+  assert_eq(Literal("").match_len("abc", 2), Some(0))
+  assert_eq(Literal("foo").match_len("foo", 0), Some(3))
+  assert_eq(Literal("foo").match_len("FOO", 0), None)
+  assert_eq(Literal("foo").match_len("xfoo", 1), Some(3))
+  assert_eq(LiteralCI("foo").match_len("FoO!", 0), Some(3))
+  // JS non-/u `/i` does not fold Kelvin sign (U+212A) or long s (U+017F) to ASCII.
+  assert_eq(LiteralCI("k").match_len("K", 0), Some(1))
+  assert_eq(LiteralCI("k").match_len("\u{212a}", 0), None)
+  assert_eq(LiteralCI("s").match_len("S", 0), Some(1))
+  assert_eq(LiteralCI("s").match_len("\u{017f}", 0), None)
+
+  // Word & WordCI (ECMAScript ASCII `\b`)
+  assert_eq(Word("foo").match_len("foo", 0), Some(3))
+  assert_eq(Word("foo").match_len("foo ", 0), Some(3))
+  assert_eq(Word("foo").match_len("foo-bar", 0), Some(3))
+  assert_eq(Word("foo").match_len("fooé", 0), Some(3))
+  assert_eq(Word("foo").match_len("foo\u{1f600}", 0), Some(3))
+  assert_eq(Word("foo").match_len("fooBar", 0), None)
+  assert_eq(Word("foo").match_len("foo_1", 0), None)
+  assert_eq(Word("foo").match_len("xfoo ", 1), Some(3))
+  // After a non-word char, `\b` succeeds only before a word char.
+  assert_eq(Word("-->").match_len("-->a", 0), Some(3))
+  assert_eq(Word("-->").match_len("--> ", 0), None)
+  assert_eq(Word("-->").match_len("-->", 0), None)
+  assert_eq(WordCI("sankey-beta").match_len("SANKEY-BETA!", 0), Some(11))
+  assert_eq(WordCI("sankey-beta").match_len("sankey-beta2", 0), None)
+
+  // Regex & RegexWord (including non-zero offsets and mixed case)
+  assert_eq(Regex(re"^[a-z]+").match_len("fooBar", 0), Some(3))
+  assert_eq(Regex(re"^[a-z]+").match_len("FOO", 0), None)
+  assert_eq(Regex(re"^[a-z]+").match_len("1foo", 1), Some(3))
+  let rw = RegexWord(re"^[tT][iI][mM][eE][lL][iI][nN][eE][ \t]+[lL][rR]")
+  assert_eq(rw.match_len("timeline  LR", 0), Some(12))
+  assert_eq(rw.match_len("timeline  LR!", 0), Some(12))
+  assert_eq(rw.match_len("xTIMELINE\tlr ", 1), Some(11))
+  assert_eq(rw.match_len("timeline\tLRx", 0), None)
+
+  // Mid-surrogate offset safety (emoji is 2 UTF-16 code units)
+  assert_eq(Literal("a").match_len("\u{1f600}a", 1), None)
+  assert_eq(Literal("a").match_len("\u{1f600}a", 2), Some(1))
+  assert_eq(Regex(re"^a").match_len("\u{1f600}a", 1), None)
+  assert_eq(Regex(re"^a").match_len("\u{1f600}a", 2), Some(1))
+
+  // Matcher & Eof
+  let comment = Matcher(rest => {
+    if rest.has_prefix("%%") && !rest.has_prefix("%%{") {
+      let mut i = 2
+      while i < rest.length() && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+        i += 1
       }
+      Some(i)
+    } else {
+      None
     }
-  }
-  let samples = [
-    "", "foo", "FOO", "fooBar", "foo-bar", "foo_1", "foo ", "xfoo ", "fooé", "foo\u{1f600}",
-    "-->a", "--> ", "sankey-beta", "SANKEY-BETA!", "sankey-beta2", "timeline  LR",
-    "timeline\tTDx", "\"\"", "\"a", "1--", "1..", "1x", "%%{a}", "%% a\n", "\u{1f600}a",
-  ]
-  check(Literal(""), "^(?:)", "", samples)
-  check(Literal("foo"), "^(?:foo)", "", samples)
-  check(LiteralCI("foo"), "^(?:foo)", "i", samples)
-  check(Word("foo"), "^(?:foo\\b)", "", samples)
-  check(Word("-->"), "^(?:-->\\b)", "", samples)
-  check(WordCI("sankey-beta"), "^(?:sankey-beta\\b)", "i", samples)
-  check(Regex(re"^[a-z]+"), "^(?:[a-z]+)", "", samples)
-  check(
-    RegexWord(re"^[tT][iI][mM][eE][lL][iI][nN][eE][ \t]+[lL][rR]"),
-    "^(?:timeline[ \\t]+LR\\b)",
-    "i",
-    samples,
-  )
-  check(
-    Matcher(rest => {
-      if rest.has_prefix("%%") && !rest.has_prefix("%%{") {
-        let mut i = 2
-        while i < rest.length() && rest.code_unit_at(i) != '\n' {
-          i += 1
-        }
-        Some(i)
-      } else {
-        None
-      }
-    }),
-    "^(?:%%(?!\\{)[^\\n]*)",
-    "",
-    samples,
-  )
-  check(Eof, "^(?:$)", "", samples)
-  check(
-    Literal("\"").not_followed_by(Literal("\"")),
-    "^(?:(\\u0022)(?!(\\u0022)))",
-    "i",
-    samples,
-  )
-  check(
-    Literal("1").followed_by(Regex(re"^(?:--|\.\.|\.-|-\.)")),
-    "^(?:1(?=(--|\\.\\.|\\.-|-\\.)))",
-    "i",
-    samples,
-  )
-  // Non-ASCII case-folding edge case: JS `/i` without `/u` does not fold
-  // Kelvin sign (U+212A) or long s (U+017F) to ASCII `k`/`s`.
-  check(LiteralCI("k"), "^(?:k)", "i", ["k", "K", "\u{212a}"])
-  check(LiteralCI("s"), "^(?:s)", "i", ["s", "S", "\u{017f}"])
+  })
+  assert_eq(comment.match_len("%% a\nb", 0), Some(4))
+  assert_eq(comment.match_len("%%", 0), Some(2))
+  assert_eq(comment.match_len("%% eof", 0), Some(6))
+  assert_eq(comment.match_len("%%{init}", 0), None)
+  assert_eq(Eof.match_len("", 0), Some(0))
+  assert_eq(Eof.match_len("a", 0), None)
+  assert_eq(Eof.match_len("a", 1), Some(0))
+
+  // followed_by & not_followed_by (positive, negative, and EOF cases)
+  let single_quote = Literal("\"").not_followed_by(Literal("\""))
+  assert_eq(single_quote.match_len("\"a", 0), Some(1))
+  assert_eq(single_quote.match_len("\"", 0), Some(1))
+  assert_eq(single_quote.match_len("\"\"", 0), None)
+  assert_eq(single_quote.match_len("a", 0), None)
+  let one_rel = Literal("1").followed_by(Regex(re"^(?:--|\.\.|\.-|-\.)"))
+  assert_eq(one_rel.match_len("1--", 0), Some(1))
+  assert_eq(one_rel.match_len("1..", 0), Some(1))
+  assert_eq(one_rel.match_len("1x", 0), None)
+  assert_eq(one_rel.match_len("1", 0), None)
+  assert_eq(one_rel.match_len("2--", 0), None)
 }
 
 ///|
@@ -144,11 +157,11 @@ test "Grammar::from_rules respects non-flex first-match, flex longest-match, tie
   assert_eq(res, "1:ab|\n\nb")
   assert_eq(line_at_reduce, 3)
 
-  // Mixed Legacy + typed rules with a surrogate pair split across two `.` matches.
-  let legacy_dot = Legacy(try! @jsregex.Regex::compile("^(?:.)"))
-  let mixed_rules = [legacy_dot, Eof]
-  let mixed_ops = [[Return("TOK")], [Return("$end")]]
-  let emoji_res = make_grammar(mixed_rules, mixed_ops, false).parse(
+  // Surrogate pair split across two 1-code-unit Matcher tokens (exercises `unsafe_view`).
+  let single_unit = Matcher(rest => if rest.is_empty() { None } else { Some(1) })
+  let split_rules = [single_unit, Eof]
+  let split_ops = [[Return("TOK")], [Return("$end")]]
+  let emoji_res = make_grammar(split_rules, split_ops, false).parse(
     "\u{1f600}",
     empty="",
     token=s => s.length().to_string(),

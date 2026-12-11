@@ -140,43 +140,6 @@ pub fn Grammar::from_rules(
 }
 
 ///|
-/// Build a grammar from legacy `(pattern, flags)` strings (temporary while
-/// grammars migrate to `Grammar::from_rules`; see `Grammar::from_rules` for
-/// the table parameter formats).
-pub fn Grammar::new(
-  symbols~ : Array[String],
-  terminals~ : Array[Int32],
-  productions~ : Array[Int32],
-  table~ : Array[Int32],
-  default_actions~ : Array[Int32],
-  rules~ : Array[(String, String)],
-  conditions~ : Map[String, Array[Int32]],
-  lex_ops~ : Array[Array[LexOp]],
-  flex~ : Bool = false,
-) -> Grammar {
-  let compiled = rules.map(rule => {
-    Legacy(
-      @jsregex.Regex::compile(rule.0, flags=rule.1) catch {
-        // The patterns are generated; one that does not compile is a bug in
-        // the regex engine, and never matching is the safest fallback.
-        _ => try! @jsregex.Regex::compile("[]")
-      },
-    )
-  })
-  Grammar::from_rules(
-    symbols~,
-    terminals~,
-    productions~,
-    table~,
-    default_actions~,
-    rules=compiled,
-    conditions~,
-    lex_ops~,
-    flex~,
-  )
-}
-
-///|
 /// The number of the symbol called `name`.
 pub fn Grammar::symbol(self : Grammar, name : String) -> Int32? {
   self.symbol_ids.get(name)
