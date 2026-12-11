@@ -3,16 +3,13 @@
 
 ///|
 /// mermaid's `lineBreakRegex`.
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "</?br\\s*/?>",
-  flags="gi",
-)
+let line_break : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
 
 ///|
 /// `text.split(lineBreakRegex)`: only `<br>` tags break lines; a literal
 /// newline stays in the line, where SVG shows it as a space.
 fn split_breaks(text : String) -> Array[String] {
-  line_break.split(text)
+  line_break.split(text).map(StringView::to_owned).collect()
 }
 
 ///|
@@ -159,7 +156,7 @@ fn break_string(
 /// mermaid's `wrapLabel`: break `label` into lines no wider than
 /// `max_width`, joined by `<br/>`.
 fn wrap_label(label : String, max_width : Double, font : Font) -> String raise {
-  if label == "" || line_break.replace_all(label, _ => "\n") != label {
+  if label == "" || line_break.execute(label) is Some(_) {
     return label
   }
   let words = label

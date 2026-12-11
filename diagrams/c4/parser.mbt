@@ -186,16 +186,20 @@ fn C4Db::reduce(self : C4Db, reduction : @jison.Reduction[Json]) -> Json? raise 
 }
 
 ///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
 /// mermaid's `setAccDescription`: indentation after line breaks goes.
 fn C4Db::set_acc_description(
   self : C4Db,
   description : String,
 ) -> Unit raise Unsupported {
-  let indent = try! @jsregex.Regex::compile("\\n\\s+", flags="g")
-  self.acc_description = indent.replace_all(
-    sanitize_text(description, self.config, "the description"),
-    _ => "\n",
-  )
+  let sanitized = sanitize_text(description, self.config, "the description")
+  self.acc_description = if sanitized.contains("\n") {
+    acc_indent_re.replace_by(sanitized, _ => "\n").to_owned()
+  } else {
+    sanitized
+  }
 }
 
 ///|

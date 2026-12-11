@@ -52,8 +52,12 @@ pub fn FlowDb::lexer_hook(
     0 => lexer.set_text("")
     2 => {
       // Line breaks inside quoted shape data become <br/>.
-      let breaks = try! @jsregex.Regex::compile("\\n\\s*")
-      lexer.set_text(breaks.replace_all(lexer.text(), _ => "<br/>"))
+      let text = lexer.text()
+      if text.contains("\n") {
+        lexer.set_text(
+          quoted_break_re.replace_by(text, _ => "<br/>").to_owned(),
+        )
+      }
     }
     3 | 4 | 5 | 6 =>
       // Only the first `graph`/`flowchart` keyword is followed by a
@@ -135,11 +139,12 @@ fn FlowDb::reduce(
     }
     38 | 39 => {
       let description = string_of(v(0)).trim().to_owned()
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(
-        self.sanitize_text(description),
-        _ => "\n",
-      )
+      let sanitized = self.sanitize_text(description)
+      self.acc_description = if sanitized.contains("\n") {
+        acc_indent_re.replace_by(sanitized, _ => "\n").to_owned()
+      } else {
+        sanitized
+      }
       Some(Json::string(description))
     }
     43 | 133 | 182 | 184 =>
@@ -342,3 +347,9 @@ pub fn parse(source : String, config : @config.Config) -> FlowDb raise {
 pub fn FlowDb::set_title(self : FlowDb, title : String) -> Unit {
   self.title = title
 }
+
+///|
+let quoted_break_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*"
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
