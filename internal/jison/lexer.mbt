@@ -131,21 +131,20 @@ fn Lexer::next(
     Some(condition) => condition.rules
     None => []
   }
-  let mut matched : (Int32, @jsregex.Match)? = None
+  let mut matched : (Int32, Int32)? = None
   for rule in candidates {
-    guard grammar.rules[rule].match_prefix(self.input, from=self.position)
-      is Some(found) else {
+    guard grammar.rules[rule].match_len(self.input, self.position) is Some(len) else {
       continue
     }
     match matched {
-      Some((_, best)) if found.end <= best.end => ()
-      _ => matched = Some((rule, found))
+      Some((_, best_len)) if len <= best_len => ()
+      _ => matched = Some((rule, len))
     }
     if !grammar.flex {
       break
     }
   }
-  guard matched is Some((rule, found)) else {
+  guard matched is Some((rule, len)) else {
     if self.position >= self.input.length() {
       return Some(EOF)
     }
@@ -154,14 +153,15 @@ fn Lexer::next(
       line=self.line(),
     )
   }
-  let text = found.text()
+  let end = self.position + len
+  let text = self.input.unsafe_view(start=self.position, end~).to_owned()
   for c in text {
     if c == '\n' {
       self.yylineno += 1
     }
   }
   self.yytext = text
-  self.position = found.end
+  self.position = end
   let mut token : Int32? = None
   let ops = grammar.lex_ops[rule]
   let mut index = 0
