@@ -161,3 +161,11 @@ test "what the lexer and the grammar refuse" {
     content="true",
   )
 }
+
+///|
+test "multiline accDescr matches JS /gm whitespace collapsing" {
+  let tree = @treeview.parse(
+    "treeView-beta\n  accDescr {\r\n\r\n  first  line  \r\n\r\n  second\t\tline  \u{2028}  third  \n  }\n  a\n",
+  )
+  inspect(tree.acc_description, content="first line\rsecond line\u{2028}third")
+}
