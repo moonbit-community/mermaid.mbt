@@ -121,40 +121,56 @@ fn percent_encode(text : StringView, reserved : String) -> String {
 }
 
 ///|
+const PATH_RESERVED : String = "\"#<>?`{}|^"
+
+///|
+const QUERY_RESERVED : String = "\"#<>'"
+
+///|
+const FRAGMENT_RESERVED : String = "\"<>`"
+
+///|
+fn is_decimal(s : StringView) -> Bool {
+  !s.is_empty() && s.all(c => c is ('0'..<='9'))
+}
+
+///|
 /// `new URL(url).toString()` for an `http:` or `https:` address without a
 /// port or credentials, which is all that reaches here: the address has
 /// exactly one colon. `None` when the browser cannot parse it.
-fn normalize_http_url(url : String) -> String? raise Unsupported {
+fn normalize_http_url(url : StringView) -> String? raise Unsupported {
   guard url.split_once(":") is Some((scheme, rest)) else { return None }
-  let scheme = scheme.to_owned().to_lower()
-  let mut rest = rest
+  let scheme = scheme.to_lower()
   // Any number of slashes introduces the host.
-  while rest.strip_prefix("/") is Some(tail) {
-    rest = tail
-  }
-  let cut = (text : StringView, marks : String) => {
-    for i, c in text {
-      if marks.contains_char(c) {
-        return i
-      }
-    }
-    text.length()
-  }
-  let host_end = cut(rest, "/?#")
+  let rest = rest.trim_start(chars="/")
+  let host_end = rest
+    .find_by(c => c is ('/' | '?' | '#'))
+    .unwrap_or(rest.length())
   let host = decode_uri(rest[:host_end].to_owned()).to_lower()
   let after_host = rest[host_end:]
-  if host == "" {
-    return None
-  }
+  guard !host.is_empty() else { return None }
   for c in host {
-    if c.to_int() >= 0x80 || c == '@' || c == '[' {
+    match c {
       // Internationalized names, credentials and IPv6 literals.
-      raise Unsupported("Unsupported link address: \{url}")
-    }
-    // Forbidden domain code points; a colon or a delete can only come from
-    // a percent escape here.
-    if c.to_int() <= 0x20 || " #/:<>?\\]^|%\u{7f}".contains_char(c) {
-      return None
+      '@' | '[' | '\u{80}'..<='\u{10ffff}' =>
+        raise Unsupported("Unsupported link address: \{url}")
+      '\u{00}'..<=' '
+      | '#'
+      | '/'
+      | ':'
+      | '<'
+      | '>'
+      | '?'
+      | '\\'
+      | ']'
+      | '^'
+      | '|'
+      | '%'
+      | '\u{7f}' =>
+        // Forbidden domain code points; a colon or a delete can only come from
+        // a percent escape here.
+        return None
+      _ => ()
     }
   }
   // A host ending in a number is an IPv4 address, in any of its spellings.
@@ -164,57 +180,63 @@ fn normalize_http_url(url : String) -> String? raise Unsupported {
     [.., only] => only
     [] => ""
   }
-  let is_decimal = (label : StringView) => {
-    label != "" && label.all(c => c is ('0'..<='9'))
-  }
   if is_decimal(last) || last.has_prefix("0x") {
     let plain = labels.length() == 4 &&
       labels.all(label => {
         is_decimal(label) &&
         (label == "0" || !label.has_prefix("0")) &&
         label.length() <= 3 &&
-        (@string.parse_double(label) catch { _ => 256.0 }) < 256.0
+        (@string.parse_int(label) catch { _ => 256 }) < 256
       })
     guard plain else { raise Unsupported("Unsupported link address: \{url}") }
   }
-  let path_end = cut(after_host, "?#")
+  let path_end = after_host
+    .find_by(c => c is ('?' | '#'))
+    .unwrap_or(after_host.length())
   let segments : Array[String] = []
-  let raw_segments = after_host[:path_end].split("/").collect()
-  for index, segment in raw_segments {
-    // The path starts with a slash, so the first piece is empty.
-    if index == 0 {
-      continue
-    }
-    let is_last = index == raw_segments.length() - 1
-    match segment.to_lower() {
-      ".." | ".%2e" | "%2e." | "%2e%2e" => {
-        ignore(segments.pop())
-        if is_last {
-          segments.push("")
+  match after_host[:path_end] {
+    ['/', .. path] => {
+      let raw_segments = path.split("/").collect()
+      let last_index = raw_segments.length() - 1
+      for index, segment in raw_segments {
+        let is_last = index == last_index
+        if segment == ".." ||
+          segment.equal_ignore_ascii_case(".%2e") ||
+          segment.equal_ignore_ascii_case("%2e.") ||
+          segment.equal_ignore_ascii_case("%2e%2e") {
+          ignore(segments.pop())
+          if is_last {
+            segments.push("")
+          }
+        } else if segment == "." || segment.equal_ignore_ascii_case("%2e") {
+          if is_last {
+            segments.push("")
+          }
+        } else {
+          segments.push(percent_encode(segment, PATH_RESERVED))
         }
       }
-      "." | "%2e" => if is_last { segments.push("") }
-      _ => segments.push(percent_encode(segment, "\"#<>?`{}|^"))
     }
+    _ => ()
   }
-  let out = StringBuilder()
-  out.write_string(scheme)
-  out.write_string("://")
-  out.write_string(host)
-  out.write_string("/")
-  out.write_string(segments.join("/"))
-  let after_path = after_host[path_end:]
-  let query_end = cut(after_path, "#")
-  if query_end > 0 {
-    out.write_string("?")
-    out.write_string(percent_encode(after_path[1:query_end], "\"#<>'"))
+  let (query, fragment) = match after_host[path_end:] {
+    ['?', .. after_q] =>
+      match after_q.split_once("#") {
+        Some((q, f)) => (Some(q), Some(f))
+        None => (Some(after_q), None)
+      }
+    ['#', .. f] => (None, Some(f))
+    _ => (None, None)
   }
-  let fragment = after_path[query_end:]
-  if fragment.length() > 0 {
-    out.write_string("#")
-    out.write_string(percent_encode(fragment[1:], "\"<>`"))
+  let query_str = match query {
+    Some(q) => "?\{percent_encode(q, QUERY_RESERVED)}"
+    None => ""
   }
-  Some(out.to_string())
+  let frag_str = match fragment {
+    Some(f) => "#\{percent_encode(f, FRAGMENT_RESERVED)}"
+    None => ""
+  }
+  Some("\{scheme}://\{host}/\{segments.join("/")}\{query_str}\{frag_str}")
 }
 
 ///|
@@ -223,8 +245,7 @@ fn normalize_http_url(url : String) -> String? raise Unsupported {
 /// `0o` and `0x` integers and `Infinity`; anything else is `NaN`, hence 0),
 /// wrapped to 16 bits. `None` for a binary, octal or hex number beyond 2^53,
 /// whose rounding is not ported.
-fn char_code(reference : String) -> Int32? {
-  let chars = reference.to_array()
+fn char_code(reference : StringView) -> Int32? {
   // The value of a digit; 36 for the underscore, which no radix takes.
   let digit = (c : Char) => {
     match c {
@@ -234,40 +255,32 @@ fn char_code(reference : String) -> Int32? {
       _ => 36
     }
   }
-  let is_digits = (from : Int32, radix : Int32) => {
-    from < chars.length() && chars[from:].all(c => digit(c) < radix)
+  let prefix : (Int32, StringView)? = match reference {
+    ['0', 'b' | 'B', .. rest] => Some((2, rest))
+    ['0', 'o' | 'O', .. rest] => Some((8, rest))
+    ['0', 'x' | 'X', .. rest] => Some((16, rest))
+    _ => None
   }
-  let prefix = if chars.length() > 2 && chars[0] == '0' {
-    match chars[1] {
-      'b' | 'B' => 2
-      'o' | 'O' => 8
-      'x' | 'X' => 16
-      _ => 0
-    }
-  } else {
-    0
-  }
-  let value = if prefix > 0 && is_digits(2, prefix) {
-    let mut value = 0UL
-    for c in chars[2:] {
-      value = value * prefix.to_uint64() + digit(c).to_uint64()
-      if value > 1UL << 53 {
-        return None
+  let value = match prefix {
+    Some((radix, digits)) if !digits.is_empty() &&
+      digits.all(c => digit(c) < radix) =>
+      match (Some(@string.parse_uint64(digits, radix~)) catch { _ => None }) {
+        Some(v) if v <= 1UL << 53 => v.to_double()
+        _ => return None
       }
-    }
-    value.to_double()
-  } else {
-    let exponent = chars.search_by(c => c is ('e' | 'E'))
-    let mantissa_end = exponent.unwrap_or(chars.length())
-    let decimal = mantissa_end > 0 &&
-      chars[:mantissa_end].all(c => c is ('0'..<='9')) &&
-      (exponent is None || is_digits(mantissa_end + 1, 10))
-    if decimal {
-      @string.parse_double(reference) catch {
-        _ => 0.0
+    _ => {
+      let decimal = match reference.find_by(c => c is ('e' | 'E')) {
+        Some(idx) =>
+          is_decimal(reference[:idx]) && is_decimal(reference[idx + 1:])
+        None => is_decimal(reference)
       }
-    } else {
-      0.0
+      if decimal {
+        @string.parse_double(reference) catch {
+          _ => 0.0
+        }
+      } else {
+        0.0
+      }
     }
   }
   // `ToUint16`; `Infinity` and `NaN` give 0.
@@ -276,36 +289,58 @@ fn char_code(reference : String) -> Int32? {
 }
 
 ///|
+let control_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "[\\u0000-\\u001F\\u007F-\\u009F\\u2000-\\u200D\\uFEFF]",
+  flags="gim",
+)
+
+///|
+let entity_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "&#(\\w+)(^\\w|;)?",
+  flags="g",
+)
+
+///|
+let control_entity_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "&(newline|tab);",
+  flags="gi",
+)
+
+///|
+let escaped_space_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "(\\\\|%5[cC])((%(6[eE]|72|74))|[nrt])",
+  flags="g",
+)
+
+///|
+let scheme_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "^.+(:|&colon;)",
+  flags="im",
+)
+
+///|
+let scripting_re : @jsregex.Regex = try! @jsregex.Regex::compile(
+  "^([^\\w]*)(javascript|data|vbscript)",
+  flags="im",
+)
+
+///|
 /// What `sanitizeUrl` makes of a link: encodings that could hide a scheme
 /// are undone, scripting schemes are replaced by a blank page, and a plain
 /// web address comes back as the browser's URL parser spells it.
 pub fn sanitize_url(url : String) -> String raise Unsupported {
-  if url == "" {
+  if url.is_empty() {
     return BLANK_URL
   }
-  let control = try! @jsregex.Regex::compile(
-    "[\\u0000-\\u001F\\u007F-\\u009F\\u2000-\\u200D\\uFEFF]",
-    flags="gim",
-  )
-  let entity = try! @jsregex.Regex::compile("&#(\\w+)(^\\w|;)?", flags="g")
-  let control_entity = try! @jsregex.Regex::compile(
-    "&(newline|tab);",
-    flags="gi",
-  )
-  let escaped_space = try! @jsregex.Regex::compile(
-    "(\\\\|%5[cC])((%(6[eE]|72|74))|[nrt])",
-    flags="g",
-  )
   let mut decoded = decode_uri(js_trim(url))
   while true {
-    decoded = control.replace_all(decoded, _ => "")
+    decoded = control_re.replace_all(decoded, _ => "")
     let mut unported = false
-    decoded = entity.replace_all(decoded, found => {
+    decoded = entity_re.replace_all(decoded, found => {
       // `String.fromCharCode` of the reference, read as a number.
-      match char_code(found.group(1).unwrap_or("")) {
-        Some(unit) if !(unit >= 0xD800 && unit <= 0xDFFF) =>
-          Int32::unsafe_to_char(unit).to_string()
-        _ => {
+      match char_code(found.group(1).unwrap_or("")).bind(Int32::to_char) {
+        Some(c) => c.to_string()
+        None => {
           unported = true
           ""
         }
@@ -314,43 +349,35 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
     if unported {
       raise Unsupported("Unsupported character reference in link: \{url}")
     }
-    decoded = control_entity.replace_all(decoded, _ => "")
-    decoded = control.replace_all(decoded, _ => "")
-    decoded = escaped_space.replace_all(decoded, _ => "")
+    decoded = control_entity_re.replace_all(decoded, _ => "")
+    decoded = control_re.replace_all(decoded, _ => "")
+    decoded = escaped_space_re.replace_all(decoded, _ => "")
     decoded = decode_uri(js_trim(decoded))
-    if !(control.exec(decoded) is Some(_) ||
-      entity.exec(decoded) is Some(_) ||
-      control_entity.exec(decoded) is Some(_) ||
-      escaped_space.exec(decoded) is Some(_)) {
+    if !(control_re.matches(decoded) ||
+      entity_re.matches(decoded) ||
+      control_entity_re.matches(decoded) ||
+      escaped_space_re.matches(decoded)) {
       break
     }
   }
-  if decoded == "" {
+  if decoded.is_empty() {
     return BLANK_URL
   }
-  if decoded.has_prefix(".") || decoded.has_prefix("/") {
+  if decoded is ['.' | '/', ..] {
     return decoded
   }
   // The scheme is everything up to the last colon of the first line.
-  let scheme_pattern = try! @jsregex.Regex::compile(
-    "^.+(:|&colon;)",
-    flags="im",
-  )
-  guard scheme_pattern.exec(decoded) is Some(found) else { return decoded }
+  guard scheme_re.exec(decoded) is Some(found) else { return decoded }
   let scheme = js_trim(found.text().to_lower())
-  let scripting = try! @jsregex.Regex::compile(
-    "^([^\\w]*)(javascript|data|vbscript)",
-    flags="im",
-  )
-  if scripting.exec(scheme) is Some(_) {
+  if scripting_re.matches(scheme) {
     return BLANK_URL
   }
   let back_sanitized = decoded.replace_all(old="\\", new="/")
-  if scheme == "mailto:" || scheme.contains("://") {
-    return back_sanitized
+  match scheme {
+    // Only single-colon `http:` / `https:` links are normalized; `mailto:` and
+    // schemes containing `://` (multiple colons) pass through as-is.
+    "http:" | "https:" =>
+      normalize_http_url(back_sanitized).unwrap_or(BLANK_URL)
+    _ => back_sanitized
   }
-  if scheme == "http:" || scheme == "https:" {
-    return normalize_http_url(back_sanitized).unwrap_or(BLANK_URL)
-  }
-  back_sanitized
 }
