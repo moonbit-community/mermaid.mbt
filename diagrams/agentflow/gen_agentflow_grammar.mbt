@@ -8,7 +8,237 @@
 //   3: if (yy.lex.firstGraph())  // SkipNext when false
 
 ///|
-let agentflow_grammar : @jison.Grammar = @jison.Grammar::new(
+fn is_af_es_space(c : Int32) -> Bool {
+  c == 0x20 ||
+  (c >= 0x09 && c <= 0x0d) ||
+  c == 0xa0 ||
+  c == 0x1680 ||
+  (c >= 0x2000 && c <= 0x200a) ||
+  c == 0x2028 ||
+  c == 0x2029 ||
+  c == 0x202f ||
+  c == 0x205f ||
+  c == 0x3000 ||
+  c == 0xfeff
+}
+
+///|
+fn is_af_word(c : Int32) -> Bool {
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  (c >= '0'.to_int() && c <= '9'.to_int()) ||
+  c == '_'.to_int()
+}
+
+///|
+fn match_af_word_hspaces(word : String, rest : StringView) -> Int32? {
+  if !rest.has_prefix(word) {
+    return None
+  }
+  let wlen = word.length()
+  let n = rest.length()
+  if wlen < n && is_af_word(rest.code_unit_at(wlen).to_int()) {
+    return None
+  }
+  let mut i = wlen
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if c == ' '.to_int() || c == '\t'.to_int() {
+      i += 1
+    } else {
+      break
+    }
+  }
+  Some(i)
+}
+
+///|
+/// Matches JS `^(?:[^\s"]+@(?=[^{"]))` in O(N) time, preserving greedy
+/// backtracking across multiple `@` signs.
+fn match_af_link_id(rest : StringView) -> Int32? {
+  let n = rest.length()
+  let mut i = 0
+  let mut best = -1
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if is_af_es_space(c) || c == '"'.to_int() {
+      break
+    }
+    if c == '@'.to_int() && i > 0 && i + 1 < n {
+      let next = rest.code_unit_at(i + 1).to_int()
+      if next != '{'.to_int() && next != '"'.to_int() {
+        best = i + 1
+      }
+    }
+    i += 1
+  }
+  if best > 0 {
+    Some(best)
+  } else {
+    None
+  }
+}
+
+///|
+/// Matches JS `^(?:%%(?!\{)[^\n]*)`.
+fn match_af_comment(rest : StringView) -> Int32? {
+  if !rest.has_prefix("%%") {
+    return None
+  }
+  let n = rest.length()
+  if n > 2 && rest.code_unit_at(2).to_int() == '{'.to_int() {
+    return None
+  }
+  let mut i = 2
+  while i < n && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+    i += 1
+  }
+  Some(i)
+}
+
+///|
+/// Matches JS `^(?:[ \t]*%%(?!\{)[^\n]*)`.
+fn match_af_indented_comment(rest : StringView) -> Int32? {
+  let n = rest.length()
+  let mut i = 0
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if c == ' '.to_int() || c == '\t'.to_int() {
+      i += 1
+    } else {
+      break
+    }
+  }
+  if i + 2 > n ||
+    rest.code_unit_at(i).to_int() != '%'.to_int() ||
+    rest.code_unit_at(i + 1).to_int() != '%'.to_int() {
+    return None
+  }
+  if i + 2 < n && rest.code_unit_at(i + 2).to_int() == '{'.to_int() {
+    return None
+  }
+  i += 2
+  while i < n && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+    i += 1
+  }
+  Some(i)
+}
+
+///|
+/// Matches JS `^(?:[^-]|-(?!-)+)`.
+fn match_af_not_double_dash(rest : StringView) -> Int32? {
+  let n = rest.length()
+  if n == 0 {
+    return None
+  }
+  let c0 = rest.code_unit_at(0).to_int()
+  if c0 == '-'.to_int() {
+    if n > 1 && rest.code_unit_at(1).to_int() == '-'.to_int() {
+      None
+    } else {
+      Some(1)
+    }
+  } else if c0 >= 0xd800 &&
+    c0 <= 0xdbff &&
+    n > 1 &&
+    rest.code_unit_at(1).to_int() >= 0xdc00 &&
+    rest.code_unit_at(1).to_int() <= 0xdfff {
+    Some(2)
+  } else {
+    Some(1)
+  }
+}
+
+///|
+/// Matches JS `^(?:\/(?!\])|\\(?!\])|(?:[^\\\[\]\(\)\{\}\/%]+|(?!))+)`.
+fn match_af_slash_or_text(rest : StringView) -> Int32? {
+  let n = rest.length()
+  if n == 0 {
+    return None
+  }
+  let c0 = rest.code_unit_at(0).to_int()
+  if c0 == '/'.to_int() || c0 == '\\'.to_int() {
+    if n > 1 && rest.code_unit_at(1).to_int() == ']'.to_int() {
+      None
+    } else {
+      Some(1)
+    }
+  } else {
+    let mut i = 0
+    while i < n {
+      let c = rest.code_unit_at(i).to_int()
+      if c == '\\'.to_int() ||
+        c == '['.to_int() ||
+        c == ']'.to_int() ||
+        c == '('.to_int() ||
+        c == ')'.to_int() ||
+        c == '{'.to_int() ||
+        c == '}'.to_int() ||
+        c == '/'.to_int() ||
+        c == '%'.to_int() {
+        break
+      }
+      i += 1
+    }
+    if i > 0 {
+      Some(i)
+    } else {
+      None
+    }
+  }
+}
+
+///|
+fn is_af_alpha_char(c : Int32) -> Bool {
+  (c >= 'A'.to_int() && c <= 'Z'.to_int()) ||
+  (c >= 'a'.to_int() && c <= 'z'.to_int()) ||
+  (c >= '0'.to_int() && c <= '9'.to_int()) ||
+  c == '!'.to_int() ||
+  c == '"'.to_int() ||
+  c == '#'.to_int() ||
+  c == '$'.to_int() ||
+  c == '%'.to_int() ||
+  c == '&'.to_int() ||
+  c == '\''.to_int() ||
+  c == '*'.to_int() ||
+  c == '+'.to_int() ||
+  c == '.'.to_int() ||
+  c == '`'.to_int() ||
+  c == '?'.to_int() ||
+  c == '\\'.to_int() ||
+  c == '_'.to_int() ||
+  c == '/'.to_int()
+}
+
+///|
+/// Matches JS `^(?:([A-Za-z0-9!\"\#$%&'*+\.`?\\_\/]|-(?=[^\>\-\.])|(?!))+)`.
+fn match_af_alpha(rest : StringView) -> Int32? {
+  let n = rest.length()
+  let mut i = 0
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if is_af_alpha_char(c) {
+      i += 1
+    } else if c == '-'.to_int() && i + 1 < n {
+      let next = rest.code_unit_at(i + 1).to_int()
+      if next != '>'.to_int() && next != '-'.to_int() && next != '.'.to_int() {
+        i += 1
+      } else {
+        break
+      }
+    } else {
+      break
+    }
+  }
+  if i > 0 {
+    Some(i)
+  } else {
+    None
+  }
+}
+
+///|
+let agentflow_grammar : @jison.Grammar = @jison.Grammar::from_rules(
   symbols=[
     "$accept", "$end", "error", "start", "graphConfig", "document", "line", "statement",
     "COMMENT", "SEMI", "NEWLINE", "SPACE", "EOF", "GRAPH", "NODIR", "DIR", "FirstStmtSeparator",
@@ -862,128 +1092,204 @@ let agentflow_grammar : @jison.Grammar = @jison.Grammar::new(
   ],
   default_actions=[],
   rules=[
-    ("^(?:accTitle\\s*:\\s*)", ""),
-    ("^(?:(?!\\n||)*[^\\n]*)", ""),
-    ("^(?:accDescr\\s*:\\s*)", ""),
-    ("^(?:(?!\\n||)*[^\\n]*)", ""),
-    ("^(?:accDescr\\s*\\{\\s*)", ""),
-    ("^(?:[\\}])", ""),
-    ("^(?:[^\\}]*)", ""),
-    ("^(?:@\\{)", ""),
-    ("^(?:[\"])", ""),
-    ("^(?:[\"])", ""),
-    ("^(?:[^\\\"]+)", ""),
-    ("^(?:[^}^\"]+)", ""),
-    ("^(?:\\})", ""),
-    ("^(?:call[\\s]+)", ""),
-    ("^(?:\\([\\s]*\\))", ""),
-    ("^(?:\\()", ""),
-    ("^(?:[^(]*)", ""),
-    ("^(?:\\))", ""),
-    ("^(?:[^)]*)", ""),
-    ("^(?:[^`\"]+)", ""),
-    ("^(?:[`][\"])", ""),
-    ("^(?:[\"][`])", ""),
-    ("^(?:[^\"]+)", ""),
-    ("^(?:[\"])", ""),
-    ("^(?:[\"])", ""),
-    ("^(?:style\\b)", ""),
-    ("^(?:default\\b)", ""),
-    ("^(?:linkStyle\\b)", ""),
-    ("^(?:interpolate\\b)", ""),
-    ("^(?:classDef\\b)", ""),
-    ("^(?:class\\b)", ""),
-    ("^(?:href[\\s])", ""),
-    ("^(?:click[\\s]+)", ""),
-    ("^(?:[\\s\\n])", ""),
-    ("^(?:[^\\s\\n]*)", ""),
-    ("^(?:agentflow-beta\\b)", ""),
-    ("^(?:flow\\b)", ""),
-    ("^(?:connector\\b)", ""),
-    ("^(?:global\\b[ \\t]*)", ""),
-    ("^(?:end\\b[ \\t]*)", ""),
-    ("^(?:_self\\b)", ""),
-    ("^(?:_blank\\b)", ""),
-    ("^(?:_parent\\b)", ""),
-    ("^(?:_top\\b)", ""),
-    ("^(?:(\\r?\\n)*\\s*\\n)", ""),
-    ("^(?:\\s*LR\\b)", ""),
-    ("^(?:\\s*RL\\b)", ""),
-    ("^(?:\\s*TB\\b)", ""),
-    ("^(?:\\s*BT\\b)", ""),
-    ("^(?:\\s*TD\\b)", ""),
-    ("^(?:\\s*BR\\b)", ""),
-    ("^(?:\\s*<)", ""),
-    ("^(?:\\s*>)", ""),
-    ("^(?:\\s*\\^)", ""),
-    ("^(?:\\s*v\\b)", ""),
-    ("^(?:.*direction\\s+TB[^\\n]*)", ""),
-    ("^(?:.*direction\\s+BT[^\\n]*)", ""),
-    ("^(?:.*direction\\s+RL[^\\n]*)", ""),
-    ("^(?:.*direction\\s+LR[^\\n]*)", ""),
-    ("^(?:.*direction\\s+TD[^\\n]*)", ""),
-    ("^(?:[^\\s\\\"]+@(?=[^\\{\\\"]))", ""),
-    ("^(?:[0-9]+)", ""),
-    ("^(?:#)", ""),
-    ("^(?::::)", ""),
-    ("^(?::)", ""),
-    ("^(?:&)", ""),
-    ("^(?:;)", ""),
-    ("^(?:,)", ""),
-    ("^(?:\\*)", ""),
-    ("^(?:\\s*--+[x>]\\s*)", ""),
-    ("^(?:\\s*--\\s*)", ""),
-    ("^(?:[^-]|-(?!-)+)", ""),
-    ("^(?:\\s*-\\.+-\\s*)", ""),
-    ("^(?:%%(?!\\{)[^\\n]*)", ""),
-    ("^(?:[-/\\)][\\)])", ""),
-    ("^(?:[^\\(\\)\\[\\]\\{\\}]|!\\)+)", ""),
-    ("^(?:\\(-)", ""),
-    ("^(?:\\]\\))", ""),
-    ("^(?:\\(\\[)", ""),
-    ("^(?:\\]\\])", ""),
-    ("^(?:\\[\\[)", ""),
-    ("^(?:\\[\\|)", ""),
-    ("^(?:>)", ""),
-    ("^(?:\\)\\])", ""),
-    ("^(?:\\[\\()", ""),
-    ("^(?:\\)\\)\\))", ""),
-    ("^(?:\\(\\(\\()", ""),
-    ("^(?:%%(?!\\{)[^\\n]*)", ""),
-    ("^(?:[\\\\(?=\\])][\\]])", ""),
-    ("^(?:\\/(?=\\])\\])", ""),
-    ("^(?:\\/(?!\\])|\\\\(?!\\])|(?:[^\\\\\\[\\]\\(\\)\\{\\}\\/%]+|(?!))+)", ""),
-    ("^(?:\\[\\/)", ""),
-    ("^(?:\\[\\\\)", ""),
-    ("^(?:<)", ""),
-    ("^(?:>)", ""),
-    ("^(?:\\^)", ""),
-    ("^(?:\\\\\\|)", ""),
-    ("^(?:v\\b)", ""),
-    ("^(?:\\*)", ""),
-    ("^(?:#)", ""),
-    ("^(?:&)", ""),
-    ("^(?:[ \\t]*%%(?!\\{)[^\\n]*)", ""),
-    ("^(?:([A-Za-z0-9!\"\\#$%&'*+\\.`?\\\\_\\/]|-(?=[^\\>\\-\\.])|(?!))+)", ""),
-    ("^(?:-)", ""),
-    (
-      "^(?:[\\u00AA\\u00B5\\u00BA\\u00C0-\\u00D6\\u00D8-\\u00F6]|[\\u00F8-\\u02C1\\u02C6-\\u02D1\\u02E0-\\u02E4\\u02EC\\u02EE\\u0370-\\u0374\\u0376\\u0377]|[\\u037A-\\u037D\\u0386\\u0388-\\u038A\\u038C\\u038E-\\u03A1\\u03A3-\\u03F5]|[\\u03F7-\\u0481\\u048A-\\u0527\\u0531-\\u0556\\u0559\\u0561-\\u0587\\u05D0-\\u05EA]|[\\u05F0-\\u05F2\\u0620-\\u064A\\u066E\\u066F\\u0671-\\u06D3\\u06D5\\u06E5\\u06E6\\u06EE]|[\\u06EF\\u06FA-\\u06FC\\u06FF\\u0710\\u0712-\\u072F\\u074D-\\u07A5\\u07B1\\u07CA-\\u07EA]|[\\u07F4\\u07F5\\u07FA\\u0800-\\u0815\\u081A\\u0824\\u0828\\u0840-\\u0858\\u08A0]|[\\u08A2-\\u08AC\\u0904-\\u0939\\u093D\\u0950\\u0958-\\u0961\\u0971-\\u0977]|[\\u0979-\\u097F\\u0985-\\u098C\\u098F\\u0990\\u0993-\\u09A8\\u09AA-\\u09B0\\u09B2]|[\\u09B6-\\u09B9\\u09BD\\u09CE\\u09DC\\u09DD\\u09DF-\\u09E1\\u09F0\\u09F1\\u0A05-\\u0A0A]|[\\u0A0F\\u0A10\\u0A13-\\u0A28\\u0A2A-\\u0A30\\u0A32\\u0A33\\u0A35\\u0A36\\u0A38\\u0A39]|[\\u0A59-\\u0A5C\\u0A5E\\u0A72-\\u0A74\\u0A85-\\u0A8D\\u0A8F-\\u0A91\\u0A93-\\u0AA8]|[\\u0AAA-\\u0AB0\\u0AB2\\u0AB3\\u0AB5-\\u0AB9\\u0ABD\\u0AD0\\u0AE0\\u0AE1\\u0B05-\\u0B0C]|[\\u0B0F\\u0B10\\u0B13-\\u0B28\\u0B2A-\\u0B30\\u0B32\\u0B33\\u0B35-\\u0B39\\u0B3D\\u0B5C]|[\\u0B5D\\u0B5F-\\u0B61\\u0B71\\u0B83\\u0B85-\\u0B8A\\u0B8E-\\u0B90\\u0B92-\\u0B95\\u0B99]|[\\u0B9A\\u0B9C\\u0B9E\\u0B9F\\u0BA3\\u0BA4\\u0BA8-\\u0BAA\\u0BAE-\\u0BB9\\u0BD0]|[\\u0C05-\\u0C0C\\u0C0E-\\u0C10\\u0C12-\\u0C28\\u0C2A-\\u0C33\\u0C35-\\u0C39\\u0C3D]|[\\u0C58\\u0C59\\u0C60\\u0C61\\u0C85-\\u0C8C\\u0C8E-\\u0C90\\u0C92-\\u0CA8\\u0CAA-\\u0CB3]|[\\u0CB5-\\u0CB9\\u0CBD\\u0CDE\\u0CE0\\u0CE1\\u0CF1\\u0CF2\\u0D05-\\u0D0C\\u0D0E-\\u0D10]|[\\u0D12-\\u0D3A\\u0D3D\\u0D4E\\u0D60\\u0D61\\u0D7A-\\u0D7F\\u0D85-\\u0D96\\u0D9A-\\u0DB1]|[\\u0DB3-\\u0DBB\\u0DBD\\u0DC0-\\u0DC6\\u0E01-\\u0E30\\u0E32\\u0E33\\u0E40-\\u0E46\\u0E81]|[\\u0E82\\u0E84\\u0E87\\u0E88\\u0E8A\\u0E8D\\u0E94-\\u0E97\\u0E99-\\u0E9F\\u0EA1-\\u0EA3]|[\\u0EA5\\u0EA7\\u0EAA\\u0EAB\\u0EAD-\\u0EB0\\u0EB2\\u0EB3\\u0EBD\\u0EC0-\\u0EC4\\u0EC6]|[\\u0EDC-\\u0EDF\\u0F00\\u0F40-\\u0F47\\u0F49-\\u0F6C\\u0F88-\\u0F8C\\u1000-\\u102A]|[\\u103F\\u1050-\\u1055\\u105A-\\u105D\\u1061\\u1065\\u1066\\u106E-\\u1070\\u1075-\\u1081]|[\\u108E\\u10A0-\\u10C5\\u10C7\\u10CD\\u10D0-\\u10FA\\u10FC-\\u1248\\u124A-\\u124D]|[\\u1250-\\u1256\\u1258\\u125A-\\u125D\\u1260-\\u1288\\u128A-\\u128D\\u1290-\\u12B0]|[\\u12B2-\\u12B5\\u12B8-\\u12BE\\u12C0\\u12C2-\\u12C5\\u12C8-\\u12D6\\u12D8-\\u1310]|[\\u1312-\\u1315\\u1318-\\u135A\\u1380-\\u138F\\u13A0-\\u13F4\\u1401-\\u166C]|[\\u166F-\\u167F\\u1681-\\u169A\\u16A0-\\u16EA\\u1700-\\u170C\\u170E-\\u1711]|[\\u1720-\\u1731\\u1740-\\u1751\\u1760-\\u176C\\u176E-\\u1770\\u1780-\\u17B3\\u17D7]|[\\u17DC\\u1820-\\u1877\\u1880-\\u18A8\\u18AA\\u18B0-\\u18F5\\u1900-\\u191C]|[\\u1950-\\u196D\\u1970-\\u1974\\u1980-\\u19AB\\u19C1-\\u19C7\\u1A00-\\u1A16]|[\\u1A20-\\u1A54\\u1AA7\\u1B05-\\u1B33\\u1B45-\\u1B4B\\u1B83-\\u1BA0\\u1BAE\\u1BAF]|[\\u1BBA-\\u1BE5\\u1C00-\\u1C23\\u1C4D-\\u1C4F\\u1C5A-\\u1C7D\\u1CE9-\\u1CEC]|[\\u1CEE-\\u1CF1\\u1CF5\\u1CF6\\u1D00-\\u1DBF\\u1E00-\\u1F15\\u1F18-\\u1F1D]|[\\u1F20-\\u1F45\\u1F48-\\u1F4D\\u1F50-\\u1F57\\u1F59\\u1F5B\\u1F5D\\u1F5F-\\u1F7D]|[\\u1F80-\\u1FB4\\u1FB6-\\u1FBC\\u1FBE\\u1FC2-\\u1FC4\\u1FC6-\\u1FCC\\u1FD0-\\u1FD3]|[\\u1FD6-\\u1FDB\\u1FE0-\\u1FEC\\u1FF2-\\u1FF4\\u1FF6-\\u1FFC\\u2071\\u207F]|[\\u2090-\\u209C\\u2102\\u2107\\u210A-\\u2113\\u2115\\u2119-\\u211D\\u2124\\u2126\\u2128]|[\\u212A-\\u212D\\u212F-\\u2139\\u213C-\\u213F\\u2145-\\u2149\\u214E\\u2183\\u2184]|[\\u2C00-\\u2C2E\\u2C30-\\u2C5E\\u2C60-\\u2CE4\\u2CEB-\\u2CEE\\u2CF2\\u2CF3]|[\\u2D00-\\u2D25\\u2D27\\u2D2D\\u2D30-\\u2D67\\u2D6F\\u2D80-\\u2D96\\u2DA0-\\u2DA6]|[\\u2DA8-\\u2DAE\\u2DB0-\\u2DB6\\u2DB8-\\u2DBE\\u2DC0-\\u2DC6\\u2DC8-\\u2DCE]|[\\u2DD0-\\u2DD6\\u2DD8-\\u2DDE\\u2E2F\\u3005\\u3006\\u3031-\\u3035\\u303B\\u303C]|[\\u3041-\\u3096\\u309D-\\u309F\\u30A1-\\u30FA\\u30FC-\\u30FF\\u3105-\\u312D]|[\\u3131-\\u318E\\u31A0-\\u31BA\\u31F0-\\u31FF\\u3400-\\u4DB5\\u4E00-\\u9FCC]|[\\uA000-\\uA48C\\uA4D0-\\uA4FD\\uA500-\\uA60C\\uA610-\\uA61F\\uA62A\\uA62B]|[\\uA640-\\uA66E\\uA67F-\\uA697\\uA6A0-\\uA6E5\\uA717-\\uA71F\\uA722-\\uA788]|[\\uA78B-\\uA78E\\uA790-\\uA793\\uA7A0-\\uA7AA\\uA7F8-\\uA801\\uA803-\\uA805]|[\\uA807-\\uA80A\\uA80C-\\uA822\\uA840-\\uA873\\uA882-\\uA8B3\\uA8F2-\\uA8F7\\uA8FB]|[\\uA90A-\\uA925\\uA930-\\uA946\\uA960-\\uA97C\\uA984-\\uA9B2\\uA9CF\\uAA00-\\uAA28]|[\\uAA40-\\uAA42\\uAA44-\\uAA4B\\uAA60-\\uAA76\\uAA7A\\uAA80-\\uAAAF\\uAAB1\\uAAB5]|[\\uAAB6\\uAAB9-\\uAABD\\uAAC0\\uAAC2\\uAADB-\\uAADD\\uAAE0-\\uAAEA\\uAAF2-\\uAAF4]|[\\uAB01-\\uAB06\\uAB09-\\uAB0E\\uAB11-\\uAB16\\uAB20-\\uAB26\\uAB28-\\uAB2E]|[\\uABC0-\\uABE2\\uAC00-\\uD7A3\\uD7B0-\\uD7C6\\uD7CB-\\uD7FB\\uF900-\\uFA6D]|[\\uFA70-\\uFAD9\\uFB00-\\uFB06\\uFB13-\\uFB17\\uFB1D\\uFB1F-\\uFB28\\uFB2A-\\uFB36]|[\\uFB38-\\uFB3C\\uFB3E\\uFB40\\uFB41\\uFB43\\uFB44\\uFB46-\\uFBB1\\uFBD3-\\uFD3D]|[\\uFD50-\\uFD8F\\uFD92-\\uFDC7\\uFDF0-\\uFDFB\\uFE70-\\uFE74\\uFE76-\\uFEFC]|[\\uFF21-\\uFF3A\\uFF41-\\uFF5A\\uFF66-\\uFFBE\\uFFC2-\\uFFC7\\uFFCA-\\uFFCF]|[\\uFFD2-\\uFFD7\\uFFDA-\\uFFDC])",
-      "",
+    @jison.Regex(
+      re"^accTitle[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
     ),
-    ("^(?:\\|)", ""),
-    ("^(?:\\|)", ""),
-    ("^(?:\\))", ""),
-    ("^(?:\\()", ""),
-    ("^(?:\\])", ""),
-    ("^(?:\\[)", ""),
-    ("^(?:(\\}))", ""),
-    ("^(?:\\{)", ""),
-    ("^(?:%%(?!\\{)[^\\n]*)", ""),
-    ("^(?:(?:[^\\[\\]\\(\\)\\{\\}\\|\\\"%]+|(?!))+)", ""),
-    ("^(?:\")", ""),
-    ("^(?:(\\r?\\n)+)", ""),
-    ("^(?:\\s)", ""),
-    ("^(?:$)", ""),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^accDescr[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*:[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[^\n]*"),
+    @jison.Regex(
+      re"^accDescr[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*[{][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(re"^[}]"),
+    @jison.Regex(re"^[^}]*"),
+    @jison.Literal("@{"),
+    @jison.Regex(re"^[\"]"),
+    @jison.Regex(re"^[\"]"),
+    @jison.Regex(re"^[^\"]+"),
+    @jison.Regex(re"^[^}\^\"]+"),
+    @jison.Literal("}"),
+    @jison.Regex(
+      re"^call[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(
+      re"^\([ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*\)",
+    ),
+    @jison.Literal("("),
+    @jison.Regex(re"^[^(]*"),
+    @jison.Literal(")"),
+    @jison.Regex(re"^[^)]*"),
+    @jison.Regex(re"^[^`\"]+"),
+    @jison.Regex(re"^[`][\"]"),
+    @jison.Regex(re"^[\"][`]"),
+    @jison.Regex(re"^[^\"]+"),
+    @jison.Regex(re"^[\"]"),
+    @jison.Regex(re"^[\"]"),
+    @jison.Word("style"),
+    @jison.Word("default"),
+    @jison.Word("linkStyle"),
+    @jison.Word("interpolate"),
+    @jison.Word("classDef"),
+    @jison.Word("class"),
+    @jison.Regex(
+      re"^href[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+    ),
+    @jison.Regex(
+      re"^click[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}\n]",
+    ),
+    @jison.Regex(
+      re"^[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}\n]*",
+    ),
+    @jison.Word("agentflow-beta"),
+    @jison.Word("flow"),
+    @jison.Word("connector"),
+    // ^(?:global\b[ \t]*) ()
+    @jison.Matcher(rest => match_af_word_hspaces("global", rest)),
+    // ^(?:end\b[ \t]*) ()
+    @jison.Matcher(rest => match_af_word_hspaces("end", rest)),
+    @jison.Word("_self"),
+    @jison.Word("_blank"),
+    @jison.Word("_parent"),
+    @jison.Word("_top"),
+    @jison.Regex(
+      re"^(?:\r?\n)*[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*\n",
+    ),
+    // ^(?:\s*LR\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*LR",
+    ),
+    // ^(?:\s*RL\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*RL",
+    ),
+    // ^(?:\s*TB\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*TB",
+    ),
+    // ^(?:\s*BT\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*BT",
+    ),
+    // ^(?:\s*TD\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*TD",
+    ),
+    // ^(?:\s*BR\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*BR",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*<",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*>",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*\^",
+    ),
+    // ^(?:\s*v\b) ()
+    @jison.RegexWord(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*v",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*direction[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+TB[^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*direction[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+BT[^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*direction[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+RL[^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*direction[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+LR[^\n]*",
+    ),
+    @jison.Regex(
+      re"^[^\n\r\u{2028}\u{2029}]*direction[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]+TD[^\n]*",
+    ),
+    // ^(?:[^\s"]+@(?=[^{"])) ()
+    @jison.Matcher(match_af_link_id),
+    @jison.Regex(re"^[0-9]+"),
+    @jison.Literal("#"),
+    @jison.Literal(":::"),
+    @jison.Literal(":"),
+    @jison.Literal("&"),
+    @jison.Literal(";"),
+    @jison.Literal(","),
+    @jison.Literal("*"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*--+[x>][ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*--[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:[^-]|-(?!-)+) ()
+    @jison.Matcher(match_af_not_double_dash),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*-\.+-[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*",
+    ),
+    // ^(?:%%(?!\{)[^\n]*) ()
+    @jison.Matcher(match_af_comment),
+    @jison.Regex(re"^[\-/)][)]"),
+    @jison.Regex(re"^(?:[^()\[\]{}]|!\)+)"),
+    @jison.Literal("(-"),
+    @jison.Literal("])"),
+    @jison.Literal("(["),
+    @jison.Literal("]]"),
+    @jison.Literal("[["),
+    @jison.Literal("[|"),
+    @jison.Literal(">"),
+    @jison.Literal(")]"),
+    @jison.Literal("[("),
+    @jison.Literal(")))"),
+    @jison.Literal("((("),
+    // ^(?:%%(?!\{)[^\n]*) ()
+    @jison.Matcher(match_af_comment),
+    // Original JS: ^(?:[\\(?=\])][\]]) — (?=\]) is literally inside the character class
+    @jison.Regex(re"^[\\(?=\])][\]]"),
+    // ^(?:\/(?=\])\]) ()
+    @jison.Literal("/]"),
+    // ^(?:\/(?!\])|\\(?!\])|(?:[^\\\[\]\(\)\{\}\/%]+|(?!))+) ()
+    @jison.Matcher(match_af_slash_or_text),
+    @jison.Literal("[/"),
+    @jison.Literal("[\\"),
+    @jison.Literal("<"),
+    @jison.Literal(">"),
+    @jison.Literal("^"),
+    @jison.Literal("\\|"),
+    @jison.Word("v"),
+    @jison.Literal("*"),
+    @jison.Literal("#"),
+    @jison.Literal("&"),
+    // ^(?:[ \t]*%%(?!\{)[^\n]*) ()
+    @jison.Matcher(match_af_indented_comment),
+    // ^(?:([A-Za-z0-9!\"\#$%&'*+\.`?\\_\/]|-(?=[^\>\-\.])|(?!))+) ()
+    @jison.Matcher(match_af_alpha),
+    @jison.Literal("-"),
+    @jison.Regex(
+      re"^(?:[\u{aa}\u{b5}\u{ba}\u{c0}-\u{d6}\u{d8}-\u{f6}]|[\u{f8}-\u{2c1}\u{2c6}-\u{2d1}\u{2e0}-\u{2e4}\u{2ec}\u{2ee}\u{370}-\u{374}\u{376}\u{377}]|[\u{37a}-\u{37d}\u{386}\u{388}-\u{38a}\u{38c}\u{38e}-\u{3a1}\u{3a3}-\u{3f5}]|[\u{3f7}-\u{481}\u{48a}-\u{527}\u{531}-\u{556}\u{559}\u{561}-\u{587}\u{5d0}-\u{5ea}]|[\u{5f0}-\u{5f2}\u{620}-\u{64a}\u{66e}\u{66f}\u{671}-\u{6d3}\u{6d5}\u{6e5}\u{6e6}\u{6ee}]|[\u{6ef}\u{6fa}-\u{6fc}\u{6ff}\u{710}\u{712}-\u{72f}\u{74d}-\u{7a5}\u{7b1}\u{7ca}-\u{7ea}]|[\u{7f4}\u{7f5}\u{7fa}\u{800}-\u{815}\u{81a}\u{824}\u{828}\u{840}-\u{858}\u{8a0}]|[\u{8a2}-\u{8ac}\u{904}-\u{939}\u{93d}\u{950}\u{958}-\u{961}\u{971}-\u{977}]|[\u{979}-\u{97f}\u{985}-\u{98c}\u{98f}\u{990}\u{993}-\u{9a8}\u{9aa}-\u{9b0}\u{9b2}]|[\u{9b6}-\u{9b9}\u{9bd}\u{9ce}\u{9dc}\u{9dd}\u{9df}-\u{9e1}\u{9f0}\u{9f1}\u{a05}-\u{a0a}]|[\u{a0f}\u{a10}\u{a13}-\u{a28}\u{a2a}-\u{a30}\u{a32}\u{a33}\u{a35}\u{a36}\u{a38}\u{a39}]|[\u{a59}-\u{a5c}\u{a5e}\u{a72}-\u{a74}\u{a85}-\u{a8d}\u{a8f}-\u{a91}\u{a93}-\u{aa8}]|[\u{aaa}-\u{ab0}\u{ab2}\u{ab3}\u{ab5}-\u{ab9}\u{abd}\u{ad0}\u{ae0}\u{ae1}\u{b05}-\u{b0c}]|[\u{b0f}\u{b10}\u{b13}-\u{b28}\u{b2a}-\u{b30}\u{b32}\u{b33}\u{b35}-\u{b39}\u{b3d}\u{b5c}]|[\u{b5d}\u{b5f}-\u{b61}\u{b71}\u{b83}\u{b85}-\u{b8a}\u{b8e}-\u{b90}\u{b92}-\u{b95}\u{b99}]|[\u{b9a}\u{b9c}\u{b9e}\u{b9f}\u{ba3}\u{ba4}\u{ba8}-\u{baa}\u{bae}-\u{bb9}\u{bd0}]|[\u{c05}-\u{c0c}\u{c0e}-\u{c10}\u{c12}-\u{c28}\u{c2a}-\u{c33}\u{c35}-\u{c39}\u{c3d}]|[\u{c58}\u{c59}\u{c60}\u{c61}\u{c85}-\u{c8c}\u{c8e}-\u{c90}\u{c92}-\u{ca8}\u{caa}-\u{cb3}]|[\u{cb5}-\u{cb9}\u{cbd}\u{cde}\u{ce0}\u{ce1}\u{cf1}\u{cf2}\u{d05}-\u{d0c}\u{d0e}-\u{d10}]|[\u{d12}-\u{d3a}\u{d3d}\u{d4e}\u{d60}\u{d61}\u{d7a}-\u{d7f}\u{d85}-\u{d96}\u{d9a}-\u{db1}]|[\u{db3}-\u{dbb}\u{dbd}\u{dc0}-\u{dc6}\u{e01}-\u{e30}\u{e32}\u{e33}\u{e40}-\u{e46}\u{e81}]|[\u{e82}\u{e84}\u{e87}\u{e88}\u{e8a}\u{e8d}\u{e94}-\u{e97}\u{e99}-\u{e9f}\u{ea1}-\u{ea3}]|[\u{ea5}\u{ea7}\u{eaa}\u{eab}\u{ead}-\u{eb0}\u{eb2}\u{eb3}\u{ebd}\u{ec0}-\u{ec4}\u{ec6}]|[\u{edc}-\u{edf}\u{f00}\u{f40}-\u{f47}\u{f49}-\u{f6c}\u{f88}-\u{f8c}\u{1000}-\u{102a}]|[\u{103f}\u{1050}-\u{1055}\u{105a}-\u{105d}\u{1061}\u{1065}\u{1066}\u{106e}-\u{1070}\u{1075}-\u{1081}]|[\u{108e}\u{10a0}-\u{10c5}\u{10c7}\u{10cd}\u{10d0}-\u{10fa}\u{10fc}-\u{1248}\u{124a}-\u{124d}]|[\u{1250}-\u{1256}\u{1258}\u{125a}-\u{125d}\u{1260}-\u{1288}\u{128a}-\u{128d}\u{1290}-\u{12b0}]|[\u{12b2}-\u{12b5}\u{12b8}-\u{12be}\u{12c0}\u{12c2}-\u{12c5}\u{12c8}-\u{12d6}\u{12d8}-\u{1310}]|[\u{1312}-\u{1315}\u{1318}-\u{135a}\u{1380}-\u{138f}\u{13a0}-\u{13f4}\u{1401}-\u{166c}]|[\u{166f}-\u{167f}\u{1681}-\u{169a}\u{16a0}-\u{16ea}\u{1700}-\u{170c}\u{170e}-\u{1711}]|[\u{1720}-\u{1731}\u{1740}-\u{1751}\u{1760}-\u{176c}\u{176e}-\u{1770}\u{1780}-\u{17b3}\u{17d7}]|[\u{17dc}\u{1820}-\u{1877}\u{1880}-\u{18a8}\u{18aa}\u{18b0}-\u{18f5}\u{1900}-\u{191c}]|[\u{1950}-\u{196d}\u{1970}-\u{1974}\u{1980}-\u{19ab}\u{19c1}-\u{19c7}\u{1a00}-\u{1a16}]|[\u{1a20}-\u{1a54}\u{1aa7}\u{1b05}-\u{1b33}\u{1b45}-\u{1b4b}\u{1b83}-\u{1ba0}\u{1bae}\u{1baf}]|[\u{1bba}-\u{1be5}\u{1c00}-\u{1c23}\u{1c4d}-\u{1c4f}\u{1c5a}-\u{1c7d}\u{1ce9}-\u{1cec}]|[\u{1cee}-\u{1cf1}\u{1cf5}\u{1cf6}\u{1d00}-\u{1dbf}\u{1e00}-\u{1f15}\u{1f18}-\u{1f1d}]|[\u{1f20}-\u{1f45}\u{1f48}-\u{1f4d}\u{1f50}-\u{1f57}\u{1f59}\u{1f5b}\u{1f5d}\u{1f5f}-\u{1f7d}]|[\u{1f80}-\u{1fb4}\u{1fb6}-\u{1fbc}\u{1fbe}\u{1fc2}-\u{1fc4}\u{1fc6}-\u{1fcc}\u{1fd0}-\u{1fd3}]|[\u{1fd6}-\u{1fdb}\u{1fe0}-\u{1fec}\u{1ff2}-\u{1ff4}\u{1ff6}-\u{1ffc}\u{2071}\u{207f}]|[\u{2090}-\u{209c}\u{2102}\u{2107}\u{210a}-\u{2113}\u{2115}\u{2119}-\u{211d}\u{2124}\u{2126}\u{2128}]|[\u{212a}-\u{212d}\u{212f}-\u{2139}\u{213c}-\u{213f}\u{2145}-\u{2149}\u{214e}\u{2183}\u{2184}]|[\u{2c00}-\u{2c2e}\u{2c30}-\u{2c5e}\u{2c60}-\u{2ce4}\u{2ceb}-\u{2cee}\u{2cf2}\u{2cf3}]|[\u{2d00}-\u{2d25}\u{2d27}\u{2d2d}\u{2d30}-\u{2d67}\u{2d6f}\u{2d80}-\u{2d96}\u{2da0}-\u{2da6}]|[\u{2da8}-\u{2dae}\u{2db0}-\u{2db6}\u{2db8}-\u{2dbe}\u{2dc0}-\u{2dc6}\u{2dc8}-\u{2dce}]|[\u{2dd0}-\u{2dd6}\u{2dd8}-\u{2dde}\u{2e2f}\u{3005}\u{3006}\u{3031}-\u{3035}\u{303b}\u{303c}]|[\u{3041}-\u{3096}\u{309d}-\u{309f}\u{30a1}-\u{30fa}\u{30fc}-\u{30ff}\u{3105}-\u{312d}]|[\u{3131}-\u{318e}\u{31a0}-\u{31ba}\u{31f0}-\u{31ff}\u{3400}-\u{4db5}\u{4e00}-\u{9fcc}]|[\u{a000}-\u{a48c}\u{a4d0}-\u{a4fd}\u{a500}-\u{a60c}\u{a610}-\u{a61f}\u{a62a}\u{a62b}]|[\u{a640}-\u{a66e}\u{a67f}-\u{a697}\u{a6a0}-\u{a6e5}\u{a717}-\u{a71f}\u{a722}-\u{a788}]|[\u{a78b}-\u{a78e}\u{a790}-\u{a793}\u{a7a0}-\u{a7aa}\u{a7f8}-\u{a801}\u{a803}-\u{a805}]|[\u{a807}-\u{a80a}\u{a80c}-\u{a822}\u{a840}-\u{a873}\u{a882}-\u{a8b3}\u{a8f2}-\u{a8f7}\u{a8fb}]|[\u{a90a}-\u{a925}\u{a930}-\u{a946}\u{a960}-\u{a97c}\u{a984}-\u{a9b2}\u{a9cf}\u{aa00}-\u{aa28}]|[\u{aa40}-\u{aa42}\u{aa44}-\u{aa4b}\u{aa60}-\u{aa76}\u{aa7a}\u{aa80}-\u{aaaf}\u{aab1}\u{aab5}]|[\u{aab6}\u{aab9}-\u{aabd}\u{aac0}\u{aac2}\u{aadb}-\u{aadd}\u{aae0}-\u{aaea}\u{aaf2}-\u{aaf4}]|[\u{ab01}-\u{ab06}\u{ab09}-\u{ab0e}\u{ab11}-\u{ab16}\u{ab20}-\u{ab26}\u{ab28}-\u{ab2e}]|[\u{abc0}-\u{abe2}\u{ac00}-\u{d7a3}\u{d7b0}-\u{d7c6}\u{d7cb}-\u{d7fb}\u{f900}-\u{fa6d}]|[\u{fa70}-\u{fad9}\u{fb00}-\u{fb06}\u{fb13}-\u{fb17}\u{fb1d}\u{fb1f}-\u{fb28}\u{fb2a}-\u{fb36}]|[\u{fb38}-\u{fb3c}\u{fb3e}\u{fb40}\u{fb41}\u{fb43}\u{fb44}\u{fb46}-\u{fbb1}\u{fbd3}-\u{fd3d}]|[\u{fd50}-\u{fd8f}\u{fd92}-\u{fdc7}\u{fdf0}-\u{fdfb}\u{fe70}-\u{fe74}\u{fe76}-\u{fefc}]|[\u{ff21}-\u{ff3a}\u{ff41}-\u{ff5a}\u{ff66}-\u{ffbe}\u{ffc2}-\u{ffc7}\u{ffca}-\u{ffcf}]|[\u{ffd2}-\u{ffd7}\u{ffda}-\u{ffdc}])",
+    ),
+    @jison.Literal("|"),
+    @jison.Literal("|"),
+    @jison.Literal(")"),
+    @jison.Literal("("),
+    @jison.Literal("]"),
+    @jison.Literal("["),
+    @jison.Regex(re"^(?:[}])"),
+    @jison.Literal("{"),
+    // ^(?:%%(?!\{)[^\n]*) ()
+    @jison.Matcher(match_af_comment),
+    @jison.Regex(re"^[^\[\](){}|\"%]+"),
+    @jison.Literal("\""),
+    @jison.Regex(re"^(?:\r?\n)+"),
+    @jison.Regex(
+      re"^[ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]",
+    ),
+    @jison.Eof,
   ],
   conditions={
     "shapeDataEndBracket": [
