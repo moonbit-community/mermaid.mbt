@@ -13,43 +13,53 @@ pub(all) suberror Unsupported {
 }
 
 ///|
-let blank_runs : @jsregex.Regex = regex("[\\t ]{2,}")
+let blank_runs : @string.Regex = re"[\t ]{2,}"
 
 ///|
 /// Single-line `title`, `accTitle` and `accDescr` values: trimmed, with
 /// runs of blanks collapsed.
-fn single_line(text : String) -> String {
-  blank_runs.replace_all(@journeycommon.js_trim(text), _ => " ")
+fn single_line(text : StringView) -> String {
+  blank_runs.replace_by(text.trim(chars=JS_WS_CHARS), _ => " ").to_owned()
 }
 
 ///|
 /// The common value converter reads `accTitle` and `accDescr` tokens again
 /// with its own patterns.
-let acc_title_pattern : @jsregex.Regex = regex("accTitle[\\t ]*:([^\\n\\r]*)")
+let acc_title_pattern : @string.Regex = re"accTitle[\t ]*:([^\n\r]*)"
 
 ///|
-let acc_descr_pattern : @jsregex.Regex = regex(
-  "accDescr(?:[\\t ]*:([^\\n\\r]*)|\\s*{([^}]*)})",
-)
+// Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
+// does not provide `\s`.
+let acc_descr_pattern : @string.Regex = re"accDescr(?:[\t ]*:([^\n\r]*)|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*[{]([^}]*)[}])"
 
 ///|
-fn multiline(source : String) -> @jsregex.Regex {
-  try! @jsregex.Regex::compile(source, flags="gm")
-}
+// Equivalent to JS `/^\s*/gm` (only matching non-empty runs).
+let multiline_leading_ws : @string.Regex = re"(^|[\n\r\u2028\u2029])[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
+// Equivalent to JS `/\s+$/gm`.
+let multiline_trailing_ws : @string.Regex = re"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+($|[\n\r\u2028\u2029])"
+
+///|
+let blank_lines : @string.Regex = re"[\n\r]{2,}"
 
 ///|
 /// The value of an ACC_TITLE or ACC_DESCR token: one line, or the lines of
 /// a `{ ... }` block without their indentation and blank lines.
-fn metadata_value(pattern : @jsregex.Regex, token : String) -> String {
-  guard pattern.exec(token) is Some(found) else { return "" }
+fn metadata_value(pattern : @string.Regex, token : String) -> String {
+  guard pattern.execute(token) is Some(found) else { return "" }
   if found.group(1) is Some(line) {
     return single_line(line)
   }
   guard found.group(2) is Some(block) else { return "" }
-  let block = multiline("^\\s*").replace_all(block, _ => "")
-  let block = multiline("\\s+$").replace_all(block, _ => "")
-  let block = blank_runs.replace_all(block, _ => " ")
-  multiline("[\\n\\r]{2,}").replace_all(block, _ => "\n")
+  let block = multiline_leading_ws.replace_by(block, m => {
+    m.group(1).unwrap_or("")
+  })
+  let block = multiline_trailing_ws.replace_by(block, m => {
+    m.group(1).unwrap_or("")
+  })
+  let block = blank_runs.replace_by(block, _ => " ")
+  blank_lines.replace_by(block, _ => "\n").to_owned()
 }
 
 ///|
@@ -91,7 +101,7 @@ pub fn parse(source : String) -> TreeView raise {
       token.text[1:token.text.length() - 1].to_owned()
     } else if tokens.accept("BARE_NAME") is Some(token) {
       // Blanks at the end are not part of the name; those inside are.
-      regex("[\\t ]+$").replace(token.text, _ => "")
+      token.text.trim_end(chars="\t ").to_owned()
     } else {
       tokens.fail("Expecting a QUOTED_NAME or a BARE_NAME")
     }
