@@ -111,3 +111,16 @@ test "what the lexer and the grammar refuse" {
   // A title takes the rest of its line.
   inspect(outline("cynefin-beta\n  title T complex\n"), content="")
 }
+
+///|
+test "metadata_value parity for empty title, accTitle, and multiline accDescr" {
+  inspect(metadata_value(title_pattern, "title"), content="")
+  inspect(metadata_value(title_pattern, "title  A\t\tB  "), content="A B")
+  inspect(metadata_value(acc_title_pattern, "accTitle:  X   Y "), content="X Y")
+  inspect(
+    metadata_value(
+      acc_descr_pattern, "accDescr {\r\n\r\n  first  line  \r\n\r\n  second\t\tline  \u{2028}  third  \n  }",
+    ),
+    content="first line\rsecond line\u{2028}third",
+  )
+}
