@@ -22,53 +22,97 @@ fn code_point_at(text : String, at : Int32) -> (Int32, Int32) {
 /// closes nothing, and references to known links likewise.
 fn MdLexer::masked(self : MdLexer, source : String) -> String {
   let mut masked = source
-  let replace = (text : String, start : Int32, end : Int32, fill : String) => {
-    js_slice(text, 0, start) + fill + js_slice(text, end, text.length())
+  let write_brackets = (out : StringBuilder, length : Int32) => {
+    out.write_char('[')
+    for _ in 0..<(length - 2) {
+      out.write_char('a')
+    }
+    out.write_char(']')
   }
-  let brackets = (length : Int32) => "[\{"a".repeat(length - 2)}]"
-  if !self.links.is_empty() {
+  if !self.links.is_empty() && masked.contains_char(']') {
+    let ref_close = build_ref_close_table(masked)
+    let link_close = build_link_close_table(masked, ref_close)
+    let next_non_ws = build_next_non_ws_table(masked)
+    let out = StringBuilder(capacity=masked.length())
+    let mut copied = 0
     let mut from = 0
-    while inline_reflink_search.exec(masked, from~) is Some(found) {
-      from = found.end
-      let text = found.text()
+    let mut changed = false
+    while find_inline_reflink_search_with_tables(
+            masked, from, ref_close, link_close, next_non_ws,
+          )
+          is Some((start, end)) {
+      from = end
+      let text = masked.exact_view(start~, end~).to_owned()
       let label = match text.rev_find("[") {
         Some(at) => js_slice(text, at + 1, text.length() - 1)
         None => js_slice(text, 0, text.length() - 1)
       }
       if self.links.contains(label) {
-        masked = replace(
-          masked,
-          found.start,
-          found.end,
-          brackets(text.length()),
-        )
+        out.write_view(masked.exact_view(start=copied, end=start))
+        write_brackets(out, end - start)
+        copied = end
+        changed = true
       }
+    }
+    if changed {
+      out.write_view(masked.exact_view(start=copied, end=masked.length()))
+      masked = out.to_string()
     }
   }
   // `/\\([\p{P}\p{S}])/gu`, each match written `++`; the search goes on
-  // where the match ended in the text before the change.
-  let mut from = 0
-  while from < masked.length() {
-    let c = masked.code_unit_at(from).to_int()
-    if c == '\\'.to_int() && from + 1 < masked.length() {
-      let (next, width) = code_point_at(masked, from + 1)
-      if is_punct_or_symbol(next) {
-        masked = replace(masked, from, from + 1 + width, "++")
-        from = from + 1 + width
-        continue
+  // where the match ended in the text before the change (when an astral
+  // character of width 2 shrinks the string by 1 code unit, advancing `from`
+  // by `width - 1` mirrors marked's `lastIndex` on the shortened string).
+  if masked.contains_char('\\') {
+    let n = masked.length()
+    let out = StringBuilder(capacity=n)
+    let mut copied = 0
+    let mut from = 0
+    let mut changed = false
+    while from < n {
+      if code_at(masked, from) == '\\'.to_int() && from + 1 < n {
+        let (next, width) = code_point_at(masked, from + 1)
+        if is_punct_or_symbol(next) {
+          out.write_view(masked.exact_view(start=copied, end=from))
+          out.write_string("++")
+          copied = from + 1 + width
+          from = copied + (width - 1)
+          changed = true
+          continue
+        }
       }
+      from += 1
     }
-    from += 1
+    if changed {
+      out.write_view(masked.exact_view(start=copied, end=n))
+      masked = out.to_string()
+    }
   }
-  let mut from = 0
-  while inline_block_skip.exec(masked, from~) is Some(found) {
-    from = found.end
-    masked = replace(
-      masked,
-      found.start,
-      found.end,
-      brackets(found.end - found.start),
-    )
+  let mut has_block_skip_char = false
+  for i in 0..<masked.length() {
+    let c = code_at(masked, i)
+    if c == '['.to_int() || c == '`'.to_int() || c == '<'.to_int() {
+      has_block_skip_char = true
+      break
+    }
+  }
+  if has_block_skip_char {
+    let n = masked.length()
+    let out = StringBuilder(capacity=n)
+    let mut copied = 0
+    let mut from = 0
+    let mut changed = false
+    while find_inline_block_skip(masked, from) is Some((start, end)) {
+      from = end
+      out.write_view(masked.exact_view(start=copied, end=start))
+      write_brackets(out, end - start)
+      copied = end
+      changed = true
+    }
+    if changed {
+      out.write_view(masked.exact_view(start=copied, end=n))
+      masked = out.to_string()
+    }
   }
   masked
 }
@@ -92,6 +136,7 @@ fn MdLexer::inline_tokens(self : MdLexer, source : String) -> Array[MdToken] {
 /// `inline_tokens` one level down.
 fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
   let masked = self.masked(source)
+  let cache = InlineScanCache::new(source)
   let tokens : Array[MdToken] = []
   let push_text = (text : String) => {
     match tokens.last() {
@@ -111,25 +156,23 @@ fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
       previous = -1
     }
     after_text = false
-    if inline_escape.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      tokens.push(
-        MdEscape(found.group(1).unwrap_or("").get_char(0).unwrap_or('\\')),
-      )
+    if match_inline_escape(source, pos) is Some((escaped, end)) {
+      pos = end
+      tokens.push(MdEscape(escaped))
       continue
     }
-    if inline_tag.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      let raw = found.text()
-      if !self.in_link && a_tag_start.match_prefix(raw) is Some(_) {
+    if match_inline_tag(source, pos, cache) is Some(end) {
+      let raw = source.exact_view(start=pos, end~).to_owned()
+      pos = end
+      if !self.in_link && is_a_tag_start(raw) {
         self.in_link = true
-      } else if self.in_link && a_tag_end.match_prefix(raw) is Some(_) {
+      } else if self.in_link && is_a_tag_end(raw) {
         self.in_link = false
       }
       tokens.push(MdHtml(raw))
       continue
     }
-    if link_raw(source, pos) is Some(raw) {
+    if link_raw(source, pos, cache) is Some(raw) {
       pos += raw.length()
       self.in_link = false
       tokens.push(MdRaw(raw))
@@ -155,10 +198,13 @@ fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
     // Code spans, line breaks, strikethroughs and autolinks are written
     // out as they stand.
     let mut raw = false
-    for rule in [inline_code, inline_br, inline_del, inline_autolink] {
-      if rule.match_prefix(source, from=pos) is Some(found) {
-        pos = found.end
-        tokens.push(MdRaw(found.text()))
+    for
+      rule in [
+        match_inline_code, match_inline_br, match_inline_del, match_inline_autolink,
+      ] {
+      if rule(source, pos, cache) is Some(end) {
+        tokens.push(MdRaw(source.exact_view(start=pos, end~).to_owned()))
+        pos = end
         raw = true
         break
       }
@@ -166,19 +212,20 @@ fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
     if raw {
       continue
     }
-    if !self.in_link && url_raw(source, pos) is Some(raw) {
+    if !self.in_link && url_raw(source, pos, cache) is Some(raw) {
       pos += raw.length()
       tokens.push(MdRaw(raw))
       continue
     }
-    if inline_text.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      let last = source.code_unit_at(found.end - 1).to_int()
+    if match_inline_text(source, pos, cache) is Some(end) {
+      let text = source.exact_view(start=pos, end~).to_owned()
+      pos = end
+      let last = source.code_unit_at(end - 1).to_int()
       if last != '_'.to_int() {
         previous = last
       }
       after_text = true
-      push_text(found.text())
+      push_text(text)
       continue
     }
     break
@@ -189,12 +236,11 @@ fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
 ///|
 /// The raw text of a link at `pos`: marked's `link` tokenizer, which cuts
 /// the destination at its first unbalanced parenthesis.
-fn link_raw(source : String, pos : Int32) -> String? {
-  guard inline_link.match_prefix(source, from=pos) is Some(found) else {
+fn link_raw(source : String, pos : Int32, cache : InlineScanCache) -> String? {
+  guard match_inline_link(source, pos, cache) is Some((end, text_len, href)) else {
     return None
   }
-  let raw = found.text()
-  let href = found.group(2).unwrap_or("")
+  let raw = source.exact_view(start=pos, end~).to_owned()
   let trimmed = js_trim_text(href)
   if trimmed.has_prefix("<") {
     if !trimmed.has_suffix(">") {
@@ -232,7 +278,7 @@ fn link_raw(source : String, pos : Int32) -> String? {
   }
   if close > -1 {
     let start = if raw.has_prefix("!") { 5 } else { 4 }
-    let length = start + found.group(1).unwrap_or("").length() + close
+    let length = start + text_len + close
     Some(js_trim_text(js_slice(raw, 0, length)))
   } else {
     Some(raw)
@@ -247,48 +293,34 @@ fn MdLexer::reflink(
   source : String,
   pos : Int32,
 ) -> (String, Bool)? {
-  let found = match inline_reflink.match_prefix(source, from=pos) {
-    Some(found) => found
+  let (end, label) = match match_inline_reflink(source, pos) {
+    Some((end, g1, g2)) => (end, if g2 != "" { g2 } else { g1 })
     None =>
-      match inline_nolink.match_prefix(source, from=pos) {
-        Some(found) => found
+      match match_inline_nolink(source, pos) {
+        Some((end, g1)) => (end, g1)
         None => return None
       }
   }
-  let label = match found.group(2) {
-    Some(label) if label != "" => label
-    _ => found.group(1).unwrap_or("")
-  }
-  let label = js_space_runs.replace_all(label, _ => " ").to_lower()
+  let label = collapse_js_spaces(label).to_lower()
   if self.links.contains(label) {
-    Some((found.text(), true))
+    Some((source.exact_view(start=pos, end~).to_owned(), true))
   } else {
-    Some((js_slice(found.text(), 0, 1), false))
+    Some((source.exact_view(start=pos, end=pos + 1).to_owned(), false))
   }
 }
 
 ///|
 /// The raw text of a bare URL or e-mail address at `pos`: marked's `url`
 /// tokenizer, which leaves trailing punctuation out of a URL.
-fn url_raw(source : String, pos : Int32) -> String? {
-  guard inline_url.match_prefix(source, from=pos) is Some(found) else {
+fn url_raw(source : String, pos : Int32, cache : InlineScanCache) -> String? {
+  guard match_inline_url(source, pos, cache) is Some((end, is_email)) else {
     return None
   }
-  if found.group(2) == Some("@") {
-    return Some(found.text())
+  let raw = source.exact_view(start=pos, end~).to_owned()
+  if is_email {
+    return Some(raw)
   }
-  let mut raw = found.text()
-  while true {
-    let before = raw
-    raw = match inline_backpedal.exec(raw) {
-      Some(found) => found.text()
-      None => ""
-    }
-    if raw == before {
-      break
-    }
-  }
-  Some(raw)
+  Some(backpedal_url(raw))
 }
 
 ///|
