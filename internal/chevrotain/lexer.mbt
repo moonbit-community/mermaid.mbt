@@ -17,18 +17,23 @@ fn Grammar::match_at(
   self : Grammar,
   index : Int32,
   text : String,
+  rest : StringView,
   offset : Int32,
   custom : (String, String, Int32) -> Int32?,
 ) -> Int32? {
   let token = self.tokens[index]
-  if token.custom {
-    return custom(token.name, text, offset)
+  match token.pattern {
+    Literal(lit) => if rest.has_prefix(lit) { Some(lit.length()) } else { None }
+    Regex(regex) =>
+      match regex.execute(rest) {
+        Some(found) if found.before().is_empty() =>
+          Some(found.content().length())
+        _ => None
+      }
+    Matcher(f) => f(rest)
+    Custom => custom(token.name, text, offset)
+    Category => None
   }
-  guard token.regex is Some(regex) else { return None }
-  guard regex.match_prefix(text, from=offset) is Some(found) else {
-    return None
-  }
-  Some(found.end - found.start)
 }
 
 ///|
@@ -51,14 +56,16 @@ pub fn Grammar::tokenize(
     guard self.modes.get(modes[modes.length() - 1]) is Some(candidates) else {
       raise ParseError(message="unknown lexer mode", offset~)
     }
+    let rest = text[offset:]
     let mut found : (Int32, Int32)? = None
     for index in candidates {
-      guard self.match_at(index, text, offset, custom) is Some(matched) else {
+      guard self.match_at(index, text, rest, offset, custom) is Some(matched) else {
         continue
       }
       found = Some((index, matched))
       for alternative in self.tokens[index].longer_alt {
-        if self.match_at(alternative, text, offset, custom) is Some(longer) &&
+        if self.match_at(alternative, text, rest, offset, custom)
+          is Some(longer) &&
           longer > matched {
           found = Some((alternative, longer))
           break
