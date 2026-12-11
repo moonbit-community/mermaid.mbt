@@ -5,36 +5,71 @@
 // blanks first.
 
 ///|
+/// Equivalent to JS:
+/// `(?!:::|icon\(|##)[^ \t\n\r"'](?:(?![ \t]+:::[ \t]*[A-Za-z_]|[ \t]+icon\(|[ \t]+##)[^\n\r])*`
+fn match_bare_name(rest : StringView) -> Int32? {
+  if rest.has_prefix(":::") || rest.has_prefix("icon(") || rest.has_prefix("##") {
+    return None
+  }
+  guard rest is [first, ..] &&
+    !(first is (' ' | '\t' | '\n' | '\r' | '"' | '\'')) else {
+    return None
+  }
+  let n = rest.length()
+  let mut pos = first.utf16_len()
+  while pos < n {
+    let u = rest[pos]
+    if u is ('\n' | '\r') {
+      break
+    }
+    if u is (' ' | '\t') {
+      let mut after = pos + 1
+      while after < n && rest[after] is (' ' | '\t') {
+        after += 1
+      }
+      let tail = rest[after:]
+      if tail.has_prefix("icon(") || tail.has_prefix("##") {
+        break
+      }
+      if tail.has_prefix(":::") {
+        let mut k = after + 3
+        while k < n && rest[k] is (' ' | '\t') {
+          k += 1
+        }
+        if k < n && rest[k] is ('A'..<='Z' | 'a'..<='z' | '_') {
+          break
+        }
+      }
+      // Advance past the entire blank run at once (strictly O(line length)).
+      pos = after
+      continue
+    }
+    pos += 1
+  }
+  Some(pos)
+}
+
+///|
 /// `WS` is left out: it never matches, INDENTATION being the same pattern
 /// ahead of it.
 let token_types : Array[@langium.TokenType] = [
   // The keyword must not run into other text (upstream's token builder
   // adds the lookahead), and gives way to a bare name that reads
   // further: `treeView-beta.md` is a name.
-  @langium.terminal_token("treeView-beta", "treeView-beta(?:(?=%%)|(?!\\S))", longer_alt=[
-    "BARE_NAME",
-  ]),
-  @langium.terminal_token(
-    "ACC_DESCR", "[\\t ]*accDescr(?:[\\t ]*:([^\\n\\r]*?(?=%%)|[^\\n\\r]*)|\\s*{([^}]*)})",
+  @langium.diagram_keyword_token("treeView-beta", longer_alt=["BARE_NAME"]),
+  @langium.acc_descr_token(),
+  @langium.acc_title_token(),
+  @langium.title_token(),
+  @langium.regex_token(
+    "CLASS_ANNOTATION", re"^[ \t]+:::[ \t]*[A-Za-z_][0-9A-Za-z_\-]*",
   ),
-  @langium.terminal_token(
-    "ACC_TITLE", "[\\t ]*accTitle[\\t ]*:(?:[^\\n\\r]*?(?=%%)|[^\\n\\r]*)",
+  @langium.regex_token(
+    "ICON_ANNOTATION", re"^[ \t]+icon\([0-9A-Za-z_\-]*(?::[0-9A-Za-z_\-]+)?\)",
   ),
-  @langium.terminal_token(
-    "TITLE", "[\\t ]*title(?:[\\t ][^\\n\\r]*?(?=%%)|[\\t ][^\\n\\r]*|)",
-  ),
-  @langium.terminal_token(
-    "CLASS_ANNOTATION", "[ \\t]+:::[ \\t]*[A-Za-z_][\\w-]*",
-  ),
-  @langium.terminal_token(
-    "ICON_ANNOTATION", "[ \\t]+icon\\([\\w-]*(?::[\\w-]+)?\\)",
-  ),
-  @langium.terminal_token("DESC_ANNOTATION", "[ \\t]+##[^\\n\\r]*"),
-  @langium.terminal_token("INDENTATION", "[ \\t]{1,}"),
-  @langium.terminal_token("QUOTED_NAME", "\"[^\"]*\"|'[^']*'"),
-  @langium.terminal_token("ML_COMMENT", "%%[^\\n]*", hidden=true),
-  @langium.terminal_token("NL", "\\r?\\n", hidden=true),
-  @langium.terminal_token(
-    "BARE_NAME", "(?!:::|icon\\(|##)[^ \\t\\n\\r\"'](?:(?![ \\t]+:::[ \\t]*[A-Za-z_]|[ \\t]+icon\\(|[ \\t]+##)[^\\n\\r])*",
-  ),
+  @langium.regex_token("DESC_ANNOTATION", re"^[ \t]+##[^\n\r]*"),
+  @langium.regex_token("INDENTATION", re"^[ \t]+"),
+  @langium.regex_token("QUOTED_NAME", re"^(?:\"[^\"]*\"|'[^']*')"),
+  @langium.regex_token("ML_COMMENT", re"^%%[^\n]*", hidden=true),
+  @langium.regex_token("NL", re"^\r?\n", hidden=true),
+  @langium.matcher_token("BARE_NAME", match_bare_name),
 ]
