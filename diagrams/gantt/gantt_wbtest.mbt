@@ -182,3 +182,22 @@ test "label widths depend on the scale and, in the last digits, on the position"
   )
   inspect(collapsed("  A   B\t C  "), content="A B C")
 }
+
+///|
+test "regex parity for js whitespace, splits, and anchors" {
+  assert_eq(
+    token_separator.split("feature,a0").map(StringView::to_owned).collect(),
+    ["feature", "a0"],
+  )
+  assert_eq(after_statement.execute("afteru x") is Some(_), false)
+  assert_eq(after_statement.execute("after\u{a0}x") is Some(_), true)
+  assert_eq(after_statement.execute("after\u{0b}x") is Some(_), true)
+  assert_eq(line_break.split("").map(StringView::to_owned).collect(), [""])
+  assert_eq(line_break.split("a<br>").map(StringView::to_owned).collect(), [
+    "a", "",
+  ])
+  assert_eq(line_break.split("<BR/>a").map(StringView::to_owned).collect(), [
+    "", "a",
+  ])
+  assert_eq(tick_interval_pattern.execute("1day\n") is Some(_), false)
+}

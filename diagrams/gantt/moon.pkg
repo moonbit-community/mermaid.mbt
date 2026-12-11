@@ -7,7 +7,6 @@ import {
   "moonbit-community/mermaid/internal/font",
   "moonbit-community/mermaid/internal/jison",
   "moonbit-community/mermaid/internal/jsdate",
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/double",
   "moonbitlang/core/string",

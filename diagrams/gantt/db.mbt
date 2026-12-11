@@ -108,24 +108,21 @@ fn GanttDb::new() -> GanttDb {
 }
 
 ///|
+let js_ws_chars = " \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
+
+///|
+fn js_trim_view(text : StringView) -> StringView {
+  text.trim(chars=js_ws_chars)
+}
+
+///|
 /// JavaScript's `String.prototype.trim`.
 fn js_trim(text : String) -> String {
-  text
-  .trim(
-    chars=" \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}",
-  )
-  .to_owned()
+  js_trim_view(text).to_owned()
 }
 
 ///|
-fn regex(source : String) -> @jsregex.Regex {
-  @jsregex.Regex::compile(source) catch {
-    _ => abort("invalid pattern \{source}")
-  }
-}
-
-///|
-let token_separator : @jsregex.Regex = regex("[\\s,]+")
+let token_separator : @string.Regex = re"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff,]+"
 
 ///|
 /// Add the words of an `includes` or `excludes` statement to a list,
@@ -133,8 +130,8 @@ let token_separator : @jsregex.Regex = regex("[\\s,]+")
 fn merge_tokens(existing : Array[String], text : String) -> Array[String] {
   let merged = existing.copy()
   for token in token_separator.split(text.to_lower()) {
-    if token != "" && !merged.contains(token) {
-      merged.push(token)
+    if !token.is_empty() && !merged.iter().any(m => m[:] == token) {
+      merged.push(token.to_owned())
     }
   }
   merged
@@ -154,11 +151,6 @@ fn GanttDb::find_task(self : GanttDb, id : String) -> Task? {
 }
 
 ///|
-let tags : Array[(String, @jsregex.Regex)] = [
-  "active", "done", "crit", "milestone", "vert",
-].map(tag => (tag, regex("^\\s*\{tag}\\s*$")))
-
-///|
 /// A task statement: `text` is the task's name, `data` what follows it,
 /// colon included.
 fn GanttDb::add_task(
@@ -166,48 +158,59 @@ fn GanttDb::add_task(
   text : String,
   data : String,
 ) -> Unit raise GanttError {
-  let data = match data.strip_prefix(":") {
-    Some(rest) => rest.to_owned()
+  let data : StringView = match data.strip_prefix(":") {
+    Some(rest) => rest
     None => data
   }
-  let fields = data.split(",").map(field => field.to_owned()).collect()
+  let fields = data.split(",").collect()
   // Leading fields that are tags, in any order.
-  let found : Map[String, Bool] = Map([])
-  let mut matched = true
-  while matched {
-    matched = false
-    for (tag, pattern) in tags {
-      // Upstream reads the first field without checking there is one.
-      guard fields.get(0) is Some(first) else {
-        raise GanttError(
-          "Cannot read properties of undefined (reading 'match')",
-        )
-      }
-      if pattern.matches(first) {
-        found[tag] = true
-        fields.remove(0) |> ignore
-        matched = true
-      }
+  let mut active = false
+  let mut done = false
+  let mut crit = false
+  let mut milestone = false
+  let mut vert = false
+  let mut start_idx = 0
+  while true {
+    // Upstream reads the first field without checking there is one.
+    guard fields.get(start_idx) is Some(first) else {
+      raise GanttError("Cannot read properties of undefined (reading 'match')")
     }
+    match js_trim_view(first) {
+      "active" => active = true
+      "done" => done = true
+      "crit" => crit = true
+      "milestone" => milestone = true
+      "vert" => vert = true
+      _ => break
+    }
+    start_idx += 1
   }
-  let fields = fields.map(js_trim)
   let mut id : String? = None
-  let raw = match fields {
+  let raw = match fields[start_idx:] {
     [end] => {
       id = Some(self.next_id())
-      Some((PrevTaskEnd, end))
+      Some((PrevTaskEnd, js_trim_view(end).to_owned()))
     }
     [start, end] => {
       id = Some(self.next_id())
-      Some((StartDate(start), end))
+      Some(
+        (
+          StartDate(js_trim_view(start).to_owned()),
+          js_trim_view(end).to_owned(),
+        ),
+      )
     }
     [name, start, end] => {
-      id = Some(name)
-      Some((StartDate(start), end))
+      id = Some(js_trim_view(name).to_owned())
+      Some(
+        (
+          StartDate(js_trim_view(start).to_owned()),
+          js_trim_view(end).to_owned(),
+        ),
+      )
     }
     _ => None
   }
-  let vert = found.contains("vert")
   let order = if vert {
     -1
   } else {
@@ -222,10 +225,10 @@ fn GanttDb::add_task(
     id,
     prev_task_id: self.last_task_id,
     raw,
-    active: found.contains("active"),
-    done: found.contains("done"),
-    crit: found.contains("crit"),
-    milestone: found.contains("milestone"),
+    active,
+    done,
+    crit,
+    milestone,
     vert,
     classes: [],
     order,
