@@ -48,9 +48,9 @@ import {
   "moonbit-community/mermaid/internal/d3",
   "moonbit-community/mermaid/internal/dayjs",
   "moonbit-community/mermaid/internal/jsdate",
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbit-community/mermaid/internal/sanitizeurl",
   "moonbitlang/core/quickcheck",
+  "moonbitlang/core/string",
 } for "test"
 
 warnings = "-implicit_impl_as_method"

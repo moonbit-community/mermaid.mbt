@@ -2,9 +2,9 @@
 /// Property-based QuickCheck tests (run on `wasm-gc`, `native`, AND `js`).
 ///
 /// Tests the real production functions in `@preprocess`, `@sanitizeurl`,
-/// `@dayjs`, `@d3`, and `@journeycommon` directly with `@quickcheck` (and
-/// against `@jsregex.Regex` references where helpful) so regressions in the
-/// shipped code are caught across all three compilation targets.
+/// `@dayjs`, `@d3`, and `@journeycommon` directly with `@quickcheck` and
+/// independent reference oracles so regressions in the shipped code are caught
+/// across all three compilation targets.
 
 ///|
 let qc_js_ws : Array[Char] = [
@@ -30,13 +30,28 @@ fn gen_from_tokens(
 }
 
 ///|
-fn js_re(source : String, flags~ : String = "") -> @jsregex.Regex {
-  try! @jsregex.Regex::compile(source, flags~)
+fn qc_replace_all(
+  re : @string.Regex,
+  input : String,
+  f : (StringView) -> String,
+) -> String {
+  let buf = StringBuilder(capacity=input.length())
+  let mut from = 0
+  while re.execute(input[from:]) is Some(found) {
+    buf.write_stringview(found.before())
+    buf.write_string(f(found.content()))
+    let step = found.before().length() + found.content().length()
+    if step == 0 {
+      break
+    }
+    from += step
+  }
+  buf.write_stringview(input[from:])
+  buf.to_string()
 }
 
 ///|
 test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
-  let js_trim_re = js_re("^\\s+|\\s+$", flags="g")
   let tokens = [
     "a", "b", " ", "\t", "\n", "\r", "\u{0b}", "\u{0c}", "\u{a0}", "\u{1680}", "\u{2000}",
     "\u{200a}", "\u{2028}", "\u{2029}", "\u{202f}", "\u{205f}", "\u{3000}", "\u{feff}",
@@ -44,7 +59,16 @@ test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
   ]
   for s in gen_from_tokens(tokens, 14).samples(count=300, size=18, seed=201UL) {
     let trimmed = @journeycommon.js_trim(s)
-    let want = js_trim_re.replace_all(s, _ => "")
+    let chars = s.to_array()
+    let mut lo = 0
+    let mut hi = chars.length()
+    while lo < hi && is_qc_js_ws(chars[lo]) {
+      lo += 1
+    }
+    while hi > lo && is_qc_js_ws(chars[hi - 1]) {
+      hi -= 1
+    }
+    let want = String::from_array(chars[lo:hi])
     assert_eq(trimmed, want)
     assert_eq(@journeycommon.js_trim(trimmed), trimmed)
     assert_true(s.contains(trimmed))
@@ -66,14 +90,14 @@ test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
 }
 
 ///|
-test "quickcheck: preprocess.encode_entities matches JS regex reference" {
-  let js_style = js_re("style.*:\\S*#.*;", flags="g")
-  let js_class_def = js_re("classDef.*:\\S*#.*;", flags="g")
-  let js_entity = js_re("#\\w+;", flags="g")
-  let drop_semi = (m : @jsregex.Match) => {
-    match m.text() {
+test "quickcheck: preprocess.encode_entities matches reference regexes" {
+  let style_re = re"style[^\n\r\u{2028}\u{2029}]*:[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*#[^\n\r\u{2028}\u{2029}]*;"
+  let class_def_re = re"classDef[^\n\r\u{2028}\u{2029}]*:[^ \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}]*#[^\n\r\u{2028}\u{2029}]*;"
+  let entity_re = re"#[0-9A-Za-z_]+;"
+  let drop_semi = (text : StringView) => {
+    match text {
       [.. prefix, ';'] => prefix.to_owned()
-      other => other
+      other => other.to_owned()
     }
   }
   let tokens = [
@@ -85,10 +109,10 @@ test "quickcheck: preprocess.encode_entities matches JS regex reference" {
     let want = if !s.contains("#") {
       s
     } else {
-      let t = js_style.replace_all(s, drop_semi)
-      let t = js_class_def.replace_all(t, drop_semi)
-      js_entity.replace_all(t, m => {
-        guard m.text() is ['#', .. inner, ';'] else { return m.text() }
+      let t = qc_replace_all(style_re, s, drop_semi)
+      let t = qc_replace_all(class_def_re, t, drop_semi)
+      qc_replace_all(entity_re, t, text => {
+        guard text is ['#', .. inner, ';'] else { return text.to_owned() }
         if !inner.is_empty() && inner.all(c => c is ('0'..<='9')) {
           "ﬂ°°\{inner}¶ß"
         } else {
@@ -197,14 +221,18 @@ test "quickcheck: dayjs format/parse roundtrip and canonical_integer parity" {
       assert_eq(parsed.value_of(), ts)
     }
   }
-  // Direct parity test of production `Dayjs::parse(..., "x")` against JS
-  // `^(?:0|-?[1-9]\d*)$` with length <= 17.
-  let js_canon = js_re("^(?:0|-?[1-9]\\d*)$")
+  // Direct parity test of production `Dayjs::parse(..., "x")` against
+  // `^(?:0|-?[1-9][0-9]*)$` with length <= 17.
+  let canon_re = re"^(?:0|-?[1-9][0-9]*)$"
   let int_tokens = ["0", "1", "9", "-", "+", "a", "\n", " ", "123456"]
   for
     s in gen_from_tokens(int_tokens, 6).samples(count=300, size=12, seed=207UL) {
     let got = @dayjs.Dayjs::parse(zone, s, "x", now=0.0).is_valid()
-    let want = js_canon.matches(s) && s.length() <= 17
+    let want = (match canon_re.execute(s) {
+        Some(found) => found.before().is_empty() && found.after().is_empty()
+        None => false
+      }) &&
+      s.length() <= 17
     assert_eq(got, want)
   }
   // Locale tokens rejected when unbracketed, accepted when bracketed.
