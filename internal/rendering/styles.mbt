@@ -99,16 +99,17 @@ fn shape_styles(node : Node) -> SplitStyles {
 /// space and reads each piece with `Number`, `NaN` counting as zero.
 fn stroke_dash_array(style : String?) -> Array[Double] {
   guard style is Some(style) && style != "" else { return [0.0, 0.0] }
-  let numbers = js_space_runs
-    .split(js_trim_text(style))
+  let numbers = collapse_js_spaces(js_trim_text(style))
+    .split(" ")
     .map(part => {
-      let value = @journeycommon.js_number(part)
+      let value = @journeycommon.js_number(part.to_owned())
       if value.is_nan() {
         0.0
       } else {
         value
       }
     })
+    .collect()
   match numbers {
     [] => [0.0, 0.0]
     [value] => [value, value]

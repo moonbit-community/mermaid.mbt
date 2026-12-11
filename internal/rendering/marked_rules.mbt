@@ -13,51 +13,9 @@ fn md_rule(source : String, flags~ : String = "") -> @jsregex.Regex {
 }
 
 ///|
-let block_newline : @jsregex.Regex = md_rule(
-  (
-    #|^(?:[ \t]*(?:\n|$))+
-  ),
-)
-
-///|
-let block_code : @jsregex.Regex = md_rule(
-  (
-    #|^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+
-  ),
-)
-
-///|
-let block_fences : @jsregex.Regex = md_rule(
-  (
-    #|^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)
-  ),
-)
-
-///|
-let block_heading : @jsregex.Regex = md_rule(
-  (
-    #|^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)
-  ),
-)
-
-///|
-let block_hr : @jsregex.Regex = md_rule(
-  (
-    #|^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)
-  ),
-)
-
-///|
 let block_blockquote : @jsregex.Regex = md_rule(
   (
     #|^( {0,3}> ?(([^\n]+(?:\n(?! {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)| {0,3}#{1,6}(?:\s|$)| {0,3}>| {0,3}(?:`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n| {0,3}(?:[*+-]|1[.)]) |<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?: +|\n|\/?>)|<(?:script|pre|style|textarea|!--)| +\n)[^\n]+)*)|[^\n]*)(?:\n|$))+
-  ),
-)
-
-///|
-let block_list : @jsregex.Regex = md_rule(
-  (
-    #|^( {0,3}(?:[*+-]|\d{1,9}[.)]))([ \t][^\n]+?)?(?:\n|$)
   ),
 )
 
@@ -94,38 +52,5 @@ let block_lheading : @jsregex.Regex = md_rule(
 let block_paragraph : @jsregex.Regex = md_rule(
   (
     #|^([^\n]+(?:\n(?! {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)| {0,3}#{1,6}(?:\s|$)| {0,3}>| {0,3}(?:`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n| {0,3}(?:[*+-]|1[.)]) |<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?: +|\n|\/?>)|<(?:script|pre|style|textarea|!--)| *([^\n ].*)\n {0,3}((?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?)(?:\n((?:(?! *\n| {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)| {0,3}#{1,6}(?:\s|$)| {0,3}>|(?: {4}| {0,3}\t)[^\n]| {0,3}(?:`{3,}(?=[^`\n]*\n)|~{3,})[^\n]*\n| {0,3}(?:[*+-]|1[.)]) |<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?: +|\n|\/?>)|<(?:script|pre|style|textarea|!--)).*(?:\n|$))*)\n*|$)| +\n)[^\n]+)*)
-  ),
-)
-
-///|
-let code_remove_indent : @jsregex.Regex = md_rule(
-  (
-    #|^(?: {1,4}| {0,3}\t)
-  ),
-  flags="m",
-)
-
-///|
-let blockquote_start : @jsregex.Regex = md_rule("^ {0,3}>")
-
-///|
-let blockquote_setext_replace : @jsregex.Regex = md_rule(
-  (
-    #|\n {0,3}((?:=+|-+) *)(?=\n|$)
-  ),
-)
-
-///|
-let blockquote_setext_replace2 : @jsregex.Regex = md_rule(
-  (
-    #|^ {0,3}>[ \t]?
-  ),
-  flags="m",
-)
-
-///|
-let table_align_chars : @jsregex.Regex = md_rule(
-  (
-    #|^\||\| *$
   ),
 )

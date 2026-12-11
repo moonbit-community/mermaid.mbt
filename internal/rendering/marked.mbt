@@ -220,40 +220,58 @@ fn MdLexer::block_tokens(
   let n = source.length()
   let rest = () => js_slice(source, pos, n)
   while pos < n {
-    if block_newline.match_prefix(source, from=pos) is Some(found) &&
-      found.end > found.start {
-      pos = found.end
+    if match_block_newline(source, pos) is Some(end) {
+      let len = end - pos
       // A single line break joins the block before it.
       match tokens.last() {
-        Some(last) if found.end - found.start == 1 => last.raw = "\{last.raw}\n"
-        _ => tokens.push({ kind: Space, raw: found.text(), text: "", })
+        Some(last) if len == 1 => last.raw = "\{last.raw}\n"
+        _ =>
+          tokens.push({
+            kind: Space,
+            raw: source.exact_view(start=pos, end~).to_owned(),
+            text: "",
+          })
       }
+      pos = end
       continue
     }
-    if block_code.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      let raw = found.text()
-      let text = rtrim_char(code_remove_indent.replace_all(raw, _ => ""), '\n')
+    if match_block_code(source, pos) is Some(end) {
+      let raw = source.exact_view(start=pos, end~).to_owned()
+      pos = end
+      let text = rtrim_char(remove_code_indent(raw), '\n')
       match tokens.last() {
         Some(last) if last.kind == Para => last.absorb(raw, text)
         _ => tokens.push({ kind: Code, raw, text, })
       }
       continue
     }
-    if block_fences.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      tokens.push({ kind: Code, raw: found.text(), text: "", })
+    if match_block_fences(source, pos) is Some(end) {
+      tokens.push({
+        kind: Code,
+        raw: source.exact_view(start=pos, end~).to_owned(),
+        text: "",
+      })
+      pos = end
       continue
     }
-    if block_heading.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      tokens.push({ kind: Heading, raw: found.text(), text: "", })
+    if match_block_heading(source, pos) is Some(end) {
+      tokens.push({
+        kind: Heading,
+        raw: source.exact_view(start=pos, end~).to_owned(),
+        text: "",
+      })
+      pos = end
       continue
     }
-    if block_hr.match_prefix(source, from=pos) is Some(found) {
+    if match_block_hr(source, pos) is Some(end) {
       // The line breaks after the rule are not part of it.
-      let raw = rtrim_char(found.text(), '\n')
-      pos += raw.length()
+      let mut trimmed_end = end
+      while trimmed_end > pos &&
+            code_at(source, trimmed_end - 1) == '\n'.to_int() {
+        trimmed_end -= 1
+      }
+      let raw = source.exact_view(start=pos, end=trimmed_end).to_owned()
+      pos = trimmed_end
       tokens.push({ kind: Rule, raw, text: "", })
       continue
     }
@@ -280,10 +298,7 @@ fn MdLexer::block_tokens(
         _ => {
           // `tag`: the label lower-cased, its white space collapsed. A
           // second definition of a label is dropped.
-          let tag = js_space_runs.replace_all(
-            found.group(1).unwrap_or("").to_lower(),
-            _ => " ",
-          )
+          let tag = collapse_js_spaces(found.group(1).unwrap_or("").to_lower())
           if !self.links.contains(tag) {
             self.links[tag] = true
             tokens.push({ kind: Definition, raw, text: "", })
@@ -324,10 +339,6 @@ fn MdLexer::block_tokens(
 }
 
 ///|
-/// `/\s+/g`.
-let js_space_runs : @jsregex.Regex = md_rule("\\s+")
-
-///|
 /// marked's `blockquote` tokenizer. The quote's lines are lexed as blocks
 /// to find where it ends: a code block ends it, and a quote or list at its
 /// end takes in the lines after it.
@@ -360,7 +371,7 @@ fn MdLexer::quote(self : MdLexer, source : String) -> BlockToken? {
     let current = []
     let mut u = 0
     while u < lines.length() {
-      if blockquote_start.match_prefix(lines[u]) is Some(_) {
+      if is_blockquote_start(lines[u]) {
         current.push(lines[u])
         in_quote = true
       } else if !in_quote {
@@ -372,12 +383,7 @@ fn MdLexer::quote(self : MdLexer, source : String) -> BlockToken? {
     }
     lines = lines[u:].to_owned()
     let quoted = current.join("\n")
-    let content = blockquote_setext_replace2.replace_all(
-      blockquote_setext_replace.replace_all(quoted, found => {
-        "\n    " + found.group(1).unwrap_or("")
-      }),
-      _ => "",
-    )
+    let content = strip_blockquote_markers(replace_blockquote_setext(quoted))
     raw = if raw == "" { quoted } else { "\{raw}\n\{quoted}" }
     text = if text == "" { content } else { "\{text}\n\{content}" }
     self.block_tokens(content, tokens, true)
@@ -416,29 +422,22 @@ fn MdLexer::quote(self : MdLexer, source : String) -> BlockToken? {
 /// tokenizer as far as it decides where the items end. (What it lexes
 /// inside the items only decides whether the list is loose.)
 fn list_raw(source : String) -> String? {
-  guard block_list.match_prefix(source) is Some(found) else { return None }
-  let bullet = js_trim_text(found.group(1).unwrap_or(""))
-  let marker = if bullet.length() > 1 {
-    "\\d{1,9}\\" + js_slice(bullet, bullet.length() - 1, bullet.length())
-  } else {
-    "\\" + bullet
-  }
-  let item = md_rule("^( {0,3}\{marker})((?:[\t ][^\\n]*)?(?:\\n|$))")
+  guard match_block_list_bullet(source, 0) is Some(bullet) else { return None }
+  let ordered = bullet.length() > 1
+  let delim = code_at(bullet, bullet.length() - 1)
   let mut rest = source
-  let mut raw = ""
+  let raw = StringBuilder()
   let mut items = 0
   while rest != "" {
-    guard item.match_prefix(rest) is Some(found) &&
-      !(block_hr.match_prefix(rest) is Some(_)) else {
+    guard match_list_item(rest, ordered, delim) is Some((end, bullet_end)) &&
+      match_block_hr(rest, 0) is None else {
       break
     }
-    let mut item_raw = found.text()
-    rest = js_slice(rest, item_raw.length(), rest.length())
-    let bullet = found.group(1).unwrap_or("")
-    let after = found.group(2).unwrap_or("")
-    let mut line = list_tabs.replace_all(first_line(after), tabs => {
-      " ".repeat(3 * tabs.text().length())
-    })
+    raw.write_view(rest.exact_view(start=0, end~))
+    let bullet = rest.exact_view(start=0, end=bullet_end).to_owned()
+    let after = rest.exact_view(start=bullet_end, end~).to_owned()
+    rest = js_slice(rest, end, rest.length())
+    let mut line = expand_list_leading_tabs(first_line(after))
     let mut next = first_line(rest)
     let mut blank = js_blank(line)
     let mut indent = 0
@@ -450,70 +449,51 @@ fn list_raw(source : String) -> String? {
       indent = if indent > 4 { 1 } else { indent }
       indent += bullet.length()
     }
-    if blank && blank_line.match_prefix(next) is Some(_) {
-      item_raw = "\{item_raw}\{next}\n"
+    if blank && is_ascii_blank_line(next) {
+      raw.write_string(next)
+      raw.write_char('\n')
       rest = js_slice(rest, next.length() + 1, rest.length())
       ended = true
     }
     if !ended {
-      let up_to = (indent - 1).min(3).to_string()
-      let next_bullet = md_rule(
-        "^ {0,\{up_to}}(?:[*+-]|\\d{1,9}[.)])((?:[ \t][^\\n]*)?(?:\\n|$))",
-      )
-      let hr = md_rule(
-        "^ {0,\{up_to}}((?:- *){3,}|(?:_ *){3,}|(?:\\* *){3,})(?:\\n+|$)",
-      )
-      let fences = md_rule("^ {0,\{up_to}}(?:```|~~~)")
-      let heading = md_rule("^ {0,\{up_to}}#")
-      let html = md_rule("^ {0,\{up_to}}<(?:[a-z].*>|!--)", flags="i")
-      let starts = (regex : @jsregex.Regex, text : String) => {
-        regex.match_prefix(text) is Some(_)
-      }
+      let up_to = (indent - 1).min(3)
       while rest != "" {
         let raw_line = first_line(rest)
         next = raw_line
         let expanded = next.replace_all(old="\t", new="    ")
-        if starts(fences, next) ||
-          starts(heading, next) ||
-          starts(html, next) ||
-          starts(next_bullet, next) ||
-          starts(hr, next) {
+        if list_starts_fences(next, up_to) ||
+          list_starts_heading(next, up_to) ||
+          list_starts_html(next, up_to) ||
+          list_starts_next_bullet(next, up_to) ||
+          list_starts_hr(next, up_to) {
           break
         }
         if !(first_non_space(expanded) >= indent || js_blank(next)) {
           // A lazy continuation line, unless the item is done.
           if blank ||
             first_non_space(line.replace_all(old="\t", new="    ")) >= 4 ||
-            starts(fences, line) ||
-            starts(heading, line) ||
-            starts(hr, line) {
+            list_starts_fences(line, up_to) ||
+            list_starts_heading(line, up_to) ||
+            list_starts_hr(line, up_to) {
             break
           }
         }
         if !blank && js_blank(next) {
           blank = true
         }
-        item_raw = "\{item_raw}\{raw_line}\n"
+        raw.write_string(raw_line)
+        raw.write_char('\n')
         rest = js_slice(rest, raw_line.length() + 1, rest.length())
         line = js_slice(expanded, indent, expanded.length())
       }
     }
-    raw = raw + item_raw
     items += 1
   }
   if items == 0 {
     return None
   }
-  Some(js_trim_end(raw))
+  Some(js_trim_end(raw.to_string()))
 }
-
-///|
-/// `/^\t+/`.
-let list_tabs : @jsregex.Regex = md_rule("^\\t+")
-
-///|
-/// `/^[ \t]*$/`.
-let blank_line : @jsregex.Regex = md_rule("^[ \\t]*$")
 
 ///|
 /// The raw text of a table at `pos`: marked's `table` tokenizer, which
@@ -527,10 +507,7 @@ fn table_raw(source : String, pos : Int32) -> String? {
     return None
   }
   let header = table_cell_count(found.group(1).unwrap_or(""))
-  let aligns = table_align_chars
-    .replace_all(delimiter, _ => "")
-    .split("|")
-    .count()
+  let aligns = strip_table_align_chars(delimiter).split("|").count()
   if header == aligns {
     Some(found.text())
   } else {

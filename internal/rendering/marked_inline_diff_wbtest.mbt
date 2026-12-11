@@ -161,10 +161,11 @@ test "differential: inline_escape, a_tag_start, a_tag_end, collapse_js_spaces" {
     "<A href>", "<ab>", "<a>", "</a>", "</A>", "</a >", "a  \t\n\u{a0}b", "\u{3000}\u{feff}x\u{2028}y",
     "plain",
   ]
+  let ref_js_space_runs : @jsregex.Regex = md_rule("\\s+")
   for s in samples {
     assert_eq(is_a_tag_start(s), ref_a_tag_start.match_prefix(s) is Some(_))
     assert_eq(is_a_tag_end(s), ref_a_tag_end.match_prefix(s) is Some(_))
-    assert_eq(collapse_js_spaces(s), js_space_runs.replace_all(s, _ => " "))
+    assert_eq(collapse_js_spaces(s), ref_js_space_runs.replace_all(s, _ => " "))
     let got = match_inline_escape(s, 0)
     let want = ref_inline_escape
       .match_prefix(s, from=0)
