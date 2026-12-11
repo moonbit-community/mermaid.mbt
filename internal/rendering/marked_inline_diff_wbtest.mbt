@@ -4,6 +4,11 @@
 // inputs, and pathological linear-time stress cases.
 
 ///|
+fn md_rule(source : String, flags~ : String = "") -> @jsregex.Regex {
+  try! @jsregex.Regex::compile(source, flags~)
+}
+
+///|
 let ref_inline_escape : @jsregex.Regex = md_rule(
   (
     #|^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])

@@ -285,20 +285,24 @@ fn MdLexer::block_tokens(
       tokens.push({ kind: List, raw, text: "", })
       continue
     }
-    if block_html.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      tokens.push({ kind: HtmlBlock, raw: found.text(), text: "", })
+    if match_block_html(source, pos) is Some(end) {
+      tokens.push({
+        kind: HtmlBlock,
+        raw: source.exact_view(start=pos, end~).to_owned(),
+        text: "",
+      })
+      pos = end
       continue
     }
-    if block_def.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      let raw = found.text()
+    if match_block_def(source, pos) is Some((end, label)) {
+      let raw = source.exact_view(start=pos, end~).to_owned()
+      pos = end
       match tokens.last() {
         Some(last) if last.kind == Para => last.absorb(raw, raw)
         _ => {
           // `tag`: the label lower-cased, its white space collapsed. A
           // second definition of a label is dropped.
-          let tag = collapse_js_spaces(found.group(1).unwrap_or("").to_lower())
+          let tag = collapse_js_spaces(label.to_lower())
           if !self.links.contains(tag) {
             self.links[tag] = true
             tokens.push({ kind: Definition, raw, text: "", })
@@ -312,23 +316,21 @@ fn MdLexer::block_tokens(
       tokens.push({ kind: Table, raw, text: "", })
       continue
     }
-    if block_lheading.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      tokens.push({ kind: Heading, raw: found.text(), text: "", })
+    if match_block_lheading(source, pos) is Some(end) {
+      tokens.push({
+        kind: Heading,
+        raw: source.exact_view(start=pos, end~).to_owned(),
+        text: "",
+      })
+      pos = end
       continue
     }
-    if block_paragraph.match_prefix(source, from=pos) is Some(found) {
-      pos = found.end
-      let raw = found.text()
-      let text = found.group(1).unwrap_or("")
-      let text = if text.has_suffix("\n") {
-        js_slice(text, 0, text.length() - 1)
-      } else {
-        text
-      }
+    if match_block_paragraph(source, pos) is Some(end) {
+      let raw = source.exact_view(start=pos, end~).to_owned()
+      pos = end
       match tokens.last() {
-        Some(last) if clipped && last.kind == Para => last.absorb(raw, text)
-        _ => tokens.push({ kind: Para, raw, text, })
+        Some(last) if clipped && last.kind == Para => last.absorb(raw, raw)
+        _ => tokens.push({ kind: Para, raw, text: raw, })
       }
       clipped = false
       continue
@@ -346,7 +348,7 @@ fn MdLexer::blockquote(self : MdLexer, source : String) -> BlockToken? {
   // Each level lexes the next by recursion: past the limit, stop and
   // let `markdown_blocks` refuse the label.
   if self.depth >= max_quote_depth &&
-    block_blockquote.match_prefix(source) is Some(_) {
+    match_block_blockquote(source, 0) is Some(_) {
     self.too_deep = true
     return None
   }
@@ -359,10 +361,10 @@ fn MdLexer::blockquote(self : MdLexer, source : String) -> BlockToken? {
 ///|
 /// `blockquote` one level down.
 fn MdLexer::quote(self : MdLexer, source : String) -> BlockToken? {
-  guard block_blockquote.match_prefix(source) is Some(found) else {
-    return None
-  }
-  let mut lines = split_lines(rtrim_char(found.text(), '\n'))
+  guard match_block_blockquote(source, 0) is Some(end) else { return None }
+  let mut lines = split_lines(
+    rtrim_char(source.exact_view(start=0, end~).to_owned(), '\n'),
+  )
   let mut raw = ""
   let mut text = ""
   let tokens : Array[BlockToken] = []
@@ -499,17 +501,16 @@ fn list_raw(source : String) -> String? {
 /// The raw text of a table at `pos`: marked's `table` tokenizer, which
 /// takes it when the header has as many cells as the delimiter row.
 fn table_raw(source : String, pos : Int32) -> String? {
-  guard block_table.match_prefix(source, from=pos) is Some(found) else {
+  guard match_block_table(source, pos) is Some((end, header_row, delimiter)) else {
     return None
   }
-  let delimiter = found.group(2).unwrap_or("")
   guard delimiter.contains_char(':') || delimiter.contains_char('|') else {
     return None
   }
-  let header = table_cell_count(found.group(1).unwrap_or(""))
+  let header = table_cell_count(header_row)
   let aligns = strip_table_align_chars(delimiter).split("|").count()
   if header == aligns {
-    Some(found.text())
+    Some(source.exact_view(start=pos, end~).to_owned())
   } else {
     None
   }

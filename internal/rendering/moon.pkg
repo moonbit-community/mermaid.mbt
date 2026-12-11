@@ -11,12 +11,15 @@ import {
   "moonbit-community/mermaid/internal/image",
   "moonbit-community/mermaid/internal/journeycommon",
   "moonbit-community/mermaid/internal/jsmath",
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbit-community/mermaid/internal/rough",
   "moonbit-community/mermaid/internal/swimlane",
   "moonbit-community/mermaid/internal/swimlane/layering" @swimlane_layering,
   "moonbit-community/mermaid/internal/swimlane/model" @swimlane_model,
   "moonbit-community/elk/engine/all" @elk,
 }
+
+import {
+  "moonbit-community/mermaid/internal/jsregex",
+} for "wbtest"
 
 warnings = "-implicit_impl_as_method"
