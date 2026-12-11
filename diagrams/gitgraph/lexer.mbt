@@ -35,151 +35,87 @@ let keywords : Array[String] = [
 ]
 
 ///|
-priv struct Terminals {
-  /// `gitGraph` must be followed by whitespace, a comment or the end.
-  git_graph : @jsregex.Regex
-  acc_descr : @jsregex.Regex
-  acc_title : @jsregex.Regex
-  title : @jsregex.Regex
-  int : @jsregex.Regex
-  string : @jsregex.Regex
-  newline : @jsregex.Regex
-  whitespace : @jsregex.Regex
-  yaml : @jsregex.Regex
-  directive : @jsregex.Regex
-  comment : @jsregex.Regex
-  reference : @jsregex.Regex
-}
-
-///|
-/// The terminals of `gitGraph.langium` and `common.langium`.
-let terminals : Terminals = {
-  let regex = (source : String) => try! @jsregex.Regex::compile(source)
-  let git_graph =
-    #|gitGraph(?:(?=%%)|(?!\S))
-  let acc_descr =
-    #|[\t ]*accDescr(?:[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*{([^}]*)})
-  let acc_title =
-    #|[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)
-  let title =
-    #|[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
-  let int =
-    #|0|[1-9][0-9]*(?!\.)
-  let string =
-    #|"([^"\\]|\\.)*"|'([^'\\]|\\.)*'
-  let newline =
-    #|\r?\n
-  let whitespace =
-    #|[\t ]+
-  let yaml =
-    #|---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))
-  let directive =
-    #|[\t ]*%%{[\S\s]*?}%%(?:\r?\n|(?!\S))
-  let comment =
-    #|[\t ]*%%[^\n\r]*
-  let reference =
-    #|\w([-\./\w]*[-\w])?
-  {
-    git_graph: regex(git_graph),
-    acc_descr: regex(acc_descr),
-    acc_title: regex(acc_title),
-    title: regex(title),
-    int: regex(int),
-    string: regex(string),
-    newline: regex(newline),
-    whitespace: regex(whitespace),
-    yaml: regex(yaml),
-    directive: regex(directive),
-    comment: regex(comment),
-    reference: regex(reference),
+/// Match JS `0|[1-9][0-9]*(?!\.)`, including backtracking `[1-9][0-9]*` by one
+/// digit when a multi-digit integer is followed by `.` (e.g. `"12.5"` -> `"1"`).
+fn match_int(rest : StringView) -> Int32? {
+  if rest.is_empty() {
+    return None
+  }
+  let c0 = rest.code_unit_at(0).to_int()
+  if c0 == '0'.to_int() {
+    return Some(1)
+  }
+  if c0 < '1'.to_int() || c0 > '9'.to_int() {
+    return None
+  }
+  let n = rest.length()
+  let mut i = 1
+  while i < n {
+    let c = rest.code_unit_at(i).to_int()
+    if c >= '0'.to_int() && c <= '9'.to_int() {
+      i += 1
+    } else {
+      break
+    }
+  }
+  if i < n && rest.code_unit_at(i).to_int() == '.'.to_int() {
+    if i > 1 {
+      Some(i - 1)
+    } else {
+      None
+    }
+  } else {
+    Some(i)
   }
 }
 
 ///|
-/// The end of the match of `regex` at `at`, if it matches there.
-fn match_end(regex : @jsregex.Regex, input : String, at : Int32) -> Int32? {
-  regex.match_prefix(input, from=at).map(found => found.end)
+/// The token table of `gitGraph.langium` and `common.langium`, in chevrotain
+/// precedence order.
+let token_types : Array[@langium.TokenType] = {
+  let types : Array[@langium.TokenType] = []
+  for word in keywords {
+    if word == "gitGraph" {
+      types.push(@langium.diagram_keyword_token(word, longer_alt=["REFERENCE"]))
+    } else if !word.contains(":") {
+      types.push(@langium.keyword_token(word, longer_alt=["REFERENCE"]))
+    } else {
+      types.push(@langium.keyword_token(word))
+    }
+  }
+  types.push(@langium.acc_descr_token())
+  types.push(@langium.acc_title_token())
+  types.push(@langium.title_token())
+  types.push(@langium.matcher_token("INT", match_int))
+  types.push(@langium.quoted_string_token())
+  types.push(@langium.regex_token("NEWLINE", re"^\r?\n"))
+  types.push(@langium.regex_token("WHITESPACE", re"^[\t ]+", hidden=true))
+  types.push(@langium.yaml_token())
+  types.push(@langium.directive_token())
+  types.push(@langium.single_line_comment_token())
+  types.push(
+    @langium.regex_token(
+      "REFERENCE", re"^[0-9A-Za-z_](?:[\-./0-9A-Za-z_]*[\-0-9A-Za-z_])?",
+    ),
+  )
+  types
 }
 
 ///|
 /// Cut `input` into tokens, hidden ones dropped. A position where no
 /// token type matches is an error, as it is for mermaid's parser.
 fn tokenize(input : String) -> Array[Token] raise @langium.ParseError {
-  let t = terminals
-  let tokens = []
-  let mut at = 0
-  let push = (kind : TokenKind, start : Int32, end : Int32) => {
-    tokens.push({ kind, text: input[start:end].to_owned(), offset: start, })
-  }
-  while at < input.length() {
-    let start = at
-    // Keywords come first.
-    let mut keyword : String? = None
-    for word in keywords {
-      let found = if word == "gitGraph" {
-        match_end(t.git_graph, input, at) is Some(_)
-      } else {
-        input[at:].has_prefix(word)
-      }
-      if found {
-        keyword = Some(word)
-        break
-      }
+  @langium.tokenize(input, token_types).map(tok => {
+    let kind : TokenKind = match tok.kind {
+      "ACC_DESCR" => AccDescr
+      "ACC_TITLE" => AccTitle
+      "TITLE" => Title
+      "INT" => Int
+      "STRING" => Str
+      "NEWLINE" => Newline
+      "REFERENCE" => Reference
+      kw => Keyword(kw)
     }
-    if keyword is Some(word) {
-      let end = at + word.length()
-      // A keyword made of reference characters yields to a longer
-      // reference.
-      if !word.contains(":") &&
-        match_end(t.reference, input, at) is Some(longer) &&
-        longer > end {
-        push(Reference, start, longer)
-        at = longer
-      } else {
-        push(Keyword(word), start, end)
-        at = end
-      }
-      continue
-    }
-    // Then the terminals, in the order of the grammar.
-    let visible : Array[(@jsregex.Regex, TokenKind)] = [
-      (t.acc_descr, AccDescr),
-      (t.acc_title, AccTitle),
-      (t.title, Title),
-      (t.int, Int),
-      (t.string, Str),
-      (t.newline, Newline),
-    ]
-    let mut matched = false
-    for entry in visible {
-      if match_end(entry.0, input, at) is Some(end) {
-        push(entry.1, start, end)
-        at = end
-        matched = true
-        break
-      }
-    }
-    if matched {
-      continue
-    }
-    for hidden in [t.whitespace, t.yaml, t.directive, t.comment] {
-      if match_end(hidden, input, at) is Some(end) {
-        at = end
-        matched = true
-        break
-      }
-    }
-    if matched {
-      continue
-    }
-    guard match_end(t.reference, input, at) is Some(end) else {
-      raise @langium.ParseError(
-        message="unexpected character at offset: \{at}",
-        offset=at,
-      )
-    }
-    push(Reference, start, end)
-    at = end
-  }
-  tokens
+    { kind, text: tok.text, offset: tok.offset, }
+  })
 }
