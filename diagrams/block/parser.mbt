@@ -37,20 +37,28 @@ fn parse_int(text : String) -> Double {
 }
 
 ///|
+const JS_SPACES : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
+
+///|
+let columns_prefix_re : @string.Regex = re"columns[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
 /// The grammar's custom lexer code, by number (see the head of
 /// `gen_block_grammar.mbt`).
 fn lexer_hook(hook : Int32, lexer : @jison.Lexer) -> @jison.HookResult {
   let text = lexer.text()
-  let after = (prefix : String) => {
-    let pattern = try! @jsregex.Regex::compile(prefix)
-    pattern.replace(text, _ => "")
-  }
   match hook {
     0 => lexer.set_text("-1")
-    1 => lexer.set_text(after("columns\\s+"))
-    2 => lexer.set_text(after("space\\:"))
+    1 =>
+      lexer.set_text(
+        columns_prefix_re.replace_by(text, _ => "", limit=1).to_owned(),
+      )
+    2 => lexer.set_text(text.replace(old="space:", new=""))
     3 => lexer.set_text("1")
-    4..<=9 => lexer.set_text(after("^,\\s*"))
+    4..<=9 =>
+      if text is [',', .. rest] {
+        lexer.set_text(rest.trim_start(chars=JS_SPACES).to_owned())
+      }
     10 => lexer.set_text("]>")
     11 => lexer.set_text(text[1:].to_owned())
     _ => ()
