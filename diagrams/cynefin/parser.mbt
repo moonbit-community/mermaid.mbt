@@ -6,40 +6,56 @@ pub(all) suberror Unsupported {
 }
 
 ///|
-let blank_runs : @jsregex.Regex = regex("[\\t ]{2,}")
+/// ECMAScript `\s` characters (must stay in sync with the regex literals below).
+const JS_WS_CHARS : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
 
 ///|
-fn multiline(source : String) -> @jsregex.Regex {
-  try! @jsregex.Regex::compile(source, flags="gm")
-}
+let blank_runs : @string.Regex = re"[\t ]{2,}"
 
 ///|
 /// The common value converter reads title and accessibility tokens again
 /// with its own patterns.
-let title_pattern : @jsregex.Regex = regex("title([\\t ][^\\n\\r]*|)")
+let title_pattern : @string.Regex = re"title([\t ][^\n\r]*|)"
 
 ///|
-let acc_title_pattern : @jsregex.Regex = regex("accTitle[\\t ]*:([^\\n\\r]*)")
+let acc_title_pattern : @string.Regex = re"accTitle[\t ]*:([^\n\r]*)"
 
 ///|
-let acc_descr_pattern : @jsregex.Regex = regex(
-  "accDescr(?:[\\t ]*:([^\\n\\r]*)|\\s*{([^}]*)})",
-)
+// Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
+// does not provide `\s`.
+let acc_descr_pattern : @string.Regex = re"accDescr(?:[\t ]*:([^\n\r]*)|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*[{]([^}]*)[}])"
+
+///|
+// Equivalent to JS `/^\s*/gm` (matching non-empty whitespace runs).
+let multiline_leading_ws : @string.Regex = re"(^|[\n\r\u2028\u2029])[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
+
+///|
+// Equivalent to JS `/\s+$/gm`.
+let multiline_trailing_ws : @string.Regex = re"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+($|[\n\r\u2028\u2029])"
+
+///|
+let blank_lines : @string.Regex = re"[\n\r]{2,}"
 
 ///|
 /// The value of a TITLE, ACC_TITLE or ACC_DESCR token: one line, trimmed
 /// and with runs of blanks collapsed, or the lines of a `{ ... }` block
 /// without their indentation and blank lines.
-fn metadata_value(pattern : @jsregex.Regex, token : String) -> String {
-  guard pattern.exec(token) is Some(found) else { return "" }
+fn metadata_value(pattern : @string.Regex, token : String) -> String {
+  guard pattern.execute(token) is Some(found) else { return "" }
   if found.group(1) is Some(line) {
-    return blank_runs.replace_all(@journeycommon.js_trim(line), _ => " ")
+    return blank_runs
+      .replace_by(line.trim(chars=JS_WS_CHARS), _ => " ")
+      .to_owned()
   }
   guard found.group(2) is Some(block) else { return "" }
-  let block = multiline("^\\s*").replace_all(block, _ => "")
-  let block = multiline("\\s+$").replace_all(block, _ => "")
-  let block = blank_runs.replace_all(block, _ => " ")
-  multiline("[\\n\\r]{2,}").replace_all(block, _ => "\n")
+  let block = multiline_leading_ws.replace_by(block, m => {
+    m.group(1).unwrap_or("")
+  })
+  let block = multiline_trailing_ws.replace_by(block, m => {
+    m.group(1).unwrap_or("")
+  })
+  let block = blank_runs.replace_by(block, _ => " ")
+  blank_lines.replace_by(block, _ => "\n").to_owned()
 }
 
 ///|

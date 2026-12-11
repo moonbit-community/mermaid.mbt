@@ -5,11 +5,6 @@
 // matches.
 
 ///|
-fn regex(source : String) -> @jsregex.Regex {
-  try! @jsregex.Regex::compile(source)
-}
-
-///|
 let token_types : Array[@langium.TokenType] = [
   @langium.keyword_token("cynefin-beta:"),
   // Upstream's token builder forbids text right after the bare keyword.
