@@ -13,10 +13,7 @@ priv enum Value {
 
 ///|
 /// `/\n\s*/g`, the line breaks inside a quoted metadata value.
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "\\n\\s*",
-  flags="g",
-)
+let line_break : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*"
 
 ///|
 /// The grammar's custom lexer code, by number (see the head of
@@ -24,7 +21,10 @@ let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
 fn lexer_hook(hook : Int32, lexer : @jison.Lexer) -> @jison.HookResult {
   match hook {
     0 => lexer.set_text("")
-    2 => lexer.set_text(line_break.replace_all(lexer.text(), _ => "<br/>"))
+    2 =>
+      lexer.set_text(
+        line_break.replace_by(lexer.text(), _ => "<br/>").to_owned(),
+      )
     _ => ()
   }
   Continue

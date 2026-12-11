@@ -142,9 +142,7 @@ fn yaml_integer(data : String) -> Result[Double?, Unit] {
 ///|
 /// js-yaml's float pattern without the special values: digits with an
 /// optional fraction and exponent, or a fraction alone.
-let yaml_float_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "^(?:[-+]?(?:[0-9]+)(?:\\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|\\.[0-9]+(?:[eE][-+]?[0-9]+)?)$",
-)
+let yaml_float_pattern : @string.Regex = re"^(?:[\-+]?(?:[0-9]+)(?:\.[0-9]*)?(?:[eE][\-+]?[0-9]+)?|\.[0-9]+(?:[eE][\-+]?[0-9]+)?)$"
 
 ///|
 /// js-yaml's `resolveYamlFloat` and `constructYamlFloat`.
@@ -156,7 +154,7 @@ fn yaml_float(data : String) -> Double? {
     ".nan" | ".NaN" | ".NAN" => return Some(@double.not_a_number)
     _ => ()
   }
-  guard yaml_float_pattern.matches(data) else { return None }
+  guard yaml_float_pattern.execute(data) is Some(_) else { return None }
   // `parseFloat` of the text without its sign: a number may start or end
   // at its point.
   let (negative, text) = match data {

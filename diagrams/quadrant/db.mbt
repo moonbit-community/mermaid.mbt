@@ -106,18 +106,24 @@ fn text_sanitizer(text : String) -> String raise @journeycommon.SanitizeError {
 }
 
 ///|
-let style_separator : @jsregex.Regex = try! @jsregex.Regex::compile("\\s*:\\s*")
+fn is_whole_number(s : StringView) -> Bool {
+  !s.is_empty() && s.all(c => c is ('0'..<='9'))
+}
 
 ///|
-let hex_code : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "^#?([\\dA-Fa-f]{6}|[\\dA-Fa-f]{3})$",
-)
+fn is_hex_code(s : StringView) -> Bool {
+  let hex = match s {
+    ['#', .. rest] => rest
+    _ => s
+  }
+  hex.length() is (3 | 6) &&
+  hex.all(c => c is ('0'..<='9' | 'a'..<='f' | 'A'..<='F'))
+}
 
 ///|
-let whole_number : @jsregex.Regex = try! @jsregex.Regex::compile("^\\d+$")
-
-///|
-let size_in_pixels : @jsregex.Regex = try! @jsregex.Regex::compile("^\\d+px$")
+fn is_size_in_pixels(s : StringView) -> Bool {
+  s is [.. digits, 'p', 'x'] && is_whole_number(digits)
+}
 
 ///|
 /// The database's `parseStyles`: `name: value` pairs into the styles of a
@@ -130,11 +136,15 @@ fn parse_styles(styles : Array[String]) -> Styles raise QuadrantError {
     stroke_width: None,
   }
   for style in styles {
-    let parts = style_separator.split(@journeycommon.js_trim(style))
-    let key = parts[0]
+    let parts = @journeycommon.js_trim(style).split(":").collect()
+    let key = @journeycommon.js_trim(parts[0].to_owned())
     // A style without a colon has no value, which JavaScript tests and
     // prints as the text `undefined`.
-    let value = if parts.length() > 1 { parts[1] } else { "undefined" }
+    let value = if parts.length() > 1 {
+      @journeycommon.js_trim(parts[1].to_owned())
+    } else {
+      "undefined"
+    }
     let invalid = (kind : String) => {
       QuadrantError(
         "value for \{key} \{value} is invalid, please use a valid \{kind}",
@@ -142,19 +152,19 @@ fn parse_styles(styles : Array[String]) -> Styles raise QuadrantError {
     }
     match key {
       "radius" => {
-        guard whole_number.matches(value) else { raise invalid("number") }
+        guard is_whole_number(value) else { raise invalid("number") }
         result.radius = Some(@journeycommon.js_number(value))
       }
       "color" => {
-        guard hex_code.matches(value) else { raise invalid("hex code") }
+        guard is_hex_code(value) else { raise invalid("hex code") }
         result.color = Some(value)
       }
       "stroke-color" => {
-        guard hex_code.matches(value) else { raise invalid("hex code") }
+        guard is_hex_code(value) else { raise invalid("hex code") }
         result.stroke_color = Some(value)
       }
       "stroke-width" => {
-        guard size_in_pixels.matches(value) else {
+        guard is_size_in_pixels(value) else {
           raise invalid("number of pixels (eg. 10px)")
         }
         result.stroke_width = Some(value)
