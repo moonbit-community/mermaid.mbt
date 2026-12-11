@@ -210,8 +210,11 @@ fn ErDb::reduce(self : ErDb, reduction : @jison.Reduction[Json]) -> Json? {
     }
     25 | 26 => {
       let description = s(0).trim().to_owned()
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(description, _ => "\n")
+      self.acc_description = if description.contains("\n") {
+        acc_indent_re.replace_by(description, _ => "\n").to_owned()
+      } else {
+        description
+      }
       Some(Json::string(description))
     }
     27 =>
@@ -306,3 +309,6 @@ pub fn parse(source : String, config : @config.Config) -> ErDb raise {
   |> ignore
   db
 }
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"

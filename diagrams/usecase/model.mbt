@@ -581,13 +581,26 @@ fn Drafts::finalize(self : Drafts, db : UsecaseDb) -> Unit raise UsecaseError {
   }
   // commonDb's `setAccTitle` and `setAccDescription`: sanitized, without
   // leading white space and the indentation of continuation lines.
-  let leading = try! @jsregex.Regex::compile("^\\s+")
-  db.acc_title = leading.replace(sanitize_text(self.acc_title), _ => "")
-  let indent = try! @jsregex.Regex::compile("\\n\\s+")
-  db.acc_description = indent.replace_all(sanitize_text(self.acc_description), _ => {
-    "\n"
-  })
+  let title = sanitize_text(self.acc_title)
+  let trimmed_title = title.trim_start(chars=JS_SPACES)
+  db.acc_title = if trimmed_title.length() == title.length() {
+    title
+  } else {
+    trimmed_title.to_owned()
+  }
+  let description = sanitize_text(self.acc_description)
+  db.acc_description = if description.contains("\n") {
+    acc_indent_re.replace_by(description, _ => "\n").to_owned()
+  } else {
+    description
+  }
 }
+
+///|
+const JS_SPACES : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
 
 ///|
 /// Something that declares an id.

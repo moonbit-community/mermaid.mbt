@@ -45,8 +45,11 @@ fn RequirementDb::reduce(
     }
     5 | 6 => {
       let description = s(0).trim().to_owned()
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(description, _ => "\n")
+      self.acc_description = if description.contains("\n") {
+        acc_indent_re.replace_by(description, _ => "\n").to_owned()
+      } else {
+        description
+      }
       word(description)
     }
     7 => Some(Json::array([]))
@@ -179,3 +182,6 @@ pub fn parse(source : String, config : @config.Config) -> RequirementDb raise {
   |> ignore
   db
 }
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
