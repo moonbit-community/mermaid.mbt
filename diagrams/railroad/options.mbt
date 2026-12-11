@@ -36,20 +36,11 @@ let default_theme : @theme.Theme = {
 
 ///|
 /// `COLOR_VALUE_PATTERN`: what passes for a color.
-let color_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  (
-    #|^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$|^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([\d\s%+,./-]+\)$|^[a-z]+$
-  ),
-  flags="i",
-)
+let color_pattern : @string.Regex = re"(?i:^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$|^(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\([0-9\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff%+,./\-]+\)$|^[a-z]+$)"
 
 ///|
 /// `FONT_FAMILY_PATTERN`: what passes for a list of font families.
-let font_family_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  (
-    #|^[\w "',.-]+$
-  ),
-)
+let font_family_pattern : @string.Regex = re"^[[:word:] \"',.\-]+$"
 
 ///|
 /// `sanitizeColorValue`: the first of `values` that is set, when it is a
@@ -62,7 +53,7 @@ fn color_value(values : Array[Json], fallback : String) -> String {
     }
     if value is String(text) {
       let normalized = @journeycommon.js_trim(text)
-      if color_pattern.matches(normalized) {
+      if color_pattern.execute(normalized) is Some(_) {
         return normalized
       }
     }
@@ -76,7 +67,7 @@ fn color_value(values : Array[Json], fallback : String) -> String {
 fn font_family_value(value : Json, fallback : String) -> String {
   if value is String(text) {
     let normalized = @journeycommon.js_trim(text)
-    if font_family_pattern.matches(normalized) {
+    if font_family_pattern.execute(normalized) is Some(_) {
       return normalized
     }
   }

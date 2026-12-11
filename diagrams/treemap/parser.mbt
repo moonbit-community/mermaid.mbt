@@ -23,11 +23,7 @@ priv enum Row {
 
 ///|
 /// The value converter's expression for a `classDef` statement.
-let class_def_pattern : @jsregex.Regex = try! @jsregex.Regex::compile(
-  (
-    #|classDef\s+([A-Z_a-z]\w+)(?:\s+([^\n\r;]*))?;?
-  ),
-)
+let class_def_pattern : @string.Regex = re"classDef[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+([A-Z_a-z][[:word:]]+)(?:[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+([^\n\r;]*))?;?"
 
 ///|
 /// The grammar's `(STYLE_SEPARATOR classSelector=ID2)?`.
@@ -44,9 +40,12 @@ fn row(tokens : @langium.TokenStream) -> Row raise @langium.ParseError {
   // The value converter turns an indentation into its length.
   let indent = tokens.accept("INDENTATION").map(token => token.text.length())
   if tokens.accept("CLASS_DEF") is Some(token) {
-    let (name, style_text) = match class_def_pattern.exec(token.text) {
+    let (name, style_text) = match class_def_pattern.execute(token.text) {
       Some(found) =>
-        (found.group(1).unwrap_or(""), found.group(2).unwrap_or(""))
+        (
+          found.group(1).map(StringView::to_owned).unwrap_or(""),
+          found.group(2).map(StringView::to_owned).unwrap_or(""),
+        )
       None => ("", "")
     }
     return ClassDef(name~, style_text~)

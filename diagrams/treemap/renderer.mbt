@@ -28,10 +28,11 @@ fn ValueFormat::new(config : @config.Config) -> ValueFormat {
     Dollar(",")
   } else if specifier.has_prefix("$") && specifier.contains(",") {
     // The precision is all that is kept of such a format.
-    let precision = try! @jsregex.Regex::compile("\\.\\d+")
-    Dollar(
-      "," + precision.exec(specifier).map(found => found.text()).unwrap_or(""),
-    )
+    let precision = precision_re
+      .execute(specifier)
+      .map(found => found.content())
+      .unwrap_or("")
+    Dollar(",\{precision}")
   } else if specifier.strip_prefix("$") is Some(rest) {
     Dollar(rest.to_owned())
   } else {
@@ -125,9 +126,8 @@ fn check_classes(treemap : Treemap) -> Unit raise TreemapError {
   }
 
   collect(treemap.outer_nodes)
-  let leaf = try! @jsregex.Regex::compile("^leaf\\d+x?$")
   for name, style_class in treemap.classes {
-    if taken.contains(name) || leaf.matches(name) {
+    if taken.contains(name) || leaf_class_re.execute(name) is Some(_) {
       raise Unsupported(
         "a treemap class called \{name}, which is also a class of the diagram's own elements",
       )
@@ -656,3 +656,9 @@ pub fn draw(
   let diagram_padding = config.number("treemap.diagramPadding").unwrap_or(8.0)
   @rendering.setup_viewport(svg, diagram_padding, "flowchart", use_max_width)
 }
+
+///|
+let precision_re : @string.Regex = re"\.[0-9]+"
+
+///|
+let leaf_class_re : @string.Regex = re"^leaf[0-9]+x?$"
