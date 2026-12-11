@@ -9,8 +9,6 @@
 pub(all) enum TokenPattern {
   /// The text itself.
   Literal(String)
-  /// A JavaScript regular expression, matched at the current position.
-  Pattern(@jsregex.Regex)
   /// A compile-time-validated anchored `@string.Regex` (`re"^..."`).
   /// Callers should anchor with `^` so failed attempts short-circuit in O(1);
   /// the tokenizer also checks `before().is_empty()` as a correctness guard.
@@ -308,18 +306,6 @@ pub fn quoted_string_token() -> TokenType {
 }
 
 ///|
-/// A terminal given by a JavaScript regular expression.
-pub fn terminal_token(
-  name : String,
-  source : String,
-  hidden~ : Bool = false,
-  longer_alt~ : Array[String] = [],
-) -> TokenType {
-  let regex = try! @jsregex.Regex::compile(source)
-  { name, pattern: Pattern(regex), hidden, longer_alt, }
-}
-
-///|
 /// A token: the name of its type, its text and where it starts.
 #derive(Debug)
 pub(all) struct Token {
@@ -329,32 +315,22 @@ pub(all) struct Token {
 }
 
 ///|
-/// The end of the match of a token type at `at`, if it matches there.
-fn TokenType::match_at(
-  self : TokenType,
-  input : String,
-  rest : StringView,
-  at : Int32,
-) -> Int32? {
+/// The length (in UTF-16 code units) of the match at the start of `rest`, if it matches there.
+fn TokenType::match_len(self : TokenType, rest : StringView) -> Int32? {
   match self.pattern {
     Literal(text) =>
       if rest.has_prefix(text) {
-        Some(at + text.length())
+        Some(text.length())
       } else {
         None
       }
     Regex(regex) =>
       match regex.execute(rest) {
         Some(found) if found.before().is_empty() =>
-          Some(at + found.content().length())
+          Some(found.content().length())
         _ => None
       }
-    Matcher(f) => f(rest).map(len => at + len)
-    Pattern(regex) =>
-      match regex.match_prefix(input, from=at) {
-        Some(found) => Some(found.end)
-        None => None
-      }
+    Matcher(f) => f(rest)
   }
 }
 
@@ -377,13 +353,11 @@ pub fn tokenize(
     let mut found : (TokenType, Int32)? = None
     for token_type in types {
       // A pattern that matches nothing is no match.
-      guard token_type.match_at(input, rest, at) is Some(end) && end > at else {
-        continue
-      }
-      let mut winner = (token_type, end)
+      guard token_type.match_len(rest) is Some(len) && len > 0 else { continue }
+      let mut winner = (token_type, len)
       for name in token_type.longer_alt {
         guard by_name.get(name) is Some(alternative) else { continue }
-        if alternative.match_at(input, rest, at) is Some(longer) && longer > end {
+        if alternative.match_len(rest) is Some(longer) && longer > len {
           winner = (alternative, longer)
           break
         }
@@ -391,13 +365,14 @@ pub fn tokenize(
       found = Some(winner)
       break
     }
-    guard found is Some((token_type, end)) else {
+    guard found is Some((token_type, len)) else {
       let character = input.get_char(at).map(c => c.to_string()).unwrap_or("")
       raise ParseError(
         message="unexpected character: ->\{character}<- at offset: \{at}",
         offset=at,
       )
     }
+    let end = at + len
     if !token_type.hidden {
       tokens.push({
         kind: token_type.name,

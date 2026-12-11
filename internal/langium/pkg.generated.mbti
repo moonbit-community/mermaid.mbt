@@ -2,7 +2,6 @@
 package "moonbit-community/mermaid/internal/langium"
 
 import {
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbitlang/core/debug",
   "moonbitlang/core/string",
 }
@@ -33,8 +32,6 @@ pub fn quoted_string_token() -> TokenType
 pub fn regex_token(String, @string.Regex, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
 
 pub fn single_line_comment_token() -> TokenType
-
-pub fn terminal_token(String, String, hidden? : Bool, longer_alt? : Array[String]) -> TokenType
 
 pub fn title_token(leading_ws? : Bool) -> TokenType
 
@@ -76,7 +73,6 @@ pub(all) struct Token {
 
 pub(all) enum TokenPattern {
   Literal(String)
-  Pattern(@jsregex.Regex)
   Regex(@string.Regex)
   Matcher((StringView) -> Int32?)
 }
