@@ -7,7 +7,6 @@ import {
   "moonbit-community/mermaid/internal/d3",
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/jison",
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbit-community/mermaid/internal/rendering",
   "moonbit-community/mermaid/theme",
 }

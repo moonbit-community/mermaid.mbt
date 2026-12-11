@@ -70,10 +70,7 @@ fn StateDb::new(config : @config.Config) -> StateDb {
 ///|
 /// Markup DOMPurify removes or rewrites rather than keeps: elements it
 /// drops with their content, event handlers, script addresses.
-let unsafe_markup : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "<\\/?(script|style|iframe|object|embed|noscript|template|svg|math|video|audio|link|meta|base|form|input|textarea|select|button|title|frame|frameset|applet|xmp|plaintext|noembed|noframes)\\b|<[^>]*\\son\\w+\\s*=|javascript:",
-  flags="i",
-)
+let unsafe_markup : @string.Regex = re"(?i:</?(?:script|style|iframe|object|embed|noscript|template|svg|math|video|audio|link|meta|base|form|input|textarea|select|button|title|frame|frameset|applet|xmp|plaintext|noembed|noframes)\b|<[^>]*[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]on[[:word:]]+[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*=|javascript:)"
 
 ///|
 /// mermaid's `sanitizeText`: DOMPurify leaves text without `<` alone and
@@ -84,7 +81,7 @@ fn sanitize_text(text : String) -> String raise StateError {
   if !text.contains("<") {
     return text
   }
-  if unsafe_markup.exec(text) is Some(_) {
+  if unsafe_markup.execute(text) is Some(_) {
     raise StateError("Markup that is sanitized away is not supported: \{text}")
   }
   let holder = @dom.Element::new("div")

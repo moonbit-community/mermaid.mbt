@@ -228,10 +228,12 @@ fn StateDb::reduce(
     }
     30 | 31 => {
       let description = trim(v(0).text())
-      let indent = try! @jsregex.Regex::compile("\\n\\s+")
-      self.acc_description = indent.replace_all(sanitize_text(description), _ => {
-        "\n"
-      })
+      let sanitized = sanitize_text(description)
+      self.acc_description = if sanitized.contains("\n") {
+        acc_indent_re.replace_by(sanitized, _ => "\n").to_owned()
+      } else {
+        sanitized
+      }
       Some(Text(description))
     }
     32 =>
@@ -298,3 +300,6 @@ pub fn parse(source : String, config : @config.Config) -> StateDb raise {
   db.set_root_doc()
   db
 }
+
+///|
+let acc_indent_re : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
