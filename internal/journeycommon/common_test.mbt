@@ -32,10 +32,14 @@ test "markup the port cannot reproduce is refused" {
 ///|
 test "accessibility text" {
   inspect(@journeycommon.acc_title("  \t title "), content="title ")
+  inspect(@journeycommon.acc_title("\u{3000}\u{feff}title"), content="title")
   inspect(
     @journeycommon.acc_description("one\n   two\n\n three"),
     content="one\ntwo\nthree",
   )
+  inspect(@journeycommon.acc_description("a\n   "), content="a\n")
+  inspect(@journeycommon.acc_description("😀\n 😀"), content="😀\n😀")
+  inspect(@journeycommon.acc_description("a\n\u{85}b"), content="a\n\u{85}b")
 }
 
 ///|
