@@ -49,6 +49,49 @@ fn scaled_round(x : Double, k : Int32) -> BigInt {
 }
 
 ///|
+/// The powers of ten a double holds exactly.
+let exact_pow10 : FixedArray[Double] = [
+  1.0, 1.0e1, 1.0e2, 1.0e3, 1.0e4, 1.0e5, 1.0e6, 1.0e7, 1.0e8, 1.0e9, 1.0e10, 1.0e11,
+  1.0e12, 1.0e13, 1.0e14, 1.0e15, 1.0e16, 1.0e17, 1.0e18, 1.0e19, 1.0e20, 1.0e21,
+  1.0e22,
+]
+
+///|
+/// Split a double into two halves of 26 bits each (Dekker).
+fn split_half(a : Double) -> (Double, Double) {
+  let t = 134217729.0 * a
+  let hi = t - (t - a)
+  (hi, a - hi)
+}
+
+///|
+/// `scaled_round` without big integers, when it can be done exactly in
+/// doubles: for `0 <= k <= 22`, where `10^k` is a double, and a result
+/// below 2^52. `None` otherwise.
+///
+/// Dekker's product gives `x * 10^k` exactly as `p + error`. Below 2^52
+/// the fraction `p - floor(p)` is exact, and so is `fraction - 0.5` once
+/// the fraction is at least 1/4; below that the result rounds down
+/// whatever `error` is. A rounded sum has the sign of the exact one, so
+/// the sign of `(fraction - 0.5) + error` says which way the exact value
+/// rounds.
+fn scaled_round_exact(x : Double, k : Int32) -> Int64? {
+  guard k >= 0 && k < exact_pow10.length() else { return None }
+  let scale = exact_pow10[k]
+  let p = x * scale
+  guard p < 4503599627370496.0 else { return None }
+  let (xh, xl) = split_half(x)
+  let (sh, sl) = split_half(scale)
+  let error = xh * sh - p + xh * sl + xl * sh + xl * sl
+  let whole = p.floor()
+  if p - whole - 0.5 + error >= 0.0 {
+    Some(whole.to_int64() + 1L)
+  } else {
+    Some(whole.to_int64())
+  }
+}
+
+///|
 /// The `e` with `10^e <= x < 10^(e + 1)`, for a finite `x > 0`.
 fn decimal_exponent(x : Double) -> Int32 {
   let (mantissa, exponent) = decompose(x)
@@ -128,7 +171,10 @@ pub fn to_fixed(x : Double, digits : Int32) -> String {
     return number(x)
   }
   let negative = x < 0.0
-  let n = scaled_round(x.abs(), digits).to_string()
+  let n = match scaled_round_exact(x.abs(), digits) {
+    Some(n) => n.to_string()
+    None => scaled_round(x.abs(), digits).to_string()
+  }
   let n = if n.length() <= digits {
     "0".repeat(digits + 1 - n.length()) + n
   } else {
@@ -208,7 +254,7 @@ pub fn to_precision(x : Double, precision : Int32) -> String {
 /// `Math.round(x).toString(radix)` for a non-negative `x`, in radix 2, 8
 /// or 16: the digits of the integer, which is exact however large.
 fn rounded_to_radix(x : Double, radix : Int32) -> String {
-  let x = js_round(x)
+  let x = x.round()
   if x.is_nan() {
     return "NaN"
   }
