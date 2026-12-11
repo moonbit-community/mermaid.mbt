@@ -2,7 +2,6 @@
 package "moonbit-community/mermaid/internal/jison"
 
 import {
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbitlang/core/debug",
   "moonbitlang/core/string",
 }
@@ -20,7 +19,6 @@ pub struct Grammar {
   // private fields
 }
 pub fn Grammar::from_rules(symbols~ : Array[String], terminals~ : Array[Int32], productions~ : Array[Int32], table~ : Array[Int32], default_actions~ : Array[Int32], rules~ : Array[LexRule], conditions~ : Map[String, Array[Int32]], lex_ops~ : Array[Array[LexOp]], flex? : Bool) -> Self
-pub fn Grammar::new(symbols~ : Array[String], terminals~ : Array[Int32], productions~ : Array[Int32], table~ : Array[Int32], default_actions~ : Array[Int32], rules~ : Array[(String, String)], conditions~ : Map[String, Array[Int32]], lex_ops~ : Array[Array[LexOp]], flex? : Bool) -> Self
 pub fn[V] Grammar::parse(Self, String, empty~ : V, token~ : (String) -> V, reduce~ : (Reduction[V]) -> V? raise, hook? : (Int32, Lexer) -> HookResult) -> V raise
 pub fn Grammar::symbol(Self, String) -> Int32?
 
@@ -47,7 +45,6 @@ pub(all) enum LexRule {
   RegexWord(@string.Regex)
   Matcher((StringView) -> Int32?)
   Eof
-  Legacy(@jsregex.Regex)
 }
 pub fn LexRule::followed_by(Self, Self) -> Self
 pub fn LexRule::not_followed_by(Self, Self) -> Self

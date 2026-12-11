@@ -1,6 +1,5 @@
-// Typed lexer rule representations for jison grammars, replacing runtime
-// `@jsregex.Regex` compilation with anchored `@string.Regex`, literal/word
-// matchers, and custom `StringView` matchers.
+// Typed lexer rule representations for jison grammars using anchored
+// `@string.Regex`, literal/word matchers, and custom `StringView` matchers.
 
 ///|
 /// How a jison lexer rule matches at the start of the remaining input.
@@ -32,8 +31,6 @@ pub(all) enum LexRule {
   Matcher((StringView) -> Int32?)
   /// End-of-input zero-width match (`^(?:$)`).
   Eof
-  /// Legacy `@jsregex.Regex` rule (TODO: remove once all 19 grammars migrate).
-  Legacy(@jsregex.Regex)
 }
 
 ///|
@@ -96,48 +93,37 @@ fn match_regex_len(regex : @string.Regex, rest : StringView) -> Int32? {
 /// Match `self` only when immediately followed by `lookahead` (positive
 /// lookahead `(?=...)`). Only use when `self` cannot backtrack into a shorter
 /// match that satisfies `lookahead`, and `lookahead` does not depend on a
-/// leading zero-width `\b` against the preceding character. Neither operand
-/// may be `Legacy`.
+/// leading zero-width `\b` against the preceding character.
 pub fn LexRule::followed_by(self : LexRule, lookahead : LexRule) -> LexRule {
-  match (self, lookahead) {
-    (Legacy(_), _) | (_, Legacy(_)) =>
-      abort("LexRule::followed_by does not support Legacy rules")
-    _ =>
-      Matcher(rest => {
-        guard self.match_view(rest) is Some(len) else { return None }
-        if lookahead.match_view(rest.unsafe_view(start=len, end=rest.length()))
-          is Some(_) {
-          Some(len)
-        } else {
-          None
-        }
-      })
-  }
+  Matcher(rest => {
+    guard self.match_view(rest) is Some(len) else { return None }
+    if lookahead.match_view(rest.unsafe_view(start=len, end=rest.length()))
+      is Some(_) {
+      Some(len)
+    } else {
+      None
+    }
+  })
 }
 
 ///|
 /// Match `self` only when NOT immediately followed by `lookahead` (negative
 /// lookahead `(?!...)`). Only use when `self` cannot backtrack into a shorter
-/// match that avoids `lookahead`. Neither operand may be `Legacy`.
+/// match that avoids `lookahead`.
 pub fn LexRule::not_followed_by(self : LexRule, lookahead : LexRule) -> LexRule {
-  match (self, lookahead) {
-    (Legacy(_), _) | (_, Legacy(_)) =>
-      abort("LexRule::not_followed_by does not support Legacy rules")
-    _ =>
-      Matcher(rest => {
-        guard self.match_view(rest) is Some(len) else { return None }
-        if lookahead.match_view(rest.unsafe_view(start=len, end=rest.length()))
-          is None {
-          Some(len)
-        } else {
-          None
-        }
-      })
-  }
+  Matcher(rest => {
+    guard self.match_view(rest) is Some(len) else { return None }
+    if lookahead.match_view(rest.unsafe_view(start=len, end=rest.length()))
+      is None {
+      Some(len)
+    } else {
+      None
+    }
+  })
 }
 
 ///|
-/// Match a non-legacy `LexRule` against `rest`, returning its matched length in
+/// Match a `LexRule` against `rest`, returning its matched length in
 /// UTF-16 code units (guaranteed `0 <= len <= rest.length()`).
 fn LexRule::match_view(self : LexRule, rest : StringView) -> Int32? {
   match self {
@@ -184,17 +170,12 @@ fn LexRule::match_view(self : LexRule, rest : StringView) -> Int32? {
         None => None
       }
     Eof => if rest.is_empty() { Some(0) } else { None }
-    Legacy(_) => abort("LexRule::match_view called on Legacy rule")
   }
 }
 
 ///|
-/// Match any `LexRule` (including temporary `Legacy` rules) at UTF-16 offset
-/// `at` in `input`, returning the matched length in UTF-16 code units.
+/// Match a `LexRule` at UTF-16 offset `at` in `input`, returning the matched
+/// length in UTF-16 code units.
 fn LexRule::match_len(self : LexRule, input : String, at : Int32) -> Int32? {
-  match self {
-    Legacy(regex) =>
-      regex.match_prefix(input, from=at).map(found => found.end - at)
-    _ => self.match_view(input.unsafe_view(start=at, end=input.length()))
-  }
+  self.match_view(input.unsafe_view(start=at, end=input.length()))
 }
