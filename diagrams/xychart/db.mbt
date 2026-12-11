@@ -91,31 +91,7 @@ pub fn XYChart::set_title(
 ///|
 /// Text of the chart as the database stores it: trimmed and sanitized.
 fn text_sanitizer(text : String) -> String raise @journeycommon.SanitizeError {
-  @journeycommon.sanitize_text(@journeycommon.js_trim(text))
-}
-
-///|
-/// `Math.min` of two numbers: not a number if either is not.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max` of two numbers: not a number if either is not.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else {
-    b
-  }
+  @journeycommon.sanitize_text(@js.trim(text))
 }
 
 ///|
@@ -137,8 +113,8 @@ fn XYChart::transform_data(
       Band(_) => (@double.infinity, @double.neg_infinity)
     }
     self.x_axis = Linear(
-      js_min(min, 1.0),
-      js_max(max, data.length().to_double()),
+      @js.min(min, 1.0),
+      @js.max(max, data.length().to_double()),
     )
     self.has_set_x_axis = true
   }
@@ -152,8 +128,8 @@ fn XYChart::transform_data(
     let mut min = self.y_axis.0
     let mut max = self.y_axis.1
     for value in data {
-      min = js_min(min, value)
-      max = js_max(max, value)
+      min = @js.min(min, value)
+      max = @js.max(max, value)
     }
     self.y_axis = (min, max)
   }

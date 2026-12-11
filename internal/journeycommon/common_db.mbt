@@ -113,14 +113,10 @@ pub fn sanitize_text(text : String) -> String raise SanitizeError {
 }
 
 ///|
-/// JavaScript `\s`: white space and line terminators.
-const JS_SPACES : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 /// commonDb's `setAccTitle`: sanitized, without leading white space.
 pub fn acc_title(text : String) -> String raise SanitizeError {
   let sanitized = sanitize_text(text)
-  let trimmed = sanitized.trim_start(chars=JS_SPACES)
+  let trimmed = sanitized.trim_start(chars=@js.WHITESPACE)
   if trimmed.length() == sanitized.length() {
     sanitized
   } else {
@@ -136,11 +132,11 @@ pub fn acc_description(text : String) -> String raise SanitizeError {
   guard sanitized.find("\n") is Some(first) else { return sanitized }
   let out = StringBuilder(capacity=sanitized.length())
   out.write_view(sanitized[:first + 1])
-  for rest = sanitized[first + 1:].trim_start(chars=JS_SPACES) {
+  for rest = sanitized[first + 1:].trim_start(chars=@js.WHITESPACE) {
     match rest.find("\n") {
       Some(idx) => {
         out.write_view(rest[:idx + 1])
-        continue rest[idx + 1:].trim_start(chars=JS_SPACES)
+        continue rest[idx + 1:].trim_start(chars=@js.WHITESPACE)
       }
       None => {
         out.write_view(rest)

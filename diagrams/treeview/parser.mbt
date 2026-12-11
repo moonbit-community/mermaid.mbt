@@ -19,7 +19,7 @@ let blank_runs : @string.Regex = re"[\t ]{2,}"
 /// Single-line `title`, `accTitle` and `accDescr` values: trimmed, with
 /// runs of blanks collapsed.
 fn single_line(text : StringView) -> String {
-  blank_runs.replace_by(text.trim(chars=JS_WS_CHARS), _ => " ").to_owned()
+  blank_runs.replace_by(text.trim(chars=@js.WHITESPACE), _ => " ").to_owned()
 }
 
 ///|
@@ -111,14 +111,14 @@ pub fn parse(source : String) -> TreeView raise {
     // Each annotation may be repeated; the last one counts.
     while true {
       if tokens.accept("CLASS_ANNOTATION") is Some(token) {
-        let text = @journeycommon.js_trim(token.text)
-        css_class = Some(@journeycommon.js_trim(text[3:].to_owned()))
+        let text = @js.trim(token.text)
+        css_class = Some(@js.trim(text[3:].to_owned()))
       } else if tokens.accept("ICON_ANNOTATION") is Some(token) {
-        let text = @journeycommon.js_trim(token.text)
+        let text = @js.trim(token.text)
         icon = Some(text[5:text.length() - 1].to_owned())
       } else if tokens.accept("DESC_ANNOTATION") is Some(token) {
-        let text = @journeycommon.js_trim(token.text)
-        description = Some(@journeycommon.js_trim(text[2:].to_owned()))
+        let text = @js.trim(token.text)
+        description = Some(@js.trim(text[2:].to_owned()))
       } else {
         break
       }

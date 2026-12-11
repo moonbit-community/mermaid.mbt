@@ -74,7 +74,7 @@ fn circle_overlap(r1 : Double, r2 : Double, d : Double) -> Double {
     return 0.0
   }
   if d <= (r1 - r2).abs() {
-    return PI * js_min(r1, r2) * js_min(r1, r2)
+    return PI * @js.min(r1, r2) * @js.min(r1, r2)
   }
   let w1 = r1 - (d * d - r2 * r2 + r1 * r1) / (2.0 * d)
   let w2 = r2 - (d * d - r1 * r1 + r2 * r2) / (2.0 * d)

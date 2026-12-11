@@ -16,10 +16,6 @@ fn split_rows(name : String) -> Array[String] {
 }
 
 ///|
-/// What `String.prototype.trim` removes.
-const JS_WHITESPACE : String = " \t\n\r\u{0b}\u{0c}\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 /// A branch name as SVG text and the box `getBBox()` reports for it:
 /// mermaid's `drawText`. Every row is a `<tspan>` one `em` below the
 /// previous one, starting at x = 0.
@@ -34,7 +30,7 @@ fn branch_label(
   let mut baseline : Float = 0
   let mut edges : (Float, Float, Float, Float)? = None
   for row in split_rows(name) {
-    let row = row.trim(chars=JS_WHITESPACE).to_owned()
+    let row = row.trim(chars=@js.WHITESPACE).to_owned()
     label
     .append("tspan")
     .attr("xml:space", "preserve")

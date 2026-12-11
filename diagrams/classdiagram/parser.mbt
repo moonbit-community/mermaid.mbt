@@ -110,12 +110,12 @@ fn ClassDb::reduce(
       None
     }
     31 => {
-      let title = js_trim(s(0))
+      let title = @js.trim(s(0))
       self.acc_title = title.trim_start().to_owned()
       Some(Json::string(title))
     }
     32 | 33 => {
-      let description = js_trim(s(0))
+      let description = @js.trim(s(0))
       self.acc_description = if description.contains("\n") {
         acc_indent_re.replace_by(description, _ => "\n").to_owned()
       } else {

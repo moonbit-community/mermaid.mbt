@@ -53,10 +53,7 @@ fn Journey::add_task(
   // Pieces after the second are ignored, as upstream ignores them.
   let people = match pieces {
     [_, names, ..] =>
-      names
-      .split(",")
-      .map(name => @journeycommon.js_trim(name.to_owned()))
-      .collect()
+      names.split(",").map(name => @js.trim(name.to_owned())).collect()
     _ => []
   }
   self.tasks.push({

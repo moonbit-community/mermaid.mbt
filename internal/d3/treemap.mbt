@@ -106,9 +106,9 @@ fn[T] squarify(
     }
     let mut min_value = sum_value
     let mut max_value = sum_value
-    let alpha = js_max(dy / dx, dx / dy) / (value * ratio)
+    let alpha = @js.max(dy / dx, dx / dy) / (value * ratio)
     let mut beta = sum_value * sum_value * alpha
-    let mut min_ratio = js_max(max_value / beta, beta / min_value)
+    let mut min_ratio = @js.max(max_value / beta, beta / min_value)
     // Keep adding nodes while the aspect ratio maintains or improves.
     while i1 < n {
       let node_value = nodes[i1].value
@@ -120,7 +120,7 @@ fn[T] squarify(
         max_value = node_value
       }
       beta = sum_value * sum_value * alpha
-      let new_ratio = js_max(max_value / beta, beta / min_value)
+      let new_ratio = @js.max(max_value / beta, beta / min_value)
       if new_ratio > min_ratio {
         sum_value -= node_value
         break
@@ -209,10 +209,10 @@ pub fn[T] TreemapLayout::layout(
   })
   if self.round {
     root.each_before(node => {
-      node.x0 = js_round(node.x0)
-      node.y0 = js_round(node.y0)
-      node.x1 = js_round(node.x1)
-      node.y1 = js_round(node.y1)
+      node.x0 = node.x0.round()
+      node.y0 = node.y0.round()
+      node.x1 = node.x1.round()
+      node.y1 = node.y1.round()
     })
   }
 }

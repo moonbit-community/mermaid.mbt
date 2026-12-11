@@ -10,15 +10,12 @@ fn Ishikawa::reduce(
   match reduction.production {
     // statement: SPACELIST TEXT — the width of the indentation is the level.
     15 => {
-      self.add_node(
-        values[n - 2].length(),
-        @journeycommon.js_trim(values[n - 1]),
-      )
+      self.add_node(values[n - 2].length(), @js.trim(values[n - 1]))
       None
     }
     // statement: TEXT
     16 => {
-      self.add_node(0, @journeycommon.js_trim(values[n - 1]))
+      self.add_node(0, @js.trim(values[n - 1]))
       None
     }
     _ => None

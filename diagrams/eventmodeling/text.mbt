@@ -26,12 +26,6 @@ let line_break : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u20
 const ZERO_WIDTH_SPACE : String = "\u{200B}"
 
 ///|
-/// `Math.round`.
-fn js_round(value : Double) -> Double {
-  (value + 0.5).floor()
-}
-
-///|
 /// `getBBox()` of one line of SVG text: width and height. A line of
 /// nothing but white space draws nothing.
 fn line_box(stack : @font.Stack, line : String) -> (Double, Double) raise {
@@ -71,10 +65,10 @@ fn text_dimensions(text : String) -> (Double, Double) raise {
       if line_width == 0.0 && box_height == 0.0 {
         raise Invalid("svg element not in render tree")
       }
-      width = js_round(max(width, line_width))
-      let rounded = js_round(box_height)
+      width = max(width, line_width).round()
+      let rounded = box_height.round()
       height += rounded
-      line_height = js_round(max(line_height, rounded))
+      line_height = max(line_height, rounded).round()
     }
     dims.push((width, height, line_height))
   }

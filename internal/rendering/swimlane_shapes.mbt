@@ -94,12 +94,12 @@ fn swimlane_cluster(
   let title_rect = shape_svg.insert_first("rect")
   let body_rect = shape_svg.insert_first("rect")
   if is_lr {
-    let title_width = @swimlane_model.js_max(
+    let title_width = @js.max(
       desired_title_size,
       bbox.height + 2.0 * title_padding_y,
     )
     let body_x = lane_left + title_width
-    let body_width = @swimlane_model.js_max(0.0, width - title_width)
+    let body_width = @js.max(0.0, width - title_width)
     title_rect
     .attr("class", "swimlane-title")
     .attr("style", styles.node_styles)
@@ -132,12 +132,10 @@ fn swimlane_cluster(
     )
     |> ignore
   } else {
-    let header_max_height = @swimlane_model.js_max(0.0, content_top - lane_top)
-    let title_height = @swimlane_model.js_min(
-      desired_title_size, header_max_height,
-    )
+    let header_max_height = @js.max(0.0, content_top - lane_top)
+    let title_height = @js.min(desired_title_size, header_max_height)
     let body_y = lane_top + title_height
-    let content_height = @swimlane_model.js_max(0.0, lane_bottom - body_y)
+    let content_height = @js.max(0.0, lane_bottom - body_y)
     let x = node.x - width / 2.0
     title_rect
     .attr("class", "swimlane-title")

@@ -149,7 +149,7 @@ fn match_json_object(text : String, offset : Int32) -> Int32? {
 ///|
 /// JavaScript's `String.prototype.trim` leaves nothing of `text`.
 fn is_blank(text : StringView) -> Bool {
-  text.all(@diagram.is_js_space)
+  text.all(@js.is_space)
 }
 
 ///|

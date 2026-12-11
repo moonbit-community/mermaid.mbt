@@ -249,19 +249,19 @@ fn translate_graph(g : LayoutGraph) -> Unit raise LayoutError {
   }
   for v in g.nodes() {
     let node = nd(g, v)
-    min_x = js_min(min_x, node.x - node.width / 2.0)
-    max_x = js_max(max_x, node.x + node.width / 2.0)
-    min_y = js_min(min_y, node.y - node.height / 2.0)
-    max_y = js_max(max_y, node.y + node.height / 2.0)
+    min_x = @js.min(min_x, node.x - node.width / 2.0)
+    max_x = @js.max(max_x, node.x + node.width / 2.0)
+    min_y = @js.min(min_y, node.y - node.height / 2.0)
+    max_y = @js.max(max_y, node.y + node.height / 2.0)
   }
   for e in g.edges() {
     let edge = ed(g, e)
     if edge.x is Some(x) {
       let y = edge.y.unwrap_or(@double.not_a_number)
-      min_x = js_min(min_x, x - edge.width / 2.0)
-      max_x = js_max(max_x, x + edge.width / 2.0)
-      min_y = js_min(min_y, y - edge.height / 2.0)
-      max_y = js_max(max_y, y + edge.height / 2.0)
+      min_x = @js.min(min_x, x - edge.width / 2.0)
+      max_x = @js.max(max_x, x + edge.width / 2.0)
+      min_y = @js.min(min_y, y - edge.height / 2.0)
+      max_y = @js.max(max_y, y + edge.height / 2.0)
     }
   }
   min_x = min_x - margin_x

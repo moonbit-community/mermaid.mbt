@@ -37,9 +37,6 @@ fn parse_int(text : String) -> Double {
 }
 
 ///|
-const JS_SPACES : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 let columns_prefix_re : @string.Regex = re"columns[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
 
 ///|
@@ -57,7 +54,7 @@ fn lexer_hook(hook : Int32, lexer : @jison.Lexer) -> @jison.HookResult {
     3 => lexer.set_text("1")
     4..<=9 =>
       if text is [',', .. rest] {
-        lexer.set_text(rest.trim_start(chars=JS_SPACES).to_owned())
+        lexer.set_text(rest.trim_start(chars=@js.WHITESPACE).to_owned())
       }
     10 => lexer.set_text("]>")
     11 => lexer.set_text(text[1:].to_owned())
@@ -238,7 +235,7 @@ fn BlockDb::reduce(
     35 | 36 =>
       Some(
         Statement(
-          Block::new(type_="classDef", id=js_trim(s(1)), css=js_trim(s(0))),
+          Block::new(type_="classDef", id=@js.trim(s(1)), css=@js.trim(s(0))),
         ),
       )
     37 =>
@@ -246,8 +243,8 @@ fn BlockDb::reduce(
         Statement(
           Block::new(
             type_="applyClass",
-            id=js_trim(s(1)),
-            style_class=js_trim(s(0)),
+            id=@js.trim(s(1)),
+            style_class=@js.trim(s(0)),
           ),
         ),
       )
@@ -256,8 +253,8 @@ fn BlockDb::reduce(
         Statement(
           Block::new(
             type_="applyStyles",
-            id=js_trim(s(1)),
-            styles_str=js_trim(s(0)),
+            id=@js.trim(s(1)),
+            styles_str=@js.trim(s(0)),
           ),
         ),
       )

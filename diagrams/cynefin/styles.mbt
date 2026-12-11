@@ -64,7 +64,7 @@ fn js_plus_two(value : Json) -> String {
 ///|
 /// `Number(text)` for plain decimal text; nothing for what is not.
 fn js_number(text : String) -> Double? {
-  let text = @journeycommon.js_trim(text)
+  let text = @js.trim(text)
   if text == "" {
     return Some(0.0)
   }

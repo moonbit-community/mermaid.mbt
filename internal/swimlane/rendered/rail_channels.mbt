@@ -49,8 +49,8 @@ fn external_rail_for_segment(
   }
   if segment.vertical {
     let coord = segment.a.x
-    let left_bound = @model.js_min(src.left, dst.left)
-    let right_bound = @model.js_max(src.right, dst.right)
+    let left_bound = @js.min(src.left, dst.left)
+    let right_bound = @js.max(src.right, dst.right)
     let side = if coord < left_bound - EPS_LOCAL {
       "left"
     } else if coord > right_bound + EPS_LOCAL {
@@ -65,14 +65,14 @@ fn external_rail_for_segment(
       vertical: true,
       side,
       coord,
-      min: @model.js_min(segment.a.y, segment.b.y),
-      max: @model.js_max(segment.a.y, segment.b.y),
+      min: @js.min(segment.a.y, segment.b.y),
+      max: @js.max(segment.a.y, segment.b.y),
     })
   }
   if segment.horizontal {
     let coord = segment.a.y
-    let top_bound = @model.js_min(src.top, dst.top)
-    let bottom_bound = @model.js_max(src.bottom, dst.bottom)
+    let top_bound = @js.min(src.top, dst.top)
+    let bottom_bound = @js.max(src.bottom, dst.bottom)
     let side = if coord < top_bound - EPS_LOCAL {
       "top"
     } else if coord > bottom_bound + EPS_LOCAL {
@@ -87,8 +87,8 @@ fn external_rail_for_segment(
       vertical: false,
       side,
       coord,
-      min: @model.js_min(segment.a.x, segment.b.x),
-      max: @model.js_max(segment.a.x, segment.b.x),
+      min: @js.min(segment.a.x, segment.b.x),
+      max: @js.max(segment.a.x, segment.b.x),
     })
   }
   None

@@ -25,7 +25,7 @@ fn format_url(
   link : String,
   config : @config.Config,
 ) -> String raise ClassError {
-  let url = js_trim(link)
+  let url = @js.trim(link)
   if url == "" || config.text("securityLevel") is Some("loose") {
     return url
   }

@@ -104,10 +104,10 @@ fn local_track_for_same_side(
   dst : @model.Pt,
 ) -> Double {
   match side {
-    Left => @model.js_min(src.x, dst.x) - ANCHOR
-    Right => @model.js_max(src.x, dst.x) + ANCHOR
-    Top => @model.js_min(src.y, dst.y) - ANCHOR
-    Bottom => @model.js_max(src.y, dst.y) + ANCHOR
+    Left => @js.min(src.x, dst.x) - ANCHOR
+    Right => @js.max(src.x, dst.x) + ANCHOR
+    Top => @js.min(src.y, dst.y) - ANCHOR
+    Bottom => @js.max(src.y, dst.y) + ANCHOR
   }
 }
 

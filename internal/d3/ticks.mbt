@@ -41,8 +41,8 @@ fn tick_spec(
   let mut inc = 0.0
   if power < 0.0 {
     inc = pow10(-power) / factor
-    i1 = js_round(start * inc)
-    i2 = js_round(stop * inc)
+    i1 = (start * inc).round()
+    i2 = (stop * inc).round()
     if i1 / inc < start {
       i1 += 1.0
     }
@@ -52,8 +52,8 @@ fn tick_spec(
     inc = -inc
   } else {
     inc = pow10(power) * factor
-    i1 = js_round(start / inc)
-    i2 = js_round(stop / inc)
+    i1 = (start / inc).round()
+    i2 = (stop / inc).round()
     if i1 * inc < start {
       i1 += 1.0
     }

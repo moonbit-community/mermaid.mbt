@@ -46,7 +46,7 @@ pub fn Channels::to_rgb_string(self : Channels) -> String {
 
 ///|
 fn hex_byte(value : Double) -> String {
-  let n = js_round(value).to_int()
+  let n = value.round().to_int()
   let n = if n < 0 { 0 } else if n > 255 { 255 } else { n }
   let digits = "0123456789abcdef"
   let out = StringBuilder()

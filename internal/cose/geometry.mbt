@@ -190,18 +190,18 @@ fn separation_amount(
   // `decideDirectionsForOverlappingNodes`
   let direction_x = if a.center_x() < b.center_x() { -1.0 } else { 1.0 }
   let direction_y = if a.center_y() < b.center_y() { -1.0 } else { 1.0 }
-  let mut overlap_x = js_min(a.right(), b.right()) - js_max(a.x, b.x)
-  let mut overlap_y = js_min(a.bottom(), b.bottom()) - js_max(a.y, b.y)
+  let mut overlap_x = @js.min(a.right(), b.right()) - @js.max(a.x, b.x)
+  let mut overlap_y = @js.min(a.bottom(), b.bottom()) - @js.max(a.y, b.y)
   // One rectangle spans the other: add what gets the nearer sides clear.
   if a.x <= b.x && a.right() >= b.right() {
-    overlap_x += js_min(b.x - a.x, a.right() - b.right())
+    overlap_x += @js.min(b.x - a.x, a.right() - b.right())
   } else if b.x <= a.x && b.right() >= a.right() {
-    overlap_x += js_min(a.x - b.x, b.right() - a.right())
+    overlap_x += @js.min(a.x - b.x, b.right() - a.right())
   }
   if a.y <= b.y && a.bottom() >= b.bottom() {
-    overlap_y += js_min(b.y - a.y, a.bottom() - b.bottom())
+    overlap_y += @js.min(b.y - a.y, a.bottom() - b.bottom())
   } else if b.y <= a.y && b.bottom() >= a.bottom() {
-    overlap_y += js_min(a.y - b.y, b.bottom() - a.bottom())
+    overlap_y += @js.min(a.y - b.y, b.bottom() - a.bottom())
   }
   let mut slope = ((b.center_y() - a.center_y()) / (b.center_x() - a.center_x())).abs()
   if b.center_y() == a.center_y() && b.center_x() == a.center_x() {
@@ -218,33 +218,4 @@ fn separation_amount(
     -1.0 * direction_x * (move_by_x / 2.0 + separation_buffer),
     -1.0 * direction_y * (move_by_y / 2.0 + separation_buffer),
   )
-}
-
-///|
-/// `Math.min` of two numbers that are not NaN.
-fn js_min(a : Double, b : Double) -> Double {
-  if a < b {
-    a
-  } else if b < a {
-    b
-  } else if a == 0.0 && a.reinterpret_as_uint64() != 0UL {
-    // Of the two zeros the negative one is the smaller.
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max` of two numbers that are not NaN.
-fn js_max(a : Double, b : Double) -> Double {
-  if a > b {
-    a
-  } else if b > a {
-    b
-  } else if a == 0.0 && a.reinterpret_as_uint64() == 0UL {
-    a
-  } else {
-    b
-  }
 }

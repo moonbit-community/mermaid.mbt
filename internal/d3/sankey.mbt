@@ -85,18 +85,6 @@ let relaxation_alpha : Array[Double] = [
 let nan : Double = 0.0 / 0.0
 
 ///|
-/// `Math.min` of two numbers: `NaN` when either is.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    nan
-  } else if a < b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
 /// d3-array's `sum`: zeros and `NaN`s are skipped.
 fn d3_sum(values : Iter[Double]) -> Double {
   let mut sum = 0.0
@@ -164,7 +152,7 @@ pub fn sankey(
   }
   // `computeNodeValues`
   for node in nodes {
-    node.value = js_max(
+    node.value = @js.max(
       d3_sum(node.source_links.iter().map(i => graph_links[i].value)),
       d3_sum(node.target_links.iter().map(i => graph_links[i].value)),
     )
@@ -408,11 +396,14 @@ fn SankeyLayout::compute_node_breadths(self : SankeyLayout) -> Unit {
       longest = column.length()
     }
   }
-  self.py = js_min(self.dy, (self.y1 - self.y0) / (longest - 1).to_double())
+  self.py = @js.min(self.dy, (self.y1 - self.y0) / (longest - 1).to_double())
   self.initialize_node_breadths(columns)
   let iterations = relaxation_alpha.length()
   for i, alpha in relaxation_alpha {
-    let beta = js_max(1.0 - alpha, (i + 1).to_double() / iterations.to_double())
+    let beta = @js.max(
+      1.0 - alpha,
+      (i + 1).to_double() / iterations.to_double(),
+    )
     self.relax_right_to_left(columns, alpha, beta)
     self.relax_left_to_right(columns, alpha, beta)
   }

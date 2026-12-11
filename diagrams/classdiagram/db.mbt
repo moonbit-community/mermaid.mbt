@@ -250,8 +250,8 @@ fn ClassDb::add_relation(
   self.relations.push({
     id1: split_class_name_and_type(id1).0,
     id2: split_class_name_and_type(id2).0,
-    title1: sanitize_text(js_trim(title1)),
-    title2: sanitize_text(js_trim(title2)),
+    title1: sanitize_text(@js.trim(title1)),
+    title2: sanitize_text(@js.trim(title2)),
     title,
     type1,
     type2,
@@ -280,7 +280,7 @@ fn ClassDb::add_member(
 ) -> Unit raise ClassError {
   self.add_class(class_name)
   let node = self.class_of(class_name)
-  let line = js_trim(line)
+  let line = @js.trim(line)
   if line.strip_prefix("<<") is Some(rest) &&
     rest.strip_suffix(">>") is Some(inner) {
     node.annotations.push(sanitize_text(inner.to_owned()))
@@ -320,7 +320,7 @@ fn ClassDb::add_note(
 /// The text after the colon of a statement: `cleanupLabel`.
 fn cleanup_label(label : String) -> String raise ClassError {
   let label = if label.has_prefix(":") { label[1:].to_owned() } else { label }
-  sanitize_text(js_trim(label))
+  sanitize_text(@js.trim(label))
 }
 
 ///|

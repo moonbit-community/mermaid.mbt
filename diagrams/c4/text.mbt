@@ -36,12 +36,6 @@ fn collapse_spaces(text : String) -> String {
 }
 
 ///|
-/// JavaScript's `Math.round`.
-fn js_round(value : Double) -> Double {
-  (value + 0.5).floor()
-}
-
-///|
 /// mermaid's `calculateTextDimensions`: the width and height of `text`, a
 /// line per `<br>`, as SVG text in `font`, each line's box rounded.
 ///
@@ -80,10 +74,10 @@ fn text_dimensions(text : String, font : Font) -> (Double, Double) raise {
         raise Unsupported("C4: text the embedded fonts do not cover: \{line}")
       }
       let box = stack.bbox(collapsed, font.size)
-      width = js_round(width.max(box.width))
-      let rounded = js_round(box.height)
+      width = width.max(box.width).round()
+      let rounded = box.height.round()
       height += rounded
-      line_height = js_round(line_height.max(rounded))
+      line_height = line_height.max(rounded).round()
     }
     (width, height, line_height)
   }

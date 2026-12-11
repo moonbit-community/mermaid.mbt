@@ -121,15 +121,9 @@ fn rgb_to_hsl(
 }
 
 ///|
-/// `Math.round`: halves round towards positive infinity.
-fn js_round(value : Double) -> Double {
-  (value + 0.5).floor()
-}
-
-///|
 /// Round to ten decimal places, as khroma does before printing a channel.
 fn round10(value : Double) -> Double {
-  js_round(value * 10000000000.0) / 10000000000.0
+  (value * 10000000000.0).round() / 10000000000.0
 }
 
 ///|

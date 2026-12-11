@@ -6,10 +6,6 @@ pub(all) suberror Unsupported {
 }
 
 ///|
-/// ECMAScript `\s` characters (must stay in sync with the regex literals below).
-const JS_WS_CHARS : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 let blank_runs : @string.Regex = re"[\t ]{2,}"
 
 ///|
@@ -44,7 +40,7 @@ fn metadata_value(pattern : @string.Regex, token : String) -> String {
   guard pattern.execute(token) is Some(found) else { return "" }
   if found.group(1) is Some(line) {
     return blank_runs
-      .replace_by(line.trim(chars=JS_WS_CHARS), _ => " ")
+      .replace_by(line.trim(chars=@js.WHITESPACE), _ => " ")
       .to_owned()
   }
   guard found.group(2) is Some(block) else { return "" }

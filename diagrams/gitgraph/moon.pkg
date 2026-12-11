@@ -1,4 +1,5 @@
 import {
+  "moonbit-community/mermaid/internal/js",
   "moonbit-community/mermaid/config",
   "moonbit-community/mermaid/diagram",
   "moonbit-community/mermaid/internal/dom",

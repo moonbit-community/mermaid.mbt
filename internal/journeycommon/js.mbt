@@ -1,46 +1,9 @@
 ///|
-/// Whether JavaScript's `trim` and `Number` treat `c` as blank: white
-/// space and line terminators.
-fn is_js_space(c : Char) -> Bool {
-  c
-  is ('\t'
-  | '\n'
-  | '\u{0b}'
-  | '\u{0c}'
-  | '\r'
-  | ' '
-  | '\u{a0}'
-  | '\u{1680}'
-  | '\u{2000}'..<='\u{200a}'
-  | '\u{2028}'
-  | '\u{2029}'
-  | '\u{202f}'
-  | '\u{205f}'
-  | '\u{3000}'
-  | '\u{feff}')
-}
-
-///|
-/// `String.prototype.trim`.
-pub fn js_trim(text : String) -> String {
-  let chars = text.to_array()
-  let mut start = 0
-  let mut end = chars.length()
-  while start < end && is_js_space(chars[start]) {
-    start += 1
-  }
-  while end > start && is_js_space(chars[end - 1]) {
-    end -= 1
-  }
-  String::from_array(chars[start:end])
-}
-
-///|
 /// `Number(text)`: the numeric value of a string. Blank is zero, a
 /// decimal, hexadecimal, octal or binary literal is its value, anything
 /// else is `NaN`.
 pub fn js_number(text : String) -> Double {
-  let text = js_trim(text)
+  let text = @js.trim(text)
   if text == "" {
     return 0.0
   }

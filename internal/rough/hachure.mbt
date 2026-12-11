@@ -7,17 +7,6 @@
 // `zigzag-line`) are not ported.
 
 ///|
-/// `Math.round`: to the nearest integer, halves towards positive infinity.
-fn js_round(value : Double) -> Double {
-  let floor = value.floor()
-  if value - floor >= 0.5 {
-    floor + 1.0
-  } else {
-    floor
-  }
-}
-
-///|
 /// Sort in place, keeping items that compare equal in their order, as
 /// JavaScript's `Array.prototype.sort` does.
 fn[T] stable_sort(items : Array[T], compare : (T, T) -> Int32) -> Unit {
@@ -198,7 +187,7 @@ fn straight_hachure_lines(
     if (step != 1.0 || iteration % gap == 0.0) && active.length() > 1 {
       let mut i = 0
       while i + 1 < active.length() {
-        lines.push([(js_round(active[i].x), y), (js_round(active[i + 1].x), y)])
+        lines.push([(active[i].x.round(), y), (active[i + 1].x.round(), y)])
         i += 2
       }
     }
@@ -253,7 +242,7 @@ fn hachure_fill(
   if gap < 0.0 {
     gap = 4.0 * o.stroke_width_number()
   }
-  gap = js_round(if gap > 0.1 { gap } else { 0.1 })
+  gap = gap.max(0.1).round()
   // A rough enough fill sometimes scans gap by gap instead of line by
   // line.
   let mut skip_offset = 1.0

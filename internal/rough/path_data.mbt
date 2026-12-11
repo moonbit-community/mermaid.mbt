@@ -397,7 +397,7 @@ fn join_minus_signs(d : String) -> String {
   for c in d {
     if skip {
       skip = false
-      if is_js_space(c) {
+      if @js.is_space(c) {
         continue
       }
     }
@@ -407,22 +407,4 @@ fn join_minus_signs(d : String) -> String {
     }
   }
   out.to_string()
-}
-
-///|
-/// JavaScript's `\s`.
-fn is_js_space(c : Char) -> Bool {
-  let code = c.to_int()
-  code
-  is (0x09..<=0x0d
-  | 0x20
-  | 0xa0
-  | 0x1680
-  | 0x2028
-  | 0x2029
-  | 0x202f
-  | 0x205f
-  | 0x3000
-  | 0xfeff) ||
-  (code >= 0x2000 && code <= 0x200a)
 }

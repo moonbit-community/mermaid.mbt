@@ -23,14 +23,6 @@ fn substring(text : String, start : Int32) -> String {
 }
 
 ///|
-/// JavaScript's `String.prototype.trim`.
-fn js_trim(text : String) -> String {
-  text
-  .trim(chars=" \t\n\r\u{0b}\u{0c}\u{a0}\u{feff}\u{2028}\u{2029}")
-  .to_owned()
-}
-
-///|
 /// jison's `performAction` for c4Diagram.jison: run the semantic action of
 /// one production. `None` keeps the default value, that of the first
 /// symbol.
@@ -64,12 +56,12 @@ fn C4Db::reduce(self : C4Db, reduction : @jison.Reduction[Json]) -> Json? raise 
       Some(Json::string(description))
     }
     21 => {
-      let title = js_trim(string_of(v(0)))
+      let title = @js.trim(string_of(v(0)))
       self.title = sanitize_text(title, self.config, "the title")
       Some(Json::string(title))
     }
     22 | 23 => {
-      let description = js_trim(string_of(v(0)))
+      let description = @js.trim(string_of(v(0)))
       self.set_acc_description(description)
       Some(Json::string(description))
     }
@@ -174,10 +166,10 @@ fn C4Db::reduce(self : C4Db, reduction : @jison.Reduction[Json]) -> Json? raise 
       list.insert(0, v(1))
       Some(v(0))
     }
-    73 | 75 => Some(Json::string(js_trim(string_of(v(0)))))
+    73 | 75 => Some(Json::string(@js.trim(string_of(v(0)))))
     74 => {
       let pair : Map[String, Json] = Map([])
-      pair[js_trim(string_of(v(1)))] = Json::string(js_trim(string_of(v(0))))
+      pair[@js.trim(string_of(v(1)))] = Json::string(@js.trim(string_of(v(0))))
       Some(Json::object(pair))
     }
     76 => Some(Json::string(""))

@@ -33,7 +33,7 @@ fn Quadrant::reduce(
   let n = values.length()
   // `$$[$0 - k]`
   let v = (k : Int32) => values[n - 1 - k]
-  let trim = @journeycommon.js_trim
+  let trim = @js.trim
   match reduction.production {
     // Identifiers, styles and text are put together token by token.
     24 | 26 | 65 | 69 => Some(Text(v(1).text() + v(0).text()))

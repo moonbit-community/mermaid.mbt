@@ -3,11 +3,6 @@
 // the grammar reads. A port of `boxDrawingPreprocessor.ts`.
 
 ///|
-/// ECMAScript `\s` characters (must stay in sync with `is_js_ws` and regex
-/// literals in `parser.mbt`).
-const JS_WS_CHARS : String = "\t\n\u{0b}\u{0c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
-
-///|
 fn is_js_ws(c : Char) -> Bool {
   c
   is ('\t'
@@ -64,7 +59,7 @@ fn is_box_and_space_only(line : StringView) -> Bool {
 
 ///|
 fn is_metadata_line(line : StringView) -> Bool {
-  let trimmed = line.trim_start(chars=JS_WS_CHARS)
+  let trimmed = line.trim_start(chars=@js.WHITESPACE)
   if trimmed.strip_prefix("title") is Some(rest) {
     rest.has_prefix(" ") || rest.has_prefix("\t")
   } else if trimmed.strip_prefix("accTitle") is Some(rest) {
@@ -79,7 +74,7 @@ fn is_metadata_line(line : StringView) -> Bool {
 
 ///|
 fn is_comment_line(line : StringView) -> Bool {
-  line.trim_start(chars=JS_WS_CHARS).has_prefix("%%")
+  line.trim_start(chars=@js.WHITESPACE).has_prefix("%%")
 }
 
 ///|
@@ -109,7 +104,7 @@ fn preprocess_box_drawing(input : String) -> String raise TreeViewError {
   let lines : Array[String] = input.split("\n").map(l => l.to_owned()).collect()
   let mut keyword_index = -1
   for i, line in lines {
-    if @journeycommon.js_trim(line) == "treeView-beta" {
+    if @js.trim(line) == "treeView-beta" {
       keyword_index = i
       break
     }
@@ -118,7 +113,7 @@ fn preprocess_box_drawing(input : String) -> String raise TreeViewError {
     return input
   }
   let passes_through = (line : String) => {
-    line.trim(chars=JS_WS_CHARS).is_empty() ||
+    line.trim(chars=@js.WHITESPACE).is_empty() ||
     is_comment_line(line) ||
     is_metadata_line(line)
   }
@@ -168,7 +163,7 @@ fn preprocess_box_drawing(input : String) -> String raise TreeViewError {
       while position < n && normalized[position] == ' ' {
         position += 1
       }
-      let content = normalized[position:].trim_end(chars=JS_WS_CHARS)
+      let content = normalized[position:].trim_end(chars=@js.WHITESPACE)
       if content.is_empty() {
         raise TreeViewError(
           "Line \{i + 1}: Empty node — expected a filename or directory name after the box-drawing prefix",

@@ -73,10 +73,10 @@ fn bounds_for_children(children : Array[@model.Node]) -> Bounds? {
     guard child.x is Some(cx) && child.y is Some(cy) else { continue }
     let w = child.width.unwrap_or(0.0)
     let h = child.height.unwrap_or(0.0)
-    min_x = @model.js_min(min_x, cx - w / 2.0)
-    max_x = @model.js_max(max_x, cx + w / 2.0)
-    min_y = @model.js_min(min_y, cy - h / 2.0)
-    max_y = @model.js_max(max_y, cy + h / 2.0)
+    min_x = @js.min(min_x, cx - w / 2.0)
+    max_x = @js.max(max_x, cx + w / 2.0)
+    min_y = @js.min(min_y, cy - h / 2.0)
+    max_y = @js.max(max_y, cy + h / 2.0)
   }
   if min_x == @double.infinity || min_y == @double.infinity {
     return None
@@ -90,8 +90,8 @@ fn apply_group_bounds(group : @model.Node, bounds : Bounds) -> Unit {
   let pad = group.padding.unwrap_or(20.0)
   group.x = Some((bounds.min_x + bounds.max_x) / 2.0)
   group.y = Some((bounds.min_y + bounds.max_y) / 2.0)
-  group.width = Some(@model.js_max(0.0, bounds.max_x - bounds.min_x) + pad)
-  group.height = Some(@model.js_max(0.0, bounds.max_y - bounds.min_y) + pad)
+  group.width = Some(@js.max(0.0, bounds.max_x - bounds.min_x) + pad)
+  group.height = Some(@js.max(0.0, bounds.max_y - bounds.min_y) + pad)
 }
 
 ///|
@@ -130,8 +130,8 @@ fn mirror_axis(layout : @model.Layout, x_axis : Bool) -> Bool {
       continue
     }
     guard get(node) is Some(value) else { continue }
-    min = @model.js_min(min, value)
-    max = @model.js_max(max, value)
+    min = @js.min(min, value)
+    max = @js.max(max, value)
   }
   if !is_finite(min) || !is_finite(max) {
     return false
@@ -230,7 +230,7 @@ pub fn apply_lr_direction_transform(
   let avg_width = total_width / content_nodes.length().to_double()
   let avg_height = total_height / content_nodes.length().to_double()
   let horizontal_scale_factor = if avg_height > 0.0 {
-    @model.js_max(1.0, avg_width / avg_height)
+    @js.max(1.0, avg_width / avg_height)
   } else {
     1.0
   }
@@ -289,8 +289,8 @@ pub fn apply_lr_direction_transform(
   for lane in lane_nodes {
     let children = children_by_lane.get(lane.id).unwrap_or([])
     guard bounds_for_children(children) is Some(bounds) else { continue }
-    global_min_x_child = @model.js_min(global_min_x_child, bounds.min_x)
-    global_max_x_child = @model.js_max(global_max_x_child, bounds.max_x)
+    global_min_x_child = @js.min(global_min_x_child, bounds.min_x)
+    global_max_x_child = @js.max(global_max_x_child, bounds.max_x)
     lane_bounds.push({
       lane,
       content_top: bounds.min_y,
@@ -302,18 +302,15 @@ pub fn apply_lr_direction_transform(
     global_max_x_child == -@double.infinity {
     return true
   }
-  let full_content_width = @model.js_max(
-    0.0,
-    global_max_x_child - global_min_x_child,
-  )
-  let horizontal_margin = @model.js_max(max_pad, 10.0)
+  let full_content_width = @js.max(0.0, global_max_x_child - global_min_x_child)
+  let horizontal_margin = @js.max(max_pad, 10.0)
   let body_width = full_content_width + 2.0 * horizontal_margin
   let lane_width = TITLE_BAND_SIZE + body_width
   let body_center = (global_min_x_child + global_max_x_child) / 2.0
   let body_left = body_center - body_width / 2.0
   let lane_left = body_left - TITLE_BAND_SIZE
   let center_x = lane_left + lane_width / 2.0
-  let vertical_margin = @model.js_max(max_pad, TITLE_BAND_SIZE)
+  let vertical_margin = @js.max(max_pad, TITLE_BAND_SIZE)
   @d3.js_sort(lane_bounds, (a, b) => a.center_y - b.center_y)
   for i, curr in lane_bounds {
     let lane_top = if i == 0 {
@@ -328,7 +325,7 @@ pub fn apply_lr_direction_transform(
       let next = lane_bounds[i + 1]
       (curr.content_bottom + next.content_top) / 2.0
     }
-    let lane_height = @model.js_max(0.0, lane_bottom - lane_top)
+    let lane_height = @js.max(0.0, lane_bottom - lane_top)
     let center_y = (lane_top + lane_bottom) / 2.0
     curr.lane.x = Some(center_x)
     curr.lane.y = Some(center_y)

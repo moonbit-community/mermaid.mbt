@@ -4,40 +4,6 @@
 // that of the JavaScript.
 
 ///|
-/// `Math.max` of two numbers.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else if b > a {
-    b
-  } else if a == 0.0 {
-    // Of two zeros the positive one.
-    a + b
-  } else {
-    a
-  }
-}
-
-///|
-/// `Math.min` of two numbers.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else if b < a {
-    b
-  } else if a == 0.0 {
-    // Of two zeros the negative one.
-    -(-a + -b)
-  } else {
-    a
-  }
-}
-
-///|
 /// Whether a number is truthy in JavaScript.
 fn truthy(value : Double) -> Bool {
   value != 0.0 && !value.is_nan()
@@ -173,7 +139,7 @@ fn nelder_mead(
     @d3.js_sort(simplex, sort_order)
     let mut max_diff = 0.0
     for i in 0..<n {
-      max_diff = js_max(max_diff, (simplex[0].x[i] - simplex[1].x[i]).abs())
+      max_diff = @js.max(max_diff, (simplex[0].x[i] - simplex[1].x[i]).abs())
     }
     if (simplex[0].fx - simplex[n].fx).abs() < min_error_delta &&
       max_diff < min_tolerance {
@@ -352,7 +318,7 @@ fn conjugate_gradient(
       // Polak–Ribière.
       weighted_sum(yk, 1.0, next.fxprime, -1.0, current.fxprime)
       let delta_k = dot(current.fxprime, current.fxprime)
-      let beta_k = js_max(0.0, dot(yk, next.fxprime) / delta_k)
+      let beta_k = @js.max(0.0, dot(yk, next.fxprime) / delta_k)
       weighted_sum(pk, beta_k, pk, -1.0, next.fxprime)
       let temp = current
       current = next

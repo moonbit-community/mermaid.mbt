@@ -275,7 +275,7 @@ pub fn Format::apply(self : Format, value : Double) -> String {
         "%" => to_fixed(magnitude * 100.0, self.precision)
         "b" => rounded_to_radix(magnitude, 2)
         "d" => {
-          let rounded = js_round(magnitude)
+          let rounded = magnitude.round()
           if rounded >= 1.0e21 {
             locale_digits(rounded)
           } else {

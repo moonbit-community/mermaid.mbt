@@ -129,19 +129,9 @@ fn SequenceDb::auto_wrap(self : SequenceDb) -> Bool {
 }
 
 ///|
-/// `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  text
-  .trim(
-    chars=" \t\n\u{0b}\u{0c}\r\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}",
-  )
-  .to_owned()
-}
-
-///|
 /// Split a leading `wrap:` or `nowrap:` off a text (`extractWrap`).
 fn extract_wrap(text : String) -> (String, Bool?) {
-  let text = js_trim(text)
+  let text = @js.trim(text)
   for
     prefix, wrap in {
       ":wrap:": true,
@@ -150,7 +140,7 @@ fn extract_wrap(text : String) -> (String, Bool?) {
       "nowrap:": false,
     } {
     if text.strip_prefix(prefix) is Some(rest) {
-      return (js_trim(rest), Some(wrap))
+      return (@js.trim(rest), Some(wrap))
     }
   }
   (text, None)
@@ -160,7 +150,7 @@ fn extract_wrap(text : String) -> (String, Bool?) {
 /// A text with its wrap setting, as the grammar's actions pass it around:
 /// `{ text, wrap }` with `wrap` left out when the text does not say.
 fn parse_message(text : StringView) -> Json {
-  let (cleaned, wrap) = extract_wrap(js_trim(text))
+  let (cleaned, wrap) = extract_wrap(@js.trim(text))
   let fields : Map[String, Json] = { "text": Json::string(cleaned) }
   if wrap is Some(wrap) {
     fields["wrap"] = Json::boolean(wrap)
@@ -224,11 +214,11 @@ fn parse_box_data(text : String) -> Json raise SequenceError {
     Some(found) => (found.group(1).unwrap_or(""), found.group(2).unwrap_or(""))
     None => ("", "")
   }
-  let mut color = if first.is_empty() { "transparent" } else { js_trim(first) }
-  let mut title = if rest.is_empty() { None } else { Some(js_trim(rest)) }
+  let mut color = if first.is_empty() { "transparent" } else { @js.trim(first) }
+  let mut title = if rest.is_empty() { None } else { Some(@js.trim(rest)) }
   if !css_supports_color(color) {
     color = "transparent"
-    title = Some(js_trim(text))
+    title = Some(@js.trim(text))
   }
   let fields : Map[String, Json] = { "color": Json::string(color) }
   if title is Some(title) {
@@ -538,8 +528,8 @@ fn SequenceDb::add_a_link(
       text[start:end].to_owned()
     }
   }
-  let label = js_trim(slice(0, separator - 1))
-  let link = js_trim(slice(separator + 1, text.length()))
+  let label = @js.trim(slice(0, separator - 1))
+  let link = @js.trim(slice(separator + 1, text.length()))
   actor.links[label] = Json::string(link)
 }
 

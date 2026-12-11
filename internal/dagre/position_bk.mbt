@@ -233,18 +233,18 @@ fn horizontal_compaction(
           // First pass, assign smallest coordinates.
           let mut acc = 0.0
           for e in block_g.in_edges(elem) {
-            acc = js_max(acc, x_of(e.v) + ed(block_g, e))
+            acc = @js.max(acc, x_of(e.v) + ed(block_g, e))
           }
           xs[elem] = acc
         } else {
           // Second pass, assign greatest coordinates.
           let mut min = @double.infinity
           for e in block_g.out_edges(elem) {
-            min = js_min(min, x_of(e.w) - ed(block_g, e))
+            min = @js.min(min, x_of(e.w) - ed(block_g, e))
           }
           let node = nd(g, elem)
           if min != @double.infinity && node.border_type != Some(border_type) {
-            xs[elem] = js_max(x_of(elem), min)
+            xs[elem] = @js.max(x_of(elem), min)
           }
         }
       } else {
@@ -296,7 +296,7 @@ fn build_block_graph(
           u,
         )
         graph_op(() => {
-          block_graph.set_edge(u_root, v_root, js_max(separation, prev_max))
+          block_graph.set_edge(u_root, v_root, @js.max(separation, prev_max))
         })
       }
       u = Some(v)
@@ -318,8 +318,8 @@ fn find_smallest_width_alignment(
     let mut min = @double.infinity
     for v, x in xs {
       let half_width = nd(g, v).width / 2.0
-      max = js_max(x + half_width, max)
-      min = js_min(x - half_width, min)
+      max = @js.max(x + half_width, max)
+      min = @js.min(x - half_width, min)
     }
     let width = max - min
     match best {

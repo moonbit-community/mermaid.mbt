@@ -13,16 +13,6 @@ pub(all) suberror Unsupported {
 }
 
 ///|
-/// `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  text
-  .trim(
-    chars=" \t\n\u{0b}\u{0c}\r\u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}",
-  )
-  .to_owned()
-}
-
-///|
 /// What a link that must not be followed becomes.
 pub const BLANK_URL : String = "about:blank"
 
@@ -248,7 +238,7 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
   if url == "" {
     return BLANK_URL
   }
-  let mut decoded = decode_uri(js_trim(url))
+  let mut decoded = decode_uri(@js.trim(url))
   while true {
     let view = control_re.replace_by(decoded, _ => "")
     let mut unported = false
@@ -269,7 +259,7 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
     let view = control_entity_re.replace_by(view, _ => "")
     let view = control_re.replace_by(view, _ => "")
     let view = escaped_space_re.replace_by(view, _ => "")
-    decoded = decode_uri(js_trim(view))
+    decoded = decode_uri(@js.trim(view))
     if !(control_re.execute(decoded) is Some(_) ||
       entity_re.execute(decoded) is Some(_) ||
       control_entity_re.execute(decoded) is Some(_) ||
@@ -286,7 +276,7 @@ pub fn sanitize_url(url : String) -> String raise Unsupported {
   // The scheme is everything up to the last colon of the first line with one.
   guard scheme_re.execute(decoded) is Some(found) else { return decoded }
   guard found.group(1) is Some(raw_scheme) else { return BLANK_URL }
-  let scheme = js_trim(raw_scheme.to_owned().to_lower())
+  let scheme = @js.trim(raw_scheme.to_owned().to_lower())
   if scripting_re.execute(scheme) is Some(_) {
     return BLANK_URL
   }

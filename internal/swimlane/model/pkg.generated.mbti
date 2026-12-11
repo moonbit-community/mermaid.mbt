@@ -43,12 +43,6 @@ pub fn is_neg_zero(Double) -> Bool
 
 pub fn is_vertical_segment(Pt, Pt, epsilon? : Double) -> Bool
 
-pub fn js_max(Double, Double) -> Double
-
-pub fn js_min(Double, Double) -> Double
-
-pub fn js_round(Double) -> Double
-
 pub fn locale_compare(String, String) -> Double
 
 pub fn measured_node_rect(Node) -> (Double, Double, Rect)?

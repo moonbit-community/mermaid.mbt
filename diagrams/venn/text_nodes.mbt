@@ -3,7 +3,7 @@
 fn js_min_of(values : Array[Double]) -> Double {
   let mut min = @double.infinity
   for value in values {
-    min = js_min(min, value)
+    min = @js.min(min, value)
   }
   min
 }
@@ -53,7 +53,7 @@ fn draw_text_nodes(
     )
     let is_finite = (value : Double) => !value.is_nan() && !value.is_inf()
     let mut inner_radius = if is_finite(inner_radius_raw) {
-      js_max(0.0, inner_radius_raw)
+      @js.max(0.0, inner_radius_raw)
     } else {
       0.0
     }
@@ -77,11 +77,11 @@ fn draw_text_nodes(
       .attr("stroke-dasharray", "\{n(6.0 * scale)} \{n(4.0 * scale)}")
       |> ignore
     }
-    let inner_width = js_max(80.0 * scale, inner_radius * 2.0 * 0.95)
-    let inner_height = js_max(60.0 * scale, inner_radius * 2.0 * 0.95)
+    let inner_width = @js.max(80.0 * scale, inner_radius * 2.0 * 0.95)
+    let inner_height = @js.max(60.0 * scale, inner_radius * 2.0 * 0.95)
     let has_label = area.label is Some(label) && label != ""
     let label_offset_base = if has_label {
-      js_min(32.0 * scale, inner_radius * 0.25)
+      @js.min(32.0 * scale, inner_radius * 0.25)
     } else {
       0.0
     }
@@ -90,8 +90,8 @@ fn draw_text_nodes(
       (if nodes.length() <= 2 { 30.0 * scale } else { 0.0 })
     let start_x = center_x - inner_width / 2.0
     let start_y = center_y - inner_height / 2.0 + label_offset
-    let cols = js_max(1.0, count.sqrt().ceil())
-    let rows = js_max(1.0, (count / cols).ceil())
+    let cols = @js.max(1.0, count.sqrt().ceil())
+    let rows = @js.max(1.0, (count / cols).ceil())
     let cell_width = inner_width / cols
     let cell_height = inner_height / rows
     for i, node in nodes {

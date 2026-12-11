@@ -206,21 +206,19 @@ fn Renderer::draw_text(
   let yfunc = () => {
     guard measures else { return y }
     match data.valign {
-      Some("top" | "start") => js_round(y + text_margin)
+      Some("top" | "start") => (y + text_margin).round()
       Some("middle" | "center") =>
-        js_round(y + (prev_text_height + text_height + text_margin) / 2.0)
+        (y + (prev_text_height + text_height + text_margin) / 2.0).round()
       Some("bottom" | "end") =>
-        js_round(
-          y + (prev_text_height + text_height + 2.0 * text_margin) - text_margin,
-        )
+        (y + (prev_text_height + text_height + 2.0 * text_margin) - text_margin).round()
       _ => y
     }
   }
   if data.anchor is Some(anchor) && data.width is Some(width) {
     let aligned = match anchor {
-      "left" | "start" => Some((js_round(data.x + text_margin), "start"))
-      "middle" | "center" => Some((js_round(data.x + width / 2.0), "middle"))
-      "right" | "end" => Some((js_round(data.x + width - text_margin), "end"))
+      "left" | "start" => Some(((data.x + text_margin).round(), "start"))
+      "middle" | "center" => Some(((data.x + width / 2.0).round(), "middle"))
+      "right" | "end" => Some(((data.x + width - text_margin).round(), "end"))
       _ => None
     }
     if aligned is Some((x, anchor)) {

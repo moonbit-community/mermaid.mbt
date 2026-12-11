@@ -151,19 +151,19 @@ pub fn simplify_detoured_edges(
   )
   let mut track_top = @double.infinity
   for node in real_node_rects {
-    track_top = @model.js_min(track_top, node.rect.top)
+    track_top = @js.min(track_top, node.rect.top)
   }
   let mut track_bottom = -@double.infinity
   for node in real_node_rects {
-    track_bottom = @model.js_max(track_bottom, node.rect.bottom)
+    track_bottom = @js.max(track_bottom, node.rect.bottom)
   }
   let mut track_left = @double.infinity
   for node in real_node_rects {
-    track_left = @model.js_min(track_left, node.rect.left)
+    track_left = @js.min(track_left, node.rect.left)
   }
   let mut track_right = -@double.infinity
   for node in real_node_rects {
-    track_right = @model.js_max(track_right, node.rect.right)
+    track_right = @js.max(track_right, node.rect.right)
   }
   let outside_track = (side : @model.Side) => {
     match side {

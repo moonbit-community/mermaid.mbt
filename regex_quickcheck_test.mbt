@@ -58,7 +58,7 @@ test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
     "\u{85}", "\u{180e}", "😀",
   ]
   for s in gen_from_tokens(tokens, 14).samples(count=300, size=18, seed=201UL) {
-    let trimmed = @journeycommon.js_trim(s)
+    let trimmed = @js.trim(s)
     let chars = s.to_array()
     let mut lo = 0
     let mut hi = chars.length()
@@ -70,7 +70,7 @@ test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
     }
     let want = String::from_array(chars[lo:hi])
     assert_eq(trimmed, want)
-    assert_eq(@journeycommon.js_trim(trimmed), trimmed)
+    assert_eq(@js.trim(trimmed), trimmed)
     assert_true(s.contains(trimmed))
     if trimmed is [first, ..] {
       assert_false(is_qc_js_ws(first))
@@ -80,13 +80,10 @@ test "quickcheck: journeycommon.js_trim matches JS String.prototype.trim" {
     }
   }
   for ws in qc_js_ws {
-    assert_eq(@journeycommon.js_trim("\{ws}abc\{ws}"), "abc")
+    assert_eq(@js.trim("\{ws}abc\{ws}"), "abc")
   }
-  assert_eq(@journeycommon.js_trim("\u{85}abc\u{85}"), "\u{85}abc\u{85}")
-  assert_eq(
-    @journeycommon.js_trim("\u{180e}abc\u{180e}"),
-    "\u{180e}abc\u{180e}",
-  )
+  assert_eq(@js.trim("\u{85}abc\u{85}"), "\u{85}abc\u{85}")
+  assert_eq(@js.trim("\u{180e}abc\u{180e}"), "\u{180e}abc\u{180e}")
 }
 
 ///|

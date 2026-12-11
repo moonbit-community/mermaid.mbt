@@ -6,6 +6,7 @@ import {
   "moonbit-community/mermaid/internal/jison",
   "moonbit-community/mermaid/internal/rendering",
   "moonbitlang/core/string",
+  "moonbit-community/mermaid/internal/js",
 }
 
 import {

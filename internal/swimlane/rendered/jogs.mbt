@@ -62,9 +62,9 @@ fn shortcut_candidates_at(
     return []
   }
   let outer_segments_oppose = if is_hvh {
-    js_sign(p1.x - p0.x) != js_sign(p3.x - p2.x)
+    (p1.x - p0.x).signum() != (p3.x - p2.x).signum()
   } else {
-    js_sign(p1.y - p0.y) != js_sign(p3.y - p2.y)
+    (p1.y - p0.y).signum() != (p3.y - p2.y).signum()
   }
   if !outer_segments_oppose {
     return []

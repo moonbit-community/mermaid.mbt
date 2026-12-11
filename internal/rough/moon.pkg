@@ -3,6 +3,7 @@ import {
   "moonbit-community/mermaid/internal/d3",
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/jsmath",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

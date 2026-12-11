@@ -189,7 +189,7 @@ fn route_key(points : Array[@model.Pt]) -> String {
 fn min_of(values : Array[Double]) -> Double {
   let mut result = @double.infinity
   for value in values {
-    result = @model.js_min(result, value)
+    result = @js.min(result, value)
   }
   result
 }
@@ -199,22 +199,9 @@ fn min_of(values : Array[Double]) -> Double {
 fn max_of(values : Array[Double]) -> Double {
   let mut result = @double.neg_infinity
   for value in values {
-    result = @model.js_max(result, value)
+    result = @js.max(result, value)
   }
   result
-}
-
-///|
-/// `Math.sign`.
-fn js_sign(x : Double) -> Double {
-  if x > 0.0 {
-    1.0
-  } else if x < 0.0 {
-    -1.0
-  } else {
-    // 0, -0 and NaN are their own sign.
-    x
-  }
 }
 
 ///|

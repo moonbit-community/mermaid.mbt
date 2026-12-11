@@ -1,16 +1,4 @@
 ///|
-/// The upper of two numbers, as `Math.max`: `NaN` if either is.
-fn js_max(a : Double, b : Double) -> Double {
-  if a != a || b != b {
-    @journeycommon.js_number("NaN")
-  } else if a > b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
 /// The `timeline` settings both renderers read.
 priv struct Conf {
   left_margin : Double
@@ -77,13 +65,13 @@ fn draw_horizontal(
   let mut max_section_height = 0.0
   for section in sections {
     let height = env.virtual_node_height(section, width=150.0, padding=20.0)
-    max_section_height = js_max(max_section_height, height + 20.0)
+    max_section_height = @js.max(max_section_height, height + 20.0)
   }
   let mut max_task_height = 0.0
   let mut max_event_line_length = 0.0
   for task in tasks {
     let height = env.virtual_node_height(TASK_OBJECT, width=150.0, padding=20.0)
-    max_task_height = js_max(max_task_height, height + 20.0)
+    max_task_height = @js.max(max_task_height, height + 20.0)
     let mut length = 0.0
     for event in task.events {
       length += env.virtual_node_height(event, width=150.0, padding=20.0)
@@ -91,7 +79,7 @@ fn draw_horizontal(
     if task.events.length() > 0 {
       length += (task.events.length() - 1).to_double() * 10.0
     }
-    max_event_line_length = js_max(max_event_line_length, length)
+    max_event_line_length = @js.max(max_event_line_length, length)
   }
   let mut master_x = 50.0 + conf.left_margin
   let section_begin_y = 50.0
@@ -105,7 +93,7 @@ fn draw_horizontal(
         wrapper,
         section,
         section=section_number,
-        width=200.0 * js_max(count, 1.0) - 50.0,
+        width=200.0 * @js.max(count, 1.0) - 50.0,
         padding=20.0,
         max_height=max_section_height,
       )
@@ -128,7 +116,7 @@ fn draw_horizontal(
           false,
         )
       }
-      master_x += 200.0 * js_max(count, 1.0)
+      master_x += 200.0 * @js.max(count, 1.0)
     }
   } else {
     draw_tasks(
@@ -223,7 +211,7 @@ fn draw_tasks(
     )
     wrapper.attr("transform", "translate(\{n(master_x)}, \{n(master_y)})")
     |> ignore
-    max_task_height = js_max(max_task_height, node.height)
+    max_task_height = @js.max(max_task_height, node.height)
     // The line is added before the events it runs behind. Stepping down
     // to the events and back is kept as upstream does it: the round trip
     // can move `master_y` by a rounding error, for good.

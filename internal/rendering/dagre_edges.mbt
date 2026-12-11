@@ -18,7 +18,7 @@ fn point_distance(p1 : Point, p2 : Point?) -> Double {
 ///|
 /// `Math.round(num * 10 ** 5) / 10 ** 5`.
 fn round5(num : Double) -> Double {
-  @d3.js_round(num * 100000.0) / 100000.0
+  (num * 100000.0).round() / 100000.0
 }
 
 ///|
@@ -105,7 +105,7 @@ fn calc_terminal_label_position(
 ///|
 /// `String(Math.round(value))`.
 fn rounded_text(value : Double) -> String {
-  @d3.number(@d3.js_round(value))
+  @d3.number(value.round())
 }
 
 ///|
@@ -512,7 +512,7 @@ fn self_loop_side(
 ///|
 /// `Math.max(min, Math.min(max, value))`.
 fn clamp(value : Double, min : Double, max : Double) -> Double {
-  @dagre.js_max(min, @dagre.js_min(max, value))
+  @js.max(min, @js.min(max, value))
 }
 
 ///|
@@ -528,13 +528,9 @@ fn self_loop_points(
   let y = node.y - y_offset
   let half_width = node.width / 2.0
   let half_height = node.height / 2.0
-  let max_span = @dagre.js_max(36.0, @dagre.js_min(100.0, node.width * 0.8))
-  let span = clamp(
-    @dagre.js_max(label_width, node.width * 0.35),
-    36.0,
-    max_span,
-  )
-  let depth = clamp(@dagre.js_min(node.width, node.height) * 0.45, 24.0, 48.0)
+  let max_span = @js.max(36.0, @js.min(100.0, node.width * 0.8))
+  let span = clamp(@js.max(label_width, node.width * 0.35), 36.0, max_span)
+  let depth = clamp(@js.min(node.width, node.height) * 0.45, 24.0, 48.0)
   match side {
     "bottom" => {
       let bottom = y + half_height
@@ -592,10 +588,10 @@ fn self_loop_label_position(
   let xs = points.map(point => point.x)
   let ys = points.map(point => point.y)
   let max = (values : Array[Double]) => {
-    values.fold(init=@double.neg_infinity, (a, b) => @dagre.js_max(a, b))
+    values.fold(init=@double.neg_infinity, (a, b) => @js.max(a, b))
   }
   let min = (values : Array[Double]) => {
-    values.fold(init=@double.infinity, (a, b) => @dagre.js_min(a, b))
+    values.fold(init=@double.infinity, (a, b) => @js.min(a, b))
   }
   match side {
     "bottom" => { x, y: max(ys) + label_height / 2.0 + gap, }

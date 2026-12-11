@@ -28,7 +28,7 @@ fn ensure_pairwise_subsets(subsets : Array[Subset]) -> Array[Area] {
           existing_keys[key] = ()
           let size = match
             (individual_sizes.get(members[i]), individual_sizes.get(members[j])) {
-            (Some(a), Some(b)) => js_min(a, b) / 4.0
+            (Some(a), Some(b)) => @js.min(a, b) / 4.0
             _ => 2.5
           }
           areas.push({ sets: [members[i], members[j]], size, label: Some(""), })
@@ -133,7 +133,7 @@ fn checked_color(value : String, property : String) -> String raise VennError {
     let open = if lower.has_prefix("rgba(") { 5 } else { 4 }
     let parts = String::from_array(chars[open:chars.length() - 1])
       .split(",")
-      .map(part => js_trim(part))
+      .map(part => @js.trim(part))
       .collect()
     if parts.length() != open - 1 ||
       !parts.all(part => is_plain_number(part) && !part.has_prefix("-")) {

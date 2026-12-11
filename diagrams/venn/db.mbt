@@ -80,25 +80,10 @@ pub fn Venn::set_title(self : Venn, title : String) -> Unit {
 }
 
 ///|
-/// `String.prototype.trim`.
-fn js_trim(text : StringView) -> String {
-  let chars = text.to_array()
-  let mut start = 0
-  let mut end = chars.length()
-  while start < end && @diagram.is_js_space(chars[start]) {
-    start += 1
-  }
-  while end > start && @diagram.is_js_space(chars[end - 1]) {
-    end -= 1
-  }
-  String::from_array(chars[start:end])
-}
-
-///|
 /// Upstream's `normalizeText`: trimmed, and without the double quotes
 /// around it if it has them.
 fn normalize_text(text : String) -> String {
-  let trimmed = js_trim(text)
+  let trimmed = @js.trim(text)
   if trimmed is ['"', .. rest] && rest is [.. inner, '"'] {
     inner.to_owned()
   } else {

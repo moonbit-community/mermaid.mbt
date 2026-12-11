@@ -149,7 +149,7 @@ fn radial_layout(
       max_diagonal = diagonal
     }
   }
-  let radial_sep = js_max(max_diagonal, radial_separation)
+  let radial_sep = @js.max(max_diagonal, radial_separation)
   branch_radial_layout(center_node, None, 0.0, 359.0, 0.0, radial_sep)
   let bounds = calculate_bounds(tree)
   let transform = {

@@ -168,9 +168,9 @@ fn Router::route_edge(self : Router, i : Int32) -> Unit {
       p_src_anchor.x = dx
       p_src_anchor.y = dy
       let gap_y = if leaves_positive_side {
-        @model.js_min(obs.min_y - 2.0, p_src_port.y + ANCHOR_OFFSET)
+        @js.min(obs.min_y - 2.0, p_src_port.y + ANCHOR_OFFSET)
       } else {
-        @model.js_max(obs.max_y + 2.0, p_src_port.y - ANCHOR_OFFSET)
+        @js.max(obs.max_y + 2.0, p_src_port.y - ANCHOR_OFFSET)
       }
       src_handle_waypoints = [
         @model.pt(p_src_port.x, gap_y),
@@ -182,9 +182,9 @@ fn Router::route_edge(self : Router, i : Int32) -> Unit {
         p_src_port, src, dst, obs, false,
       )
       let gap_x = if leaves_positive_side {
-        @model.js_min(obs.min_x - 2.0, p_src_port.x + ANCHOR_OFFSET)
+        @js.min(obs.min_x - 2.0, p_src_port.x + ANCHOR_OFFSET)
       } else {
-        @model.js_max(obs.max_x + 2.0, p_src_port.x - ANCHOR_OFFSET)
+        @js.max(obs.max_x + 2.0, p_src_port.x - ANCHOR_OFFSET)
       }
       p_src_anchor.x = dx
       p_src_anchor.y = dy
@@ -247,16 +247,16 @@ fn Router::route_edge(self : Router, i : Int32) -> Unit {
     let is_horiz = (a.y - b.y).abs() < EPS7 && (b.y - c.y).abs() < EPS7
     let is_vert = (a.x - b.x).abs() < EPS7 && (b.x - c.x).abs() < EPS7
     if is_horiz {
-      let sign_ab = js_sign(b.x - a.x)
-      let sign_ac = js_sign(c.x - a.x)
+      let sign_ab = (b.x - a.x).signum()
+      let sign_ac = (c.x - a.x).signum()
       if sign_ab != 0.0 &&
         sign_ab == sign_ac &&
         (b.x - a.x).abs() > (c.x - a.x).abs() {
         full_points.remove(full_points.length() - 2) |> ignore
       }
     } else if is_vert {
-      let sign_ab = js_sign(b.y - a.y)
-      let sign_ac = js_sign(c.y - a.y)
+      let sign_ab = (b.y - a.y).signum()
+      let sign_ac = (c.y - a.y).signum()
       if sign_ab != 0.0 &&
         sign_ab == sign_ac &&
         (b.y - a.y).abs() > (c.y - a.y).abs() {
@@ -304,8 +304,8 @@ fn Router::route_edge(self : Router, i : Int32) -> Unit {
       Horizontal
     }
     let (coord, from, to) = match orientation {
-      Vertical => (p1.x, @model.js_min(p1.y, p2.y), @model.js_max(p1.y, p2.y))
-      Horizontal => (p1.y, @model.js_min(p1.x, p2.x), @model.js_max(p1.x, p2.x))
+      Vertical => (p1.x, @js.min(p1.y, p2.y), @js.max(p1.y, p2.y))
+      Horizontal => (p1.y, @js.min(p1.x, p2.x), @js.max(p1.x, p2.x))
     }
     let pipe = self.get_or_add_pipe(orientation, coord, from, to)
     let pos = self.all_routed_segments.length()
@@ -386,14 +386,14 @@ fn Router::try_fast_path(
   let (coord, from, to) = if anchors_same_y {
     (
       p_src_port.y,
-      @model.js_min(p_src_port.x, p_dst_port.x),
-      @model.js_max(p_src_port.x, p_dst_port.x),
+      @js.min(p_src_port.x, p_dst_port.x),
+      @js.max(p_src_port.x, p_dst_port.x),
     )
   } else {
     (
       p_src_port.x,
-      @model.js_min(p_src_port.y, p_dst_port.y),
-      @model.js_max(p_src_port.y, p_dst_port.y),
+      @js.min(p_src_port.y, p_dst_port.y),
+      @js.max(p_src_port.y, p_dst_port.y),
     )
   }
   // A pipe of its own, outside `pipes`; upstream names it

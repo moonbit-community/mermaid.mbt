@@ -18,8 +18,6 @@ pub fn family_font(String, bold? : Bool) -> @font.Stack raise MeasureError
 
 pub fn js_number(String) -> Double
 
-pub fn js_trim(String) -> String
-
 pub fn require_glyphs(@font.Stack, String) -> Unit raise MeasureError
 
 pub fn sanitize_text(String) -> String raise SanitizeError

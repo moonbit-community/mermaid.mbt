@@ -7,6 +7,7 @@ import {
   "moonbit-community/mermaid/internal/langium",
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/string",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

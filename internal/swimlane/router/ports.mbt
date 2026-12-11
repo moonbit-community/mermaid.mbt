@@ -162,8 +162,8 @@ fn Router::assign_ports(self : Router) -> Unit {
       ),
       abs_dx: dx.abs(),
       abs_dy: dy.abs(),
-      dx_sign: js_sign(dx),
-      dy_sign: js_sign(dy),
+      dx_sign: dx.signum(),
+      dy_sign: dy.signum(),
     })
   }
   // Step 6.2: siblings leaving by the same side move to their secondary
@@ -300,9 +300,9 @@ fn Router::assign_ports(self : Router) -> Unit {
       side_length
     }
     let max_port_spacing = 20.0
-    let spacing = @model.js_min(
+    let spacing = @js.min(
       max_port_spacing,
-      @model.js_max(
+      @js.max(
         min_port_spacing,
         effective_length / (entries.length() + 1).to_double(),
       ),

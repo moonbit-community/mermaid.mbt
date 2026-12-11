@@ -45,7 +45,7 @@ fn XYChart::reduce(
   let n = values.length()
   // `$$[$0 - k]`
   let v = (k : Int32) => values[n - 1 - k]
-  let trim = @journeycommon.js_trim
+  let trim = @js.trim
   let number = (value : Value) => @journeycommon.js_number(value.text())
   match reduction.production {
     5 => {

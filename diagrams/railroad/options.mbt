@@ -52,7 +52,7 @@ fn color_value(values : Array[Json], fallback : String) -> String {
       continue
     }
     if value is String(text) {
-      let normalized = @journeycommon.js_trim(text)
+      let normalized = @js.trim(text)
       if color_pattern.execute(normalized) is Some(_) {
         return normalized
       }
@@ -66,7 +66,7 @@ fn color_value(values : Array[Json], fallback : String) -> String {
 /// `sanitizeFontFamilyValue`.
 fn font_family_value(value : Json, fallback : String) -> String {
   if value is String(text) {
-    let normalized = @journeycommon.js_trim(text)
+    let normalized = @js.trim(text)
     if font_family_pattern.execute(normalized) is Some(_) {
       return normalized
     }

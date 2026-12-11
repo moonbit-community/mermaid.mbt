@@ -20,24 +20,24 @@ fn Router::find_path(
 ) -> Array[@model.Pt] {
   // The routing box: the anchors' box grown by 50, and around every
   // obstacle that box overlaps.
-  let mut bb_min_x = @model.js_min(p_src_anchor.x, p_dst_anchor.x) - 50.0
-  let mut bb_max_x = @model.js_max(p_src_anchor.x, p_dst_anchor.x) + 50.0
-  let mut bb_min_y = @model.js_min(p_src_anchor.y, p_dst_anchor.y) - 50.0
-  let mut bb_max_y = @model.js_max(p_src_anchor.y, p_dst_anchor.y) + 50.0
-  let path_min_x = @model.js_min(p_src_anchor.x, p_dst_anchor.x)
-  let path_max_x = @model.js_max(p_src_anchor.x, p_dst_anchor.x)
-  let path_min_y = @model.js_min(p_src_anchor.y, p_dst_anchor.y)
-  let path_max_y = @model.js_max(p_src_anchor.y, p_dst_anchor.y)
+  let mut bb_min_x = @js.min(p_src_anchor.x, p_dst_anchor.x) - 50.0
+  let mut bb_max_x = @js.max(p_src_anchor.x, p_dst_anchor.x) + 50.0
+  let mut bb_min_y = @js.min(p_src_anchor.y, p_dst_anchor.y) - 50.0
+  let mut bb_max_y = @js.max(p_src_anchor.y, p_dst_anchor.y) + 50.0
+  let path_min_x = @js.min(p_src_anchor.x, p_dst_anchor.x)
+  let path_max_x = @js.max(p_src_anchor.x, p_dst_anchor.x)
+  let path_min_y = @js.min(p_src_anchor.y, p_dst_anchor.y)
+  let path_max_y = @js.max(p_src_anchor.y, p_dst_anchor.y)
   for obs in self.obstacles {
     let obs_blocks_path = obs.min_x < path_max_x &&
       obs.max_x > path_min_x &&
       obs.min_y < path_max_y &&
       obs.max_y > path_min_y
     if obs_blocks_path {
-      bb_min_x = @model.js_min(bb_min_x, obs.min_x - ROUTING_MARGIN)
-      bb_max_x = @model.js_max(bb_max_x, obs.max_x + ROUTING_MARGIN)
-      bb_min_y = @model.js_min(bb_min_y, obs.min_y - ROUTING_MARGIN)
-      bb_max_y = @model.js_max(bb_max_y, obs.max_y + ROUTING_MARGIN)
+      bb_min_x = @js.min(bb_min_x, obs.min_x - ROUTING_MARGIN)
+      bb_max_x = @js.max(bb_max_x, obs.max_x + ROUTING_MARGIN)
+      bb_min_y = @js.min(bb_min_y, obs.min_y - ROUTING_MARGIN)
+      bb_max_y = @js.max(bb_max_y, obs.max_y + ROUTING_MARGIN)
     }
   }
   for obs in self.obstacles {
@@ -192,10 +192,10 @@ fn Router::a_star(
     let dest_dx = p_dst_anchor.x - p_src_anchor.x
     let dest_dy = p_dst_anchor.y - p_src_anchor.y
     for neighbor in neighbors {
-      let min_x = @model.js_min(cx, neighbor.x)
-      let max_x = @model.js_max(cx, neighbor.x)
-      let min_y = @model.js_min(cy, neighbor.y)
-      let max_y = @model.js_max(cy, neighbor.y)
+      let min_x = @js.min(cx, neighbor.x)
+      let max_x = @js.max(cx, neighbor.x)
+      let min_y = @js.min(cy, neighbor.y)
+      let max_y = @js.max(cy, neighbor.y)
       let blocked = self.obstacles.any(obs => {
         if obs.node_id == e.start || obs.node_id == e.end {
           return false

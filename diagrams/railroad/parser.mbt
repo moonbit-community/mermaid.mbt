@@ -24,7 +24,7 @@ fn header(
       "TITLE" => {
         let text = tokens.expect("TITLE").text
         let title = @langium.Lexer::new(text).title().unwrap_or("")
-        let trimmed = @journeycommon.js_trim(title)
+        let trimmed = @js.trim(title)
         let quoted = trimmed.length() > 0 &&
           (
             (trimmed.has_prefix("\"") && trimmed.has_suffix("\"")) ||

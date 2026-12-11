@@ -39,7 +39,7 @@ fn Venn::lexer_hook(
       }
     4 => return Token("TEXT")
     5 => lexer.set_text(text[2:text.length() - 2].to_owned())
-    6 => lexer.set_text(js_trim(text[1:text.length() - 1]))
+    6 => lexer.set_text(@js.trim(text[1:text.length() - 1]))
     _ => ()
   }
   Continue

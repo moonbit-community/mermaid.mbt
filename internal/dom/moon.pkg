@@ -4,6 +4,7 @@ import {
   "moonbit-community/mermaid/internal/color",
   "moonbit-community/mermaid/internal/jsmath",
   "moonbit-community/mermaid/internal/libm",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

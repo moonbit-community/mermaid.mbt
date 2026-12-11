@@ -65,29 +65,6 @@ fn Bounds::new(box_margin : Double) -> Bounds {
 }
 
 ///|
-/// `Math.min`, which is `NaN` as soon as an argument is.
-fn js_min(a : Double, b : Double) -> Double {
-  if a != a || b != b {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-fn js_max(a : Double, b : Double) -> Double {
-  if a != a || b != b {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else {
-    b
-  }
-}
-
-///|
 /// mermaid's `getMax`: the largest of the values that are numbers.
 fn get_max(values : Array[Double]) -> Double {
   let mut result = @double.neg_infinity
@@ -137,24 +114,24 @@ fn Bounds::update_bounds(
   for item in self.sequence_items {
     count += 1
     let margin = (depth - count + 1).to_double() * self.box_margin
-    item.starty = update(item.starty, starty - margin, js_min)
-    item.stopy = update(item.stopy, stopy + margin, js_max)
-    self.startx = update(self.startx, startx - margin, js_min)
-    self.stopx = update(self.stopx, stopx + margin, js_max)
-    item.startx = update(item.startx, startx - margin, js_min)
-    item.stopx = update(item.stopx, stopx + margin, js_max)
-    self.starty = update(self.starty, starty - margin, js_min)
-    self.stopy = update(self.stopy, stopy + margin, js_max)
+    item.starty = update(item.starty, starty - margin, @js.min)
+    item.stopy = update(item.stopy, stopy + margin, @js.max)
+    self.startx = update(self.startx, startx - margin, @js.min)
+    self.stopx = update(self.stopx, stopx + margin, @js.max)
+    item.startx = update(item.startx, startx - margin, @js.min)
+    item.stopx = update(item.stopx, stopx + margin, @js.max)
+    self.starty = update(self.starty, starty - margin, @js.min)
+    self.stopy = update(self.stopy, stopy + margin, @js.max)
   }
   // Activations go on counting where the blocks stopped, and only widen
   // the diagram.
   for item in self.activations {
     count += 1
     let margin = (depth - count + 1).to_double() * self.box_margin
-    item.starty = update(item.starty, starty - margin, js_min)
-    item.stopy = update(item.stopy, stopy + margin, js_max)
-    self.startx = update(self.startx, startx - margin, js_min)
-    self.stopx = update(self.stopx, stopx + margin, js_max)
+    item.starty = update(item.starty, starty - margin, @js.min)
+    item.stopy = update(item.stopy, stopy + margin, @js.max)
+    self.startx = update(self.startx, startx - margin, @js.min)
+    self.stopx = update(self.stopx, stopx + margin, @js.max)
   }
 }
 
@@ -171,10 +148,10 @@ fn Bounds::insert(
   let right = get_max([startx, stopx])
   let top = get_min([starty, stopy])
   let bottom = get_max([starty, stopy])
-  self.startx = update(self.startx, left, js_min)
-  self.starty = update(self.starty, top, js_min)
-  self.stopx = update(self.stopx, right, js_max)
-  self.stopy = update(self.stopy, bottom, js_max)
+  self.startx = update(self.startx, left, @js.min)
+  self.starty = update(self.starty, top, @js.min)
+  self.stopx = update(self.stopx, right, @js.max)
+  self.stopy = update(self.stopy, bottom, @js.max)
   self.update_bounds(left, top, right, bottom)
 }
 

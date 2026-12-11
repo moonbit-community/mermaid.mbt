@@ -152,7 +152,7 @@ fn ChartTheme::new(theme : @theme.Theme) -> ChartTheme raise Unsupported {
   // `"".split(",")` is one empty text.
   let palette = color("plotColorPalette")
     .split(",")
-    .map(color => @journeycommon.js_trim(color.to_owned()))
+    .map(color => @js.trim(color.to_owned()))
     .collect()
   if palette.is_empty() {
     palette.push("")

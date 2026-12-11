@@ -438,8 +438,8 @@ fn Cy::edge_box(self : Cy, edge : CyEdge) -> Box raise ArchitectureError {
   let geometry = self.edge_geometry(edge)
   let half = 1.5
   let box = Box::empty()
-  let min3 = (a : Double, b : Double, c : Double) => js_min(js_min(a, b), c)
-  let max3 = (a : Double, b : Double, c : Double) => js_max(js_max(a, b), c)
+  let min3 = (a : Double, b : Double, c : Double) => @js.min(@js.min(a, b), c)
+  let max3 = (a : Double, b : Double, c : Double) => @js.max(@js.max(a, b), c)
   box.add(
     min3(geometry.start_x, geometry.mid_x, geometry.end_x) - half,
     min3(geometry.start_y, geometry.mid_y, geometry.end_y) - half,
@@ -512,38 +512,6 @@ fn Cy::bounding_box(self : Cy) -> Box raise ArchitectureError {
   }
   box.noninf()
   box
-}
-
-///|
-/// `Math.min` of two numbers.
-fn js_min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b {
-    a
-  } else if b < a {
-    b
-  } else if a == 0.0 && 1.0 / a < 0.0 {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max` of two numbers.
-fn js_max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b {
-    a
-  } else if b > a {
-    b
-  } else if a == 0.0 && 1.0 / a > 0.0 {
-    a
-  } else {
-    b
-  }
 }
 
 ///|

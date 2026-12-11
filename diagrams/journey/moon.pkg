@@ -7,9 +7,9 @@ import {
   "moonbit-community/mermaid/internal/jison",
   "moonbit-community/mermaid/internal/journeycommon",
   "moonbit-community/mermaid/theme",
-  "moonbitlang/core/double",
   "moonbitlang/core/math",
   "moonbitlang/core/string",
+  "moonbit-community/mermaid/internal/js",
 }
 
 warnings = "-implicit_impl_as_method"

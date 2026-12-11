@@ -33,7 +33,7 @@ fn assign_coordinates(
   let max_of = (layer : Array[String], f : (String) -> Double) => {
     let mut m = 0.0
     for v in layer {
-      m = @model.js_max(m, f(v))
+      m = @js.max(m, f(v))
     }
     m
   }
@@ -48,7 +48,7 @@ fn assign_coordinates(
       let normal_spacing = this_layer_max_height / 2.0 +
         next_layer_max_height / 2.0
       let required_spacing = (this_layer_max_width + next_layer_max_width) / 2.0
-      let extra_needed = @model.js_max(
+      let extra_needed = @js.max(
         0.0,
         required_spacing - normal_spacing - layer_gap,
       )
@@ -99,7 +99,7 @@ fn assign_coordinates(
         s = s + get_width(id)
       }
       let total = s + node_gap * @cmp.maximum(0, ids.length() - 1).to_double()
-      lane_width[Some(l)] = @model.js_max(
+      lane_width[Some(l)] = @js.max(
         lane_width.get(Some(l)).unwrap_or(0.0),
         total,
       )
@@ -111,7 +111,7 @@ fn assign_coordinates(
       }
       let total_null = s +
         node_gap * @cmp.maximum(0, null_ids.length() - 1).to_double()
-      lane_width[None] = @model.js_max(
+      lane_width[None] = @js.max(
         lane_width.get(None).unwrap_or(0.0),
         total_null,
       )
@@ -191,9 +191,7 @@ fn assign_coordinates(
     let ref_ = first.ref_
     let src = ref_.start
     let dst = ref_.end
-    let mid_x = @model.js_round(
-      (x.get(src).unwrap_or(0.0) + x.get(dst).unwrap_or(0.0)) / 2.0,
-    )
+    let mid_x = ((x.get(src).unwrap_or(0.0) + x.get(dst).unwrap_or(0.0)) / 2.0).round()
     let involved : Set[String] = Set([])
     for e in chain_edges {
       involved.insert(e.src)
