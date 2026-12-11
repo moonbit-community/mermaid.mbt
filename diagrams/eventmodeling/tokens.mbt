@@ -5,6 +5,37 @@ fn word(text : String) -> @langium.TokenType {
 }
 
 ///|
+/// Equivalent to JS `\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))`,
+/// preserving the greedy-optional outer `(?:...)?` search order.
+fn match_data_block(rest : StringView) -> Int32? {
+  guard rest.has_prefix("{") else { return None }
+  let mut header_end = 1
+  while header_end < rest.length() && rest[header_end] is (' ' | '\t') {
+    header_end += 1
+  }
+  if rest[header_end:].has_prefix("\r\n") {
+    header_end += 2
+  } else if rest[header_end:].has_prefix("\n") {
+    header_end += 1
+  } else {
+    return None
+  }
+  let mut line = header_end
+  while rest[line:].find("\n") is Some(nl) {
+    line += nl + 1
+    if rest[line:].has_prefix("}") &&
+      @langium.match_trailing_eol_or_ws(rest[line + 1:]) is Some(extra) {
+      return Some(line + 1 + extra)
+    }
+  }
+  if rest[header_end:].has_prefix("}") &&
+    @langium.match_trailing_eol_or_ws(rest[header_end + 1:]) is Some(extra) {
+    return Some(header_end + 1 + extra)
+  }
+  None
+}
+
+///|
 /// The token types of `event-modeling.langium`, in the order Langium's
 /// lexer tries them, read out of the bundle
 /// (`createEventModelingServices().EventModel.parser.Lexer.definition`):
@@ -16,13 +47,7 @@ fn word(text : String) -> @langium.TokenType {
 /// behind another token of their line, with the blanks before them.
 let token_types : Array[@langium.TokenType] = [
   // `eventmodeling` must be followed by white space, a comment or the end.
-  @langium.terminal_token(
-    "eventmodeling",
-    (
-      #|eventmodeling(?:(?=%%)|(?!\S))
-    ),
-    longer_alt=["ID"],
-  ),
+  @langium.diagram_keyword_token("eventmodeling", longer_alt=["ID"]),
   word("resetframe"),
   word("readmodel"),
   word("processor"),
@@ -56,92 +81,38 @@ let token_types : Array[@langium.TokenType] = [
   word("rf"),
   @langium.keyword_token("`"),
   @langium.keyword_token("."),
-  @langium.terminal_token(
-    "ID",
-    (
-      #|[_a-zA-Z][\w_]*
-    ),
-  ),
-  @langium.terminal_token(
-    "FID",
-    (
-      #|\d{1,3}
-    ),
-  ),
+  @langium.regex_token("ID", re"^[_a-zA-Z][0-9A-Za-z_]*"),
+  @langium.regex_token("FID", re"^[0-9]{1,3}"),
   // Data on one line: in braces, or a string in either kind of quotes,
   // each up to the last closing one of the line.
-  @langium.terminal_token(
-    "DATA_INLINE",
-    (
-      #|\{(.*)\}|"(.*)"|'(.*)'
-    ),
+  @langium.regex_token(
+    "DATA_INLINE", re"^(?:[{][^\n\r\u2028\u2029]*[}]|\"[^\n\r\u2028\u2029]*\"|'[^\n\r\u2028\u2029]*')",
   ),
   // Data over several lines: the opening brace ends its line and the
   // closing one starts its own.
-  @langium.terminal_token(
-    "DATA_BLOCK",
-    (
-      #|\{[\t ]*\r?\n(?:[\S\s]*?\r?\n)?\}(?:\r?\n|(?!\S))
-    ),
-  ),
-  @langium.terminal_token(
-    "ACC_DESCR",
-    (
-      #|[\t ]*accDescr(?:[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*{([^}]*)})
-    ),
-  ),
-  @langium.terminal_token(
-    "ACC_TITLE",
-    (
-      #|[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)
-    ),
-  ),
-  @langium.terminal_token(
-    "TITLE",
-    (
-      #|[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
-    ),
-  ),
-  @langium.terminal_token(
+  @langium.matcher_token("DATA_BLOCK", match_data_block),
+  @langium.acc_descr_token(),
+  @langium.acc_title_token(),
+  @langium.title_token(),
+  // Explicit JS `\s` class.
+  @langium.regex_token(
     "WS",
-    (
-      #|\s+
-    ),
+    re"^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+",
     hidden=true,
   ),
-  @langium.terminal_token(
-    "YAML",
-    (
-      #|---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "DIRECTIVE",
-    (
-      #|[\t ]*%%{[\S\s]*?}%%(?:\r?\n|(?!\S))
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "SINGLE_LINE_COMMENT",
-    (
-      #|[\t ]*%%[^\n\r]*
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
+  @langium.yaml_token(),
+  @langium.directive_token(),
+  @langium.single_line_comment_token(),
+  @langium.matcher_token(
     "ML_COMMENT",
-    (
-      #|\/\*[\s\S]*?\*\/
-    ),
+    rest => {
+      if rest.has_prefix("/*") {
+        rest[2:].find("*/").map(i => i + 4)
+      } else {
+        None
+      }
+    },
     hidden=true,
   ),
-  @langium.terminal_token(
-    "SL_COMMENT",
-    (
-      #|\/\/[^\n\r]*
-    ),
-    hidden=true,
-  ),
+  @langium.regex_token("SL_COMMENT", re"^//[^\n\r]*", hidden=true),
 ]

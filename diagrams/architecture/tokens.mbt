@@ -27,88 +27,21 @@ let token_types : Array[@langium.TokenType] = [
   word("in"),
   @langium.keyword_token(":"),
   @langium.keyword_token("-", longer_alt=["YAML"]),
-  @langium.terminal_token("ARROW_DIRECTION", "L|R|T|B"),
-  @langium.terminal_token(
-    "ARROW_GROUP",
-    (
-      #|\{group\}
-    ),
-  ),
-  @langium.terminal_token("ARROW_INTO", "<|>"),
-  @langium.terminal_token(
-    "ACC_DESCR",
-    (
-      #|[\t ]*accDescr(?:[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*{([^}]*)})
-    ),
-  ),
-  @langium.terminal_token(
-    "ACC_TITLE",
-    (
-      #|[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)
-    ),
-  ),
-  @langium.terminal_token(
-    "TITLE",
-    (
-      #|[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
-    ),
-  ),
-  @langium.terminal_token(
-    "STRING",
-    (
-      #|"([^"\\]|\\.)*"|'([^'\\]|\\.)*'
-    ),
-  ),
-  @langium.terminal_token(
-    "ID",
-    (
-      #|[\w]([-\w]*\w)?
-    ),
-  ),
-  @langium.terminal_token(
-    "NEWLINE",
-    (
-      #|\r?\n
-    ),
-  ),
-  @langium.terminal_token(
-    "WHITESPACE",
-    (
-      #|[\t ]+
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "YAML",
-    (
-      #|---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "DIRECTIVE",
-    (
-      #|[\t ]*%%{[\S\s]*?}%%(?:\r?\n|(?!\S))
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "SINGLE_LINE_COMMENT",
-    (
-      #|[\t ]*%%[^\n\r]*
-    ),
-    hidden=true,
-  ),
-  @langium.terminal_token(
-    "ARCH_ICON",
-    (
-      #|\([\w-:]+\)
-    ),
-  ),
-  @langium.terminal_token(
-    "ARCH_TITLE",
-    (
-      #|\[(?:"([^"\\]|\\.)*"|'([^'\\]|\\.)*'|[^\[\]\r\n]+)\]
-    ),
+  @langium.regex_token("ARROW_DIRECTION", re"^[LRTB]"),
+  @langium.literal_token("ARROW_GROUP", "{group}"),
+  @langium.regex_token("ARROW_INTO", re"^[<>]"),
+  @langium.acc_descr_token(),
+  @langium.acc_title_token(),
+  @langium.title_token(),
+  @langium.quoted_string_token(),
+  @langium.regex_token("ID", re"^[0-9A-Za-z_](?:[\-0-9A-Za-z_]*[0-9A-Za-z_])?"),
+  @langium.regex_token("NEWLINE", re"^\r?\n"),
+  @langium.regex_token("WHITESPACE", re"^[\t ]+", hidden=true),
+  @langium.yaml_token(),
+  @langium.directive_token(),
+  @langium.single_line_comment_token(),
+  @langium.regex_token("ARCH_ICON", re"^\([0-9A-Za-z_\-:]+\)"),
+  @langium.regex_token(
+    "ARCH_TITLE", re"^\[(?:\"(?:[^\"\\]|\\[^\n\r\u2028\u2029])*\"|'(?:[^'\\]|\\[^\n\r\u2028\u2029])*'|[^\[\]\r\n]+)\]",
   ),
 ]

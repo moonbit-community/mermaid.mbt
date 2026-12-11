@@ -9,14 +9,7 @@
 /// The diagram's keyword, which white space, a comment or the end must
 /// follow; an identifier that goes on is an identifier.
 fn diagram_keyword(keyword : String, identifier : String) -> @langium.TokenType {
-  @langium.terminal_token(
-    keyword,
-    keyword +
-    (
-      #|(?:(?=%%)|(?!\S))
-    ),
-    longer_alt=[identifier],
-  )
+  @langium.diagram_keyword_token(keyword, longer_alt=[identifier])
 }
 
 ///|
@@ -25,24 +18,9 @@ fn diagram_keyword(keyword : String, identifier : String) -> @langium.TokenType 
 /// white space before them.
 fn common_terminals() -> Array[@langium.TokenType] {
   [
-    @langium.terminal_token(
-      "TITLE",
-      (
-        #|title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)
-      ),
-    ),
-    @langium.terminal_token(
-      "ACC_TITLE",
-      (
-        #|accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)
-      ),
-    ),
-    @langium.terminal_token(
-      "ACC_DESCR",
-      (
-        #|accDescr(?:[\t ]*:([^\n\r]*?(?=%%)|[^\n\r]*)|\s*{([^}]*)})
-      ),
-    ),
+    @langium.title_token(leading_ws=false),
+    @langium.acc_title_token(leading_ws=false),
+    @langium.acc_descr_token(leading_ws=false),
   ]
 }
 
@@ -51,51 +29,32 @@ fn common_terminals() -> Array[@langium.TokenType] {
 /// included, frontmatter, directives and `%%` comments.
 fn hidden_terminals() -> Array[@langium.TokenType] {
   [
-    @langium.terminal_token(
-      "WHITESPACE",
-      (
-        #|[\t \r\n]+
-      ),
-      hidden=true,
-    ),
-    @langium.terminal_token(
-      "YAML",
-      (
-        #|---[\t ]*\r?\n(?:[\S\s]*?\r?\n)?---(?:\r?\n|(?!\S))
-      ),
-      hidden=true,
-    ),
-    @langium.terminal_token(
-      "DIRECTIVE",
-      (
-        #|[\t ]*%%{[\S\s]*?}%%(?:\r?\n|(?!\S))
-      ),
-      hidden=true,
-    ),
-    @langium.terminal_token(
-      "SINGLE_LINE_COMMENT",
-      (
-        #|[\t ]*%%[^\n\r]*
-      ),
-      hidden=true,
-    ),
+    @langium.regex_token("WHITESPACE", re"^[\t \r\n]+", hidden=true),
+    @langium.yaml_token(),
+    @langium.directive_token(),
+    @langium.single_line_comment_token(),
   ]
 }
 
 ///|
 /// An identifier of the constructor, EBNF and PEG notations.
-const IDENTIFIER : String =
-  #|[A-Z_a-z][\w-]*
-
-///|
-/// A string in either kind of quotes, with backslash escapes.
-const QUOTED : String =
-  #|"([^"\\]|\\.)*"|'([^'\\]|\\.)*'
+let identifier_re : @string.Regex = re"^[A-Z_a-z][0-9A-Za-z_\-]*"
 
 ///|
 /// A `/* ... */` comment.
-const BLOCK_COMMENT : String =
-  #|\/\*[\s\S]*?\*\/
+fn block_comment_token() -> @langium.TokenType {
+  @langium.matcher_token(
+    "BLOCK_COMMENT",
+    rest => {
+      if rest.has_prefix("/*") {
+        rest[2:].find("*/").map(i => i + 4)
+      } else {
+        None
+      }
+    },
+    hidden=true,
+  )
+}
 
 ///|
 /// `railroad.langium`: the constructors are keywords.
@@ -115,10 +74,10 @@ let ir_tokens : Array[@langium.TokenType] = [
   @langium.keyword_token(","),
   @langium.keyword_token(")"),
   ..common_terminals(),
-  @langium.terminal_token("ID", IDENTIFIER),
-  @langium.terminal_token("STRING", QUOTED),
+  @langium.regex_token("ID", identifier_re),
+  @langium.quoted_string_token(),
   ..hidden_terminals(),
-  @langium.terminal_token("BLOCK_COMMENT", BLOCK_COMMENT, hidden=true),
+  block_comment_token(),
 ]
 
 ///|
@@ -143,23 +102,25 @@ let ebnf_tokens : Array[@langium.TokenType] = [
   @langium.keyword_token("+"),
   @langium.keyword_token("-", longer_alt=["YAML"]),
   ..common_terminals(),
-  @langium.terminal_token("ID", IDENTIFIER),
-  @langium.terminal_token("STRING", QUOTED),
+  @langium.regex_token("ID", identifier_re),
+  @langium.quoted_string_token(),
   // At least one character that is not white space between the question
   // marks, and no semicolon: a special sequence stays within its rule.
-  @langium.terminal_token(
-    "SPECIAL_SEQUENCE",
-    (
-      #|\?(?=[^?;]*[^?\s;][^?;]*\?)[^?;]*\?
-    ),
+  // Equivalent to JS `\?(?=[^?;]*[^?\s;][^?;]*\?)[^?;]*\?`.
+  @langium.regex_token(
+    "SPECIAL_SEQUENCE", re"^\?[^?;]*[^?\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff;][^?;]*\?",
   ),
   ..hidden_terminals(),
-  @langium.terminal_token("BLOCK_COMMENT", BLOCK_COMMENT, hidden=true),
-  @langium.terminal_token(
+  block_comment_token(),
+  @langium.matcher_token(
     "ISO_COMMENT",
-    (
-      #|\(\*[\s\S]*?\*\)
-    ),
+    rest => {
+      if rest.has_prefix("(*") {
+        rest[2:].find("*)").map(i => i + 4)
+      } else {
+        None
+      }
+    },
     hidden=true,
   ),
 ]
@@ -178,28 +139,15 @@ let abnf_tokens : Array[@langium.TokenType] = [
   @langium.keyword_token("["),
   @langium.keyword_token("]"),
   ..common_terminals(),
-  @langium.terminal_token("RULENAME", "[A-Za-z][A-Za-z0-9-]*"),
-  @langium.terminal_token(
-    "STRING",
-    (
-      #|"[^"]*"
-    ),
+  @langium.regex_token("RULENAME", re"^[A-Za-z][A-Za-z0-9\-]*"),
+  @langium.regex_token("STRING", re"^\"[^\"]*\""),
+  @langium.regex_token(
+    "NUMVAL", re"^%[xXdDbB][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+|\.[0-9A-Fa-f]+)*",
   ),
-  @langium.terminal_token(
-    "NUMVAL",
-    (
-      #|%[xXdDbB][0-9A-Fa-f]+(?:-[0-9A-Fa-f]+|\.[0-9A-Fa-f]+)*
-    ),
-  ),
-  @langium.terminal_token(
-    "REPEAT",
-    (
-      #|[0-9]*\*[0-9]*
-    ),
-  ),
-  @langium.terminal_token("EXACT_REPEAT", "[0-9]+"),
+  @langium.regex_token("REPEAT", re"^[0-9]*\*[0-9]*"),
+  @langium.regex_token("EXACT_REPEAT", re"^[0-9]+"),
   ..hidden_terminals(),
-  @langium.terminal_token("COMMENT", ";[^\\n\\r]*", hidden=true),
+  @langium.regex_token("COMMENT", re"^;[^\n\r]*", hidden=true),
 ]
 
 ///|
@@ -218,8 +166,8 @@ let peg_tokens : Array[@langium.TokenType] = [
   @langium.keyword_token(")"),
   @langium.keyword_token("."),
   ..common_terminals(),
-  @langium.terminal_token("ID", IDENTIFIER),
-  @langium.terminal_token("STRING", QUOTED),
+  @langium.regex_token("ID", identifier_re),
+  @langium.quoted_string_token(),
   ..hidden_terminals(),
-  @langium.terminal_token("LINE_COMMENT", "#[^\\n\\r]*", hidden=true),
+  @langium.regex_token("LINE_COMMENT", re"^#[^\n\r]*", hidden=true),
 ]
