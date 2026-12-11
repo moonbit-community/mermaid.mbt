@@ -43,25 +43,24 @@ fn sanitize_text(text : String) -> String raise GanttError {
       out.write_string("&nbsp;")
     } else {
       // A character reference, or just an ampersand.
-      let rest = text.unsafe_substring(start=i, end=length)
-      match character_reference.exec(rest) {
-        Some(found) if found.text() is ("&amp;" | "&lt;" | "&gt;") ||
-          @dom.sanitized_text(found.text()) != found.text() => {
-          out.write_string(@dom.sanitized_text(found.text()))
-          i += found.text().length()
+      let rest = text[i:]
+      if character_reference.execute(rest) is Some(found) {
+        let matched = found.content().to_owned()
+        let resolved = @dom.sanitized_text(matched)
+        if matched is ("&amp;" | "&lt;" | "&gt;") || resolved != matched {
+          out.write_string(resolved)
+          i += matched.length()
           copied = i
           continue
         }
-        _ => {
-          // HTML also reads the oldest names without their semicolon.
-          if legacy_reference.exec(rest) is Some(_) {
-            raise Unsupported(
-              "a character reference without a semicolon in a title or description",
-            )
-          }
-          out.write_string("&amp;")
-        }
       }
+      // HTML also reads the oldest names without their semicolon.
+      if legacy_reference.execute(rest) is Some(_) {
+        raise Unsupported(
+          "a character reference without a semicolon in a title or description",
+        )
+      }
+      out.write_string("&amp;")
     }
     i += 1
   }
@@ -71,18 +70,14 @@ fn sanitize_text(text : String) -> String raise GanttError {
 
 ///|
 /// A character reference as it should be written.
-let character_reference : @jsregex.Regex = regex(
-  "^&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);",
-)
+let character_reference : @string.Regex = re"^&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);"
 
 ///|
 /// The names HTML resolves even without a semicolon.
-let legacy_reference : @jsregex.Regex = regex(
-  "^&(?:AElig|AMP|Aacute|Acirc|Agrave|Aring|Atilde|Auml|COPY|Ccedil|ETH|Eacute|Ecirc|Egrave|Euml|GT|Iacute|Icirc|Igrave|Iuml|LT|Ntilde|Oacute|Ocirc|Ograve|Oslash|Otilde|Ouml|QUOT|REG|THORN|Uacute|Ucirc|Ugrave|Uuml|Yacute|aacute|acirc|acute|aelig|agrave|amp|aring|atilde|auml|brvbar|ccedil|cedil|cent|copy|curren|deg|divide|eacute|ecirc|egrave|eth|euml|frac12|frac14|frac34|gt|iacute|icirc|iexcl|igrave|iquest|iuml|laquo|lt|macr|micro|middot|nbsp|not|ntilde|oacute|ocirc|ograve|ordf|ordm|oslash|otilde|ouml|para|plusmn|pound|quot|raquo|reg|sect|shy|sup1|sup2|sup3|szlig|thorn|times|uacute|ucirc|ugrave|uml|uuml|yacute|yen|yuml)",
-)
+let legacy_reference : @string.Regex = re"^&(?:AElig|AMP|Aacute|Acirc|Agrave|Aring|Atilde|Auml|COPY|Ccedil|ETH|Eacute|Ecirc|Egrave|Euml|GT|Iacute|Icirc|Igrave|Iuml|LT|Ntilde|Oacute|Ocirc|Ograve|Oslash|Otilde|Ouml|QUOT|REG|THORN|Uacute|Ucirc|Ugrave|Uuml|Yacute|aacute|acirc|acute|aelig|agrave|amp|aring|atilde|auml|brvbar|ccedil|cedil|cent|copy|curren|deg|divide|eacute|ecirc|egrave|eth|euml|frac12|frac14|frac34|gt|iacute|icirc|iexcl|igrave|iquest|iuml|laquo|lt|macr|micro|middot|nbsp|not|ntilde|oacute|ocirc|ograve|ordf|ordm|oslash|otilde|ouml|para|plusmn|pound|quot|raquo|reg|sect|shy|sup1|sup2|sup3|szlig|thorn|times|uacute|ucirc|ugrave|uml|uuml|yacute|yen|yuml)"
 
 ///|
-let indentation : @jsregex.Regex = regex("\\n\\s+")
+let indentation : @string.Regex = re"\n[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
 
 ///|
 /// The semantic actions of `gantt.jison`, by production number.
@@ -113,15 +108,13 @@ fn GanttDb::reduce(
     27 => self.title = sanitize_text(substr(v(0), 6))
     28 => self.acc_title = sanitize_text(js_trim(v(1))).trim_start().to_owned()
     29 =>
-      self.acc_description = indentation.replace_all(
-        sanitize_text(js_trim(v(1))),
-        _ => "\n",
-      )
+      self.acc_description = indentation
+        .replace_by(sanitize_text(js_trim(v(1))), _ => "\n")
+        .to_owned()
     30 =>
-      self.acc_description = indentation.replace_all(
-        sanitize_text(js_trim(v(0))),
-        _ => "\n",
-      )
+      self.acc_description = indentation
+        .replace_by(sanitize_text(js_trim(v(0))), _ => "\n")
+        .to_owned()
     31 => self.add_section(substr(v(0), 8))
     33 => self.add_task(v(0), v(1))
     // A callback has no trace in the drawing beyond making the task

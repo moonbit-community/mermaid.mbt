@@ -2,16 +2,20 @@
 // it calls.
 
 ///|
-let after_statement : @jsregex.Regex = regex("^after\\s+([\\d\\w- ]+)")
+// Explicit JS `\s` class (`[\t\n\v\f\r \u00a0...]`) is used because core Regex
+// does not provide `\s`; `[0-9A-Za-z_]` matches JS non-`/u` ASCII `\w`.
+let after_statement : @string.Regex = re"^after[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+([0-9A-Za-z_\- ]+)"
 
 ///|
-let until_statement : @jsregex.Regex = regex("^until\\s+([\\d\\w- ]+)")
+let until_statement : @string.Regex = re"^until[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+([0-9A-Za-z_\- ]+)"
 
 ///|
-let all_digits : @jsregex.Regex = regex("^\\d+$")
+fn is_all_digits(text : StringView) -> Bool {
+  !text.is_empty() && text.all(c => c is ('0'..<='9'))
+}
 
 ///|
-let duration : @jsregex.Regex = regex("^(\\d+(?:\\.\\d+)?)([Mdhmswy]|ms)$")
+let duration : @string.Regex = re"^([0-9]+(?:\.[0-9]+)?)([Mdhmswy]|ms)$"
 
 ///|
 /// The moment the chart is drawn at, and midnight of that day: what an
@@ -34,7 +38,7 @@ fn GanttDb::parse_date(
 
 ///|
 /// The ids an `after` or `until` statement refers to.
-fn referenced_ids(found : @jsregex.Match) -> Array[String] {
+fn referenced_ids(found : @string.MatchResult) -> Array[String] {
   found
   .group(1)
   .unwrap_or("")
@@ -55,11 +59,11 @@ fn GanttDb::start_date(
 ) -> Double? raise GanttError {
   let text = js_trim(text)
   let format = js_trim(self.date_format)
-  if (format == "x" || format == "X") && all_digits.matches(text) {
+  if (format == "x" || format == "X") && is_all_digits(text) {
     let value = @string.parse_double(text) catch { _ => @double.not_a_number }
     return Some(@jsdate.time_clip(value))
   }
-  if after_statement.exec(text) is Some(found) {
+  if after_statement.execute(text) is Some(found) {
     let mut latest : Task? = None
     for id in referenced_ids(found) {
       guard self.find_task(id) is Some(task) else { continue }
@@ -96,12 +100,12 @@ fn GanttDb::start_date(
 /// `parseDuration`: the amount and unit of a duration such as `3d`, NaN
 /// when the text is none.
 fn parse_duration(text : String) -> (Double, String) {
-  match duration.exec(js_trim(text)) {
+  match duration.execute(js_trim_view(text)) {
     Some(found) => {
       let amount = @string.parse_double(found.group(1).unwrap_or("")) catch {
         _ => @double.not_a_number
       }
-      (amount, found.group(2).unwrap_or("ms"))
+      (amount, found.group(2).map(StringView::to_owned).unwrap_or("ms"))
     }
     None => (@double.not_a_number, "ms")
   }
@@ -118,7 +122,7 @@ fn GanttDb::end_date(
   now : Double,
 ) -> Double? raise GanttError {
   let text = js_trim(text)
-  if until_statement.exec(text) is Some(found) {
+  if until_statement.execute(text) is Some(found) {
     let mut earliest : Task? = None
     for id in referenced_ids(found) {
       guard self.find_task(id) is Some(task) else { continue }

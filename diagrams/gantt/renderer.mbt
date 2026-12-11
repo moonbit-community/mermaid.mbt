@@ -72,21 +72,14 @@ fn collapsed(text : String) -> String {
 }
 
 ///|
-let line_break : @jsregex.Regex = @jsregex.Regex::compile(
-  "<\\/?br\\s*\\/?>",
-  flags="i",
-) catch {
-  _ => abort("invalid pattern")
-}
+let line_break : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
 
 ///|
-let tick_interval_pattern : @jsregex.Regex = regex(
-  "^([1-9]\\d*)(millisecond|second|minute|hour|day|week|month)$",
-)
+let tick_interval_pattern : @string.Regex = re"^([1-9][0-9]*)(millisecond|second|minute|hour|day|week|month)$"
 
 ///|
 /// `parseInt` of a string of digits.
-fn parse_int(text : String) -> Double {
+fn parse_int(text : StringView) -> Double {
   @string.parse_double(text) catch {
     _ => @double.not_a_number
   }
@@ -158,11 +151,11 @@ fn axis_ticks(
     Some(interval) if interval != "" => interval
     _ => config.text("gantt.tickInterval").unwrap_or("undefined")
   }
-  guard tick_interval_pattern.exec(setting) is Some(found) else {
+  guard tick_interval_pattern.execute(setting) is Some(found) else {
     return scale.ticks()
   }
   let every = parse_int(found.group(1).unwrap_or(""))
-  let unit = found.group(2).unwrap_or("")
+  let unit = found.group(2).unwrap_or("").to_owned()
   let weekday = if db.weekday != "" {
     db.weekday
   } else {
@@ -585,7 +578,7 @@ pub fn draw(db : GanttDb, context : @diagram.Context) -> Unit raise GanttError {
   })
   let mut previous_rows = 0.0
   for i, (name, count) in occurrences {
-    let lines = line_break.split(name)
+    let lines = line_break.split(name).map(StringView::to_owned).collect()
     let label = labels
       .append("text")
       .attr("dy", "\{n(-(lines.length().to_double() - 1.0) / 2.0)}em")
