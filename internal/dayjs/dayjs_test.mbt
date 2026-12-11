@@ -59,3 +59,29 @@ test "calendar arithmetic" {
   inspect(date.add(6.0, "y").diff_years(date), content="6")
   inspect(@dayjs.duration_milliseconds("month", 2.0), content="5256000000")
 }
+
+///|
+test "ordinals, timezone offsets, and canonical unix timestamps" {
+  let zone = @jsdate.Zone::reference()
+  let parse = (text : String, format : String) => {
+    @dayjs.Dayjs::parse(zone, text, format, now=1700000000000.0).value_of()
+  }
+  inspect(parse("2014-01-1st", "YYYY-MM-Do"), content="1388505600000")
+  inspect(parse("2014-01-11th", "YYYY-MM-Do"), content="1389369600000")
+  inspect(parse("2014-01-22nd", "YYYY-MM-Do"), content="1390320000000")
+  inspect(parse("2014-01-23rd", "YYYY-MM-Do"), content="1390406400000")
+  inspect(
+    parse("2014-01-05T00:00:00+08:00", "YYYY-MM-DDTHH:mm:ssZ"),
+    content="1388851200000",
+  )
+  inspect(
+    parse("2014-01-05T00:00:00+0800", "YYYY-MM-DDTHH:mm:ssZZ"),
+    content="1388851200000",
+  )
+  inspect(parse("0", "x"), content="0")
+  inspect(parse("-1000", "x"), content="-1000")
+  inspect(parse("-0", "x").is_nan(), content="true")
+  inspect(parse("01", "x").is_nan(), content="true")
+  // Short input where literal skip moves past the end of the remaining string.
+  inspect(parse("2014", "YYYY-MM-DD").is_nan(), content="true")
+}

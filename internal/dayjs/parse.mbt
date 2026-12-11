@@ -29,7 +29,7 @@ priv struct Parts {
 /// token with the pattern that finds its value.
 priv enum Piece {
   Literal(Int32)
-  Token(String)
+  Token(String, @jsregex.Regex)
 }
 
 ///|
@@ -70,9 +70,6 @@ let match_offset : @jsregex.Regex = regex("[+-]\\d\\d:?(\\d\\d)?|Z")
 let digits : @jsregex.Regex = regex("\\d+")
 
 ///|
-let offset_parts : @jsregex.Regex = regex("([+-]|\\d\\d)")
-
-///|
 /// The pattern that finds a token's value, if the token is one the plugin
 /// parses.
 fn token_pattern(token : String) -> @jsregex.Regex? {
@@ -91,21 +88,36 @@ fn token_pattern(token : String) -> @jsregex.Regex? {
 }
 
 ///|
-/// A string of digits (with an optional sign) as a number.
-fn to_number(text : String) -> Double {
-  let mut value = 0.0
-  let mut negative = false
-  for i, c in text {
-    if i == 0 && (c == '+' || c == '-') {
-      negative = c == '-'
-    } else {
-      value = value * 10.0 + (c.to_int() - '0').to_double()
-    }
+/// Parse a pre-validated string of digits (with an optional sign) as a number.
+fn to_number(text : StringView) -> Double {
+  @string.parse_double(text) catch {
+    _ => @double.not_a_number
   }
-  if negative {
-    -value
-  } else {
-    value
+}
+
+///|
+/// Parse a `[+-]\d\d:?(\d\d)?|Z` UTC offset into sign-reversed minutes.
+fn parse_zone_offset(found : StringView) -> Double {
+  match found {
+    "Z" => 0.0
+    [sign, .. rest] if rest.length() >= 2 => {
+      let hours = to_number(rest[:2])
+      let mins_part = rest[2:].strip_prefix(":").unwrap_or(rest[2:])
+      let mins = if mins_part.length() == 2 {
+        to_number(mins_part)
+      } else {
+        0.0
+      }
+      let minutes = 60.0 * hours + mins
+      if minutes == 0.0 {
+        0.0
+      } else if sign == '+' {
+        -minutes
+      } else {
+        minutes
+      }
+    }
+    _ => 0.0
   }
 }
 
@@ -128,15 +140,11 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
       self.day = Some((day, day != 0.0))
     }
     "Do" => {
-      // The leading digits, unless the whole is a proper ordinal.
+      // `match_word` captures leading digits before non-digit text, so the
+      // leading digits already match any valid ordinal (`1st`..`31st`) as well
+      // as fallback ordinals, and any parsed ordinal is truthy.
       guard digits.exec(found) is Some(number) else { return None }
       self.day = Some((to_number(number.text()), true))
-      for day in 1..<32 {
-        let name = ordinal(day.to_double())
-        if name[1:name.length() - 1] == found {
-          self.day = Some((day.to_double(), true))
-        }
-      }
     }
     "w" | "ww" => self.week = Some(to_number(found))
     "M" | "MM" => self.month = Some(to_number(found))
@@ -157,27 +165,7 @@ fn Parts::store(self : Parts, token : String, found : String) -> Unit? {
     }
     _ =>
       // "Z" and "ZZ".
-      self.zone_offset = Some(
-        if found == "Z" {
-          0.0
-        } else {
-          let parts = []
-          let mut from = 0
-          while offset_parts.exec(found, from~) is Some(part) {
-            parts.push(part.text())
-            from = part.end
-          }
-          let minutes = 60.0 * to_number(parts[1]) +
-            (if parts.length() > 2 { to_number(parts[2]) } else { 0.0 })
-          if minutes == 0.0 {
-            0.0
-          } else if parts[0] == "+" {
-            -minutes
-          } else {
-            minutes
-          }
-        },
-      )
+      self.zone_offset = Some(parse_zone_offset(found))
   }
   Some(())
 }
@@ -199,18 +187,18 @@ fn compile_format(format : String) -> Array[Piece]? {
   while format_pieces.exec(format, from~) is Some(found) {
     let text = found.text()
     pieces.push(
-      if token_pattern(text) is Some(_) {
-        Token(text)
-      } else {
-        // The brackets around literal text do not count.
-        let mut length = text.length()
-        if text.has_prefix("[") {
-          length -= 1
+      match token_pattern(text) {
+        Some(pattern) => Token(text, pattern)
+        None => {
+          // The brackets around literal text do not count.
+          let inner = match text {
+            ['[', .. inner, ']'] => inner
+            ['[', .. inner] => inner
+            [.. inner, ']'] => inner
+            _ => text[:]
+          }
+          Literal(inner.length())
         }
-        if length > 0 && text.has_suffix("]") {
-          length -= 1
-        }
-        Literal(length)
       },
     )
     from = found.end
@@ -259,15 +247,13 @@ fn parse_lenient(
   for piece in pieces {
     match piece {
       Literal(length) => start += length
-      Token(token) => {
-        guard token_pattern(token) is Some(pattern) else { return nan }
+      Token(token, pattern) => {
         // The value is searched for from the current position on, then
         // cut out of the string wherever it first occurs.
-        guard pattern.exec(rest[start:].to_owned()) is Some(found) else {
-          return nan
-        }
-        guard parts.store(token, found.text()) is Some(_) else { return nan }
-        rest = remove_first(rest, found.text())
+        guard pattern.exec(rest, from=start) is Some(found) else { return nan }
+        let matched = found.text()
+        guard parts.store(token, matched) is Some(_) else { return nan }
+        rest = remove_first(rest, matched)
       }
     }
   }
@@ -322,8 +308,15 @@ fn parse_lenient(
 }
 
 ///|
-/// A canonical decimal integer, as `String(number)` prints one.
-let canonical_integer : @jsregex.Regex = regex("^(?:0|-?[1-9]\\d*)$")
+/// Whether `text` is a canonical decimal integer, as `String(number)` prints one.
+fn is_canonical_integer(text : StringView) -> Bool {
+  match text {
+    "0" => true
+    ['-', '1'..<='9', .. rest] | ['1'..<='9', .. rest] =>
+      rest.all(c => c is ('0'..<='9'))
+    _ => false
+  }
+}
 
 ///|
 /// `dayjs(text, format, true)`: parse `text` strictly according to
@@ -338,7 +331,7 @@ pub fn Dayjs::parse(
   let invalid : Dayjs = { zone, time: @double.not_a_number, }
   if format == "x" || format == "X" {
     // A Unix timestamp; strictness leaves only the canonical spelling.
-    if !canonical_integer.matches(text) || text.length() > 17 {
+    if !is_canonical_integer(text) || text.length() > 17 {
       return invalid
     }
     let scale = if format == "X" { 1000.0 } else { 1.0 }
