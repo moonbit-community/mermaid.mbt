@@ -10,12 +10,10 @@ priv struct TextStyle {
 }
 
 ///|
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "<br\\s*\\/?>|\\n",
-)
+let line_break : @string.Regex = re"<br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>|\n"
 
 ///|
-let white_space : @jsregex.Regex = try! @jsregex.Regex::compile("\\s+")
+let white_space : @string.Regex = re"[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+"
 
 ///|
 /// `wrapText`: break a label into lines of at most `max_chars` characters
@@ -28,9 +26,9 @@ fn wrap_text(text : String, max_chars : Int32) -> String {
   for word in white_space.split(text) {
     let last = lines.length() - 1
     if last >= 0 && lines[last].length() + 1 + word.length() <= max_chars {
-      lines[last] = lines[last] + " " + word
+      lines[last] = "\{lines[last]} \{word}"
     } else {
-      lines.push(word)
+      lines.push(word.to_owned())
     }
   }
   lines.join("\n")
@@ -88,7 +86,7 @@ fn draw_multiline_text(
   font_size : Double,
   style : TextStyle,
 ) -> (@dom.Element, @dom.Rect) raise Unsupported {
-  let lines = line_break.split(text)
+  let lines = line_break.split(text).map(StringView::to_owned).collect()
   let line_height = font_size * 1.05
   let element = parent
     .append("text")

@@ -19,10 +19,7 @@ let measuring_fonts : Array[@font.Stack] = [
 
 ///|
 /// mermaid's `lineBreakRegex`.
-let line_break : @jsregex.Regex = try! @jsregex.Regex::compile(
-  "<\\/?br\\s*\\/?>",
-  flags="gi",
-)
+let line_break : @string.Regex = re"(?i:</?br[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*/?>)"
 
 ///|
 /// What stands in for an empty line, so that it has a height.
@@ -63,7 +60,11 @@ fn text_dimensions(text : String) -> (Double, Double) raise {
     let mut height = 0.0
     let mut line_height = 0.0
     for line in line_break.split(text) {
-      let line = if line == "" { ZERO_WIDTH_SPACE } else { line }
+      let line = if line.is_empty() {
+        ZERO_WIDTH_SPACE
+      } else {
+        line.to_owned()
+      }
       let (line_width, box_height) = line_box(stack, line)
       // Upstream takes a box of nothing for an element that is not laid
       // out at all, and gives up.
@@ -118,7 +119,7 @@ fn break_string(
 /// than `max_width`, joined with `<br/>`. A label that already has line
 /// breaks is left alone.
 fn wrap_label(label : String, max_width : Double) -> String raise {
-  if label == "" || line_break.exec(label) is Some(_) {
+  if label == "" || line_break.execute(label) is Some(_) {
     return label
   }
   let words = label.split(" ").filter(word => !word.is_empty()).collect()
