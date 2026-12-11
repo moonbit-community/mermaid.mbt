@@ -14,7 +14,6 @@ let usage : String =
   #|  config [site.json]     print the effective configuration as JSON
   #|  measure <cases.json>   measure text; cases are {text, size, bold, italic},
   #|                         with {x, y, anchor, baseline, scale} for placed SVG text
-  #|  regex <cases.json>     match prefixes; cases are {source, flags, input}
   #|  flow-db <file.mmd>...  print each flowchart's parsed database as JSON
   #|  sequence-db <file.mmd>...
   #|                         the same for sequence diagrams
@@ -213,55 +212,6 @@ fn measure(path : String) -> Unit raise CliError {
       "w": box.width,
       "h": box.height,
     })
-  }
-  println(Json::array(results).stringify())
-}
-
-///|
-fn regex(path : String) -> Unit raise CliError {
-  guard read_json(path) is Array(cases) else {
-    raise CliError("\{path} must hold an array of cases", status=2)
-  }
-  let results : Array[Json] = []
-  for item in cases {
-    guard item
-      is {
-        "source": String(source),
-        "flags": String(flags),
-        "input": String(input),
-        ..
-      } else {
-      continue
-    }
-    let compiled = @jsregex.Regex::compile(source, flags~) catch {
-      error => {
-        results.push({ "error": Repr(error).to_string() })
-        continue
-      }
-    }
-    // With `"groups": n`, the text of every group up to `n` too.
-    let groups = match item {
-      { "groups": Number(n, ..), .. } => n.to_int()
-      _ => -1
-    }
-    results.push(
-      match compiled.match_prefix(input) {
-        Some(found) if groups >= 0 => {
-          let parts = [Json::string(found.text())]
-          for index in 1..<=groups {
-            parts.push(
-              match found.group(index) {
-                Some(text) => Json::string(text)
-                None => Json::null()
-              },
-            )
-          }
-          Json::array(parts)
-        }
-        Some(found) => Json::string(found.text())
-        None => Json::null()
-      },
-    )
   }
   println(Json::array(results).stringify())
 }
@@ -499,7 +449,6 @@ async fn main {
       ["render", path, .. options] => render(path, options)
       ["config", .. rest] => print_config(rest)
       ["measure", path] => measure(path)
-      ["regex", path] => regex(path)
       ["flow-db", .. paths] => flow_db(paths)
       ["sequence-db", .. paths] => sequence_db(paths)
       ["git-db", .. paths] => git_db(paths)

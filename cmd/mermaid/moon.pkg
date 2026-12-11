@@ -27,7 +27,6 @@ import {
   "moonbit-community/mermaid/internal/swimlane",
   "moonbit-community/mermaid/internal/swimlane/layering",
   "moonbit-community/mermaid/internal/swimlane/model",
-  "moonbit-community/mermaid/internal/jsregex",
   "moonbitlang/async",
   "moonbitlang/async/http",
   "moonbitlang/core/double",
