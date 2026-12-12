@@ -346,11 +346,13 @@ fn parse_diagram(
       let db = @state.parse(code, config) catch {
         @jison.ParseError(message~, ..) => raise Syntax(message)
         @state.StateError(message) => raise Syntax(message)
+        @state.Unsupported(message) => raise Unsupported(message)
         error => raise Syntax(error.to_string())
       }
       if title is Some(title) {
         db.set_title(title) catch {
           @state.StateError(message) => raise Syntax(message)
+          @state.Unsupported(message) => raise Unsupported(message)
         }
       }
       {
@@ -538,6 +540,7 @@ fn parse_diagram(
       let db = @block.parse(code, config) catch {
         @jison.ParseError(message~, ..) => raise Syntax(message)
         @block.BlockError(message) => raise Syntax(message)
+        @block.Unsupported(message) => raise Unsupported(message)
         error => raise Syntax(error.to_string())
       }
       {
@@ -558,6 +561,7 @@ fn parse_diagram(
             @rendering.LayoutError(message) => raise Unsupported(message)
             @rendering.UpstreamError(message) => raise Render(message)
             @block.BlockError(message) => raise Syntax(message)
+            @block.Unsupported(message) => raise Unsupported(message)
             error => raise Unsupported(error.to_string())
           }
         },

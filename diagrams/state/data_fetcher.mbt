@@ -164,6 +164,7 @@ fn DataFetcher::setup_doc(
               One(text) => text
               _ => ""
             },
+            self.db.config,
           ),
           arrow_type_end: if self.look == "neo" {
             "arrow_barb_neo"
@@ -215,7 +216,7 @@ fn DataFetcher::fetch(
       None => {
         let known : Known = {
           shape,
-          description: One(sanitize_text(id)),
+          description: One(sanitize_text(id, self.db.config)),
           css_classes: "\{class_text} statediagram-state",
           css_styles: styles,
           node_type: None,
@@ -251,8 +252,9 @@ fn DataFetcher::fetch(
         }
       }
       known.description = match known.description {
-        One(text) => One(sanitize_text(text))
-        Many(lines) => Many(lines.map(sanitize_text))
+        One(text) => One(sanitize_text(text, self.db.config))
+        Many(lines) =>
+          Many(lines.map(line => sanitize_text(line, self.db.config)))
         Missing => Missing
       }
     }
