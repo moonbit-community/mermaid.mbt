@@ -53,8 +53,6 @@ import {
   "moonbitlang/core/string",
 } for "test"
 
-warnings = "-implicit_impl_as_method"
-
 import {
   "moonbit-community/mermaid/internal/js",
 } for "test"

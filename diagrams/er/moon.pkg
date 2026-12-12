@@ -8,8 +8,6 @@ import {
   "moonbitlang/core/string",
 }
 
-warnings = "-implicit_impl_as_method"
-
 import {
   "moonbit-community/mermaid/config",
   "moonbit-community/mermaid/internal/jison",

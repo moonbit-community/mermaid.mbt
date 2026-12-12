@@ -9,8 +9,6 @@ import {
   "moonbitlang/core/string",
 }
 
-warnings = "-implicit_impl_as_method"
-
 import {
   "moonbit-community/mermaid/internal/jison",
 } for "test"

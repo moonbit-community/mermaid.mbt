@@ -7,5 +7,3 @@ import {
   "moonbit-community/mermaid/theme",
   "moonbitlang/core/double",
 }
-
-warnings = "-implicit_impl_as_method"

@@ -7,8 +7,6 @@ import {
   "moonbit-community/mermaid/internal/js",
 }
 
-warnings = "-implicit_impl_as_method"
-
 import {
   "moonbit-community/mermaid/internal/font",
   "moonbit-community/mermaid/theme",
