@@ -221,14 +221,14 @@ fn StateDb::reduce(
       )
     29 => {
       let title = trim(v(0).text())
-      self.acc_title = sanitize_text(title)
+      self.acc_title = sanitize_text(title, self.config)
         .trim_start(chars=" \t\n\r")
         .to_owned()
       Some(Text(title))
     }
     30 | 31 => {
       let description = trim(v(0).text())
-      let sanitized = sanitize_text(description)
+      let sanitized = sanitize_text(description, self.config)
       self.acc_description = if sanitized.contains("\n") {
         acc_indent_re.replace_by(sanitized, _ => "\n").to_owned()
       } else {

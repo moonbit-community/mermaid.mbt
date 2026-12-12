@@ -5,6 +5,8 @@
 #derive(Eq, Debug)
 pub(all) suberror BlockError {
   BlockError(String)
+  /// Upstream draws it; the port cannot reproduce what it makes of it.
+  Unsupported(String)
 }
 
 ///|
@@ -54,30 +56,17 @@ fn BlockDb::generate_id(self : BlockDb) -> String {
 }
 
 ///|
-/// Markup DOMPurify removes or rewrites rather than keeps: elements it
-/// drops with their content, event handlers, script addresses.
-let unsafe_markup : @string.Regex = re"(?i:</?(?:script|style|iframe|object|embed|noscript|template|svg|math|video|audio|link|meta|base|form|input|textarea|select|button|title|frame|frameset|applet|xmp|plaintext|noembed|noframes)\b|<[^>]*[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]on[[:word:]]+[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*=|javascript:)"
-
-///|
-/// mermaid's `sanitizeText`: DOMPurify leaves text without `<` alone and
-/// otherwise parses it as HTML and writes it back, so that `<`, `>` and
-/// `&` in plain text come out as character references. Markup it would
-/// take out is refused instead.
-fn sanitize_text(text : String) -> String raise BlockError {
-  if !text.contains("<") {
-    return text
+/// mermaid's `sanitizeText(text, getConfig())`: DOMPurify as mermaid
+/// configures it (`@rendering.sanitize_text`). Markup the model of the
+/// sanitizer does not cover is refused.
+fn sanitize_text(
+  text : String,
+  config : @config.Config,
+) -> String raise BlockError {
+  @rendering.sanitize_text(text, config) catch {
+    @dom.Unmodelled(message) =>
+      raise Unsupported("markup the sanitizer model refuses: \{message}")
   }
-  if unsafe_markup.execute(text) is Some(_) {
-    raise BlockError("Markup that is sanitized away is not supported: \{text}")
-  }
-  let holder = @dom.Element::new("div")
-  holder.set_inner_html(text)
-  let html = holder.to_html()
-  guard html.strip_prefix("<div>") is Some(rest) &&
-    rest.strip_suffix("</div>") is Some(inner) else {
-    return text
-  }
-  inner.to_owned()
 }
 
 ///|
@@ -171,7 +160,7 @@ fn BlockDb::populate(
   let children = []
   for block in block_list {
     if block.label is Some(label) && label != "" {
-      block.label = Some(sanitize_text(label))
+      block.label = Some(sanitize_text(label, self.config))
     }
     match block.type_ {
       Some("classDef") => {
