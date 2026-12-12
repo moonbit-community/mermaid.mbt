@@ -126,12 +126,20 @@ fn normalized_label(label : String?) -> String? {
 ///|
 /// `addSubsetData`: without a size a set covers 10, the overlap of two a
 /// quarter of that, of three a ninth, ...
+///
+/// Unlike upstream, a negative size is refused: upstream lays it out as
+/// circles of radius `NaN`, which draw nothing.
 fn Venn::add_subset(
   self : Venn,
   identifiers : Array[String],
   label : String?,
   size : Double?,
-) -> Unit {
+) -> Unit raise VennError {
+  if size is Some(size) && size < 0.0 {
+    raise Invalid(
+      "the size of \{identifiers.join(", ")} must not be negative: \{size}",
+    )
+  }
   let sets = sorted_identifiers(identifiers)
   let count = identifiers.length().to_double()
   let size = size.unwrap_or(10.0 / (count * count))
