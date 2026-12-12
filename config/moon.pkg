@@ -2,5 +2,3 @@ import {
   "moonbit-community/mermaid/internal/color",
   "moonbit-community/mermaid/theme",
 }
-
-warnings = "-implicit_impl_as_method"

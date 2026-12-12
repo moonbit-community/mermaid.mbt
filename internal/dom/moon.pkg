@@ -6,5 +6,3 @@ import {
   "moonbit-community/mermaid/internal/libm",
   "moonbit-community/mermaid/internal/js",
 }
-
-warnings = "-implicit_impl_as_method"

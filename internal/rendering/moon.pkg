@@ -18,5 +18,3 @@ import {
   "moonbit-community/elk/engine/all" @elk,
   "moonbit-community/mermaid/internal/js",
 }
-
-warnings = "-implicit_impl_as_method"

@@ -12,5 +12,3 @@ import {
 import {
   "moonbit-community/mermaid/config",
 } for "test"
-
-warnings = "-implicit_impl_as_method"
