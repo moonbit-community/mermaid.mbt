@@ -1,5 +1,6 @@
 # What mooncakes.io gets: the library and the CLI, not the fixtures, tests,
-# scripts or the playground. Overrides .gitignore, so it repeats it.
+# scripts, the fixture runner or the playground. Overrides .gitignore, so it
+# repeats it.
 .DS_Store
 .repos/
 _build/
@@ -11,5 +12,6 @@ moon.work
 testdata/
 tests/
 scripts/
+cmd/verify/
 playground/
 bench/
