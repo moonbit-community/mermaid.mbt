@@ -20,6 +20,7 @@ fn is_word_unit(unit : UInt16) -> Bool {
 /// them: `%%{`, a type word optionally followed by a colon, then either a
 /// bare word or everything up to `}%%`.
 fn find_directives(text : String) -> Array[Directive] {
+  guard text.contains("%%{") else { return [] }
   let n = text.length()
   let directives = []
   let skip_space = (i : Int32) => {
@@ -36,16 +37,13 @@ fn find_directives(text : String) -> Array[Directive] {
     }
     j
   }
-  let mut i = 0
-  while i < n {
-    if !starts_with_at(text, "%%{", i) {
-      i += 1
-      continue
-    }
+  let mut search_from = 0
+  while text[search_from:].find("%%{") is Some(rel) {
+    let i = search_from + rel
     let kind_start = skip_space(i + 3)
     let kind_end = word_end(kind_start)
     if kind_end == kind_start {
-      i += 1
+      search_from = i + 1
       continue
     }
     let kind = text[kind_start:kind_end].to_owned()
@@ -64,9 +62,9 @@ fn find_directives(text : String) -> Array[Directive] {
       word = Some(text[cursor:bare_end].to_owned())
       cursor = bare_end
     } else {
-      let mut j = cursor
-      while j < n && !starts_with_at(text, "}%%", j) {
-        j += 1
+      let j = match text[cursor:].find("}%%") {
+        Some(offset) => cursor + offset
+        None => n
       }
       if j > cursor {
         body = Some(text[cursor:j].to_owned())
@@ -76,13 +74,13 @@ fn find_directives(text : String) -> Array[Directive] {
     // Trailing whitespace is part of the match only when it is followed by
     // something the pattern can still consume; the body already took it.
     let after_space = skip_space(cursor)
-    cursor = if starts_with_at(text, "}%%", after_space) {
+    cursor = if text[after_space:].has_prefix("}%%") {
       after_space + 3
     } else {
       after_space
     }
     directives.push({ start: i, end: cursor, kind, word, body, })
-    i = if cursor > i { cursor } else { i + 1 }
+    search_from = if cursor > i { cursor } else { i + 1 }
   }
   directives
 }
@@ -90,9 +88,11 @@ fn find_directives(text : String) -> Array[Directive] {
 ///|
 /// Delete every directive from `text`.
 fn remove_directives(text : String) -> String {
-  let out = StringBuilder()
+  let directives = find_directives(text)
+  guard !directives.is_empty() else { return text }
+  let out = StringBuilder(capacity=text.length())
   let mut last = 0
-  for directive in find_directives(text) {
+  for directive in directives {
     out.write_view(text[last:directive.start])
     last = directive.end
   }
@@ -112,6 +112,7 @@ fn directive_source(text : String) -> String {
 /// or `None` when there are none. A directive whose arguments are not valid
 /// JSON makes the whole lookup come back empty, as upstream.
 fn detect_init(text : String) -> Json? raise UnknownDiagramError {
+  guard text.contains("%%{") else { return None }
   let source = directive_source(text)
   let args = []
   for directive in find_directives(source) {
@@ -158,9 +159,9 @@ fn detect_init(text : String) -> Json? raise UnknownDiagramError {
 /// its type is exactly `wrap` (`%%{nowrap}%%` does nothing), several set it
 /// to whether any of them is.
 fn wrap_directive(text : String) -> Bool? {
-  let kinds = find_directives(directive_source(text))
-    .filter(directive => directive.kind.contains("wrap"))
-    .map(directive => directive.kind)
+  guard text.contains("%%{") else { return None }
+  let directives = find_directives(directive_source(text))
+  let kinds = [ for d in directives if d.kind.contains("wrap") => d.kind ]
   match kinds {
     [] => None
     [kind] => if kind == "wrap" { Some(true) } else { None }

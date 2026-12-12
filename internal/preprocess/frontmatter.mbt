@@ -20,19 +20,6 @@ fn is_line_break(unit : UInt16) -> Bool {
 }
 
 ///|
-fn starts_with_at(text : String, prefix : String, at : Int32) -> Bool {
-  if at < 0 || at + prefix.length() > text.length() {
-    return false
-  }
-  for i in 0..<prefix.length() {
-    if text[at + i] != prefix[i] {
-      return false
-    }
-  }
-  true
-}
-
-///|
 /// Find a frontmatter block at the start of `text`: a line of `---`, the
 /// YAML body, and a closing `---` at the same indentation.
 fn match_front_matter(text : String) -> FrontMatterMatch? {
@@ -43,10 +30,8 @@ fn match_front_matter(text : String) -> FrontMatterMatch? {
         !is_line_break(text[cursor]) {
     cursor += 1
   }
+  guard text[cursor:].has_prefix("---") else { return None }
   let indent = text[:cursor].to_owned()
-  if !starts_with_at(text, "---", cursor) {
-    return None
-  }
   // Every line break in the whitespace after the opening fence could end it.
   let opening_ends = []
   for i = cursor + 3; i < n && is_space_unit(text[i]); i = i + 1 {
@@ -54,37 +39,33 @@ fn match_front_matter(text : String) -> FrontMatterMatch? {
       opening_ends.push(i)
     }
   }
-  if opening_ends.is_empty() {
-    return None
-  }
-  let closing_fence = indent + "---"
+  guard !opening_ends.is_empty() else { return None }
+  let closing_fence = "\{indent}---"
   // If a closing fence follows the line break at `i`, the index of the last
   // line break in the whitespace after it.
   let closing_end = (i : Int32) => {
-    if !(i < n &&
+    guard i < n &&
       is_line_break(text[i]) &&
-      starts_with_at(text, closing_fence, i + 1)) {
-      return -1
+      text[i + 1:].has_prefix(closing_fence) else {
+      return None
     }
-    let mut index = -1
+    let mut index : Int32? = None
     for j = i + 1 + closing_fence.length()
         j < n && is_space_unit(text[j])
         j = j + 1 {
       if is_line_break(text[j]) {
-        index = j
+        index = Some(j)
       }
     }
     index
   }
-  let mut last_closing = -1
+  let mut last_closing : Int32? = None
   for i in (opening_ends[0] + 1)..<n {
-    if closing_end(i) != -1 {
-      last_closing = i
+    if closing_end(i) is Some(_) {
+      last_closing = Some(i)
     }
   }
-  if last_closing == -1 {
-    return None
-  }
+  guard last_closing is Some(last_closing) else { return None }
   // The longest opening that still leaves a closing fence behind.
   let mut opening_end = opening_ends[0]
   for candidate in opening_ends {
@@ -94,8 +75,7 @@ fn match_front_matter(text : String) -> FrontMatterMatch? {
   }
   let body_start = opening_end + 1
   for i in body_start..<=last_closing {
-    let end = closing_end(i)
-    if end != -1 {
+    if closing_end(i) is Some(end) {
       return Some({
         indent,
         body: text[body_start:i].to_owned(),
@@ -121,7 +101,7 @@ priv struct FrontMatter {
 fn scalar_text(value : Json) -> String? {
   match value {
     Null | False | String("") => None
-    Number(n, ..) if n == 0.0 || n != n => None
+    Number(n, ..) if n == 0.0 || n.is_nan() => None
     value => Some(js_string(value))
   }
 }
@@ -152,7 +132,7 @@ fn extract_front_matter(text : String) -> FrontMatter raise {
   guard match_front_matter(text) is Some(front) else {
     return { text, title: None, display_mode: None, config: None, }
   }
-  let body = if front.indent == "" {
+  let body = if front.indent.is_empty() {
     front.body
   } else {
     front.body
