@@ -201,6 +201,12 @@ fn Measurer::dimension(
   let placement = self.placement
   // The factor text is laid out at: the scale it has on screen.
   let scale = placement.scale
+  // A chart of no size has no scale (its view box makes it `NaN`), and
+  // its text an empty box. Mapping that box back would divide by the
+  // scale.
+  if !(scale > 0.0) {
+    return (0.0, 0.0)
+  }
   let factor = f(((scale * scale + scale * scale) / 2.0).sqrt())
   let scaled_size = self.cached_size((f(size) * factor).to_double())
   // `y="0.9em"` and `dy="1em"`, each resolved and scaled in single
