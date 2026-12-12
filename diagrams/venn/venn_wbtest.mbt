@@ -11,10 +11,10 @@ test "the keys of an object: array indices first, in numeric order" {
 
 ///|
 test "Math.max and Math.min tell the zeros apart" {
-  inspect(1.0 / @js.max(0.0, -0.0), content="Infinity")
-  inspect(1.0 / @js.max(-0.0, -0.0), content="-Infinity")
-  inspect(1.0 / @js.min(0.0, -0.0), content="-Infinity")
-  inspect(@js.max(1.0, @double.not_a_number).is_nan(), content="true")
+  inspect(1.0 / 0.0.max(-0.0), content="Infinity")
+  inspect(1.0 / (-0.0).max(-0.0), content="-Infinity")
+  inspect(1.0 / 0.0.min(-0.0), content="-Infinity")
+  inspect(1.0.max(@double.not_a_number).is_nan(), content="true")
 }
 
 ///|

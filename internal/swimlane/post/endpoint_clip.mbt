@@ -56,8 +56,8 @@ fn segment_enter_point(
     return @model.pt(outside.x, y)
   }
   @model.pt(
-    @js.min(r.right, @js.max(r.left, outside.x)),
-    @js.min(r.bottom, @js.max(r.top, outside.y)),
+    r.right.min(r.left.max(outside.x)),
+    r.bottom.min(r.top.max(outside.y)),
   )
 }
 
@@ -213,18 +213,18 @@ fn clamp_to_corner_clearance(
   max : Double,
 ) -> Double {
   let (lo, hi) = corner_clearance_range(min, max)
-  @js.min(hi, @js.max(lo, value))
+  hi.min(lo.max(value))
 }
 
 ///|
 fn intersect_ranges(ranges : Array[(Double, Double)]) -> (Double, Double)? {
   let mut lo = -@double.infinity
   for range in ranges {
-    lo = @js.max(lo, range.0)
+    lo = lo.max(range.0)
   }
   let mut hi = @double.infinity
   for range in ranges {
-    hi = @js.min(hi, range.1)
+    hi = hi.min(range.1)
   }
   if lo > hi {
     return None
@@ -318,7 +318,7 @@ fn clear_straight_endpoint_corner_axis(
     return None
   }
   let current = if horizontal { start.y } else { start.x }
-  let next = @js.min(hi, @js.max(lo, current))
+  let next = hi.min(lo.max(current))
   if (next - current).abs() < @model.EPS {
     return None
   }
@@ -437,10 +437,10 @@ fn border_side_for_segment(
   b : @model.Pt,
   r : @model.Rect,
 ) -> @model.Side? {
-  let x_within = @js.min(a.x, b.x) >= r.left - @model.EPS &&
-    @js.max(a.x, b.x) <= r.right + @model.EPS
-  let y_within = @js.min(a.y, b.y) >= r.top - @model.EPS &&
-    @js.max(a.y, b.y) <= r.bottom + @model.EPS
+  let x_within = a.x.min(b.x) >= r.left - @model.EPS &&
+    a.x.max(b.x) <= r.right + @model.EPS
+  let y_within = a.y.min(b.y) >= r.top - @model.EPS &&
+    a.y.max(b.y) <= r.bottom + @model.EPS
   if (a.y - r.top).abs() < @model.EPS &&
     (b.y - r.top).abs() < @model.EPS &&
     x_within {

@@ -139,7 +139,7 @@ fn nelder_mead(
     @d3.js_sort(simplex, sort_order)
     let mut max_diff = 0.0
     for i in 0..<n {
-      max_diff = @js.max(max_diff, (simplex[0].x[i] - simplex[1].x[i]).abs())
+      max_diff = max_diff.max((simplex[0].x[i] - simplex[1].x[i]).abs())
     }
     if (simplex[0].fx - simplex[n].fx).abs() < min_error_delta &&
       max_diff < min_tolerance {
@@ -318,7 +318,7 @@ fn conjugate_gradient(
       // Polak–Ribière.
       weighted_sum(yk, 1.0, next.fxprime, -1.0, current.fxprime)
       let delta_k = dot(current.fxprime, current.fxprime)
-      let beta_k = @js.max(0.0, dot(yk, next.fxprime) / delta_k)
+      let beta_k = 0.0.max(dot(yk, next.fxprime) / delta_k)
       weighted_sum(pk, beta_k, pk, -1.0, next.fxprime)
       let temp = current
       current = next

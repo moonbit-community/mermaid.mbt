@@ -300,10 +300,8 @@ fn Router::assign_ports(self : Router) -> Unit {
       side_length
     }
     let max_port_spacing = 20.0
-    let spacing = @js.min(
-      max_port_spacing,
-      @js.max(
-        min_port_spacing,
+    let spacing = max_port_spacing.min(
+      min_port_spacing.max(
         effective_length / (entries.length() + 1).to_double(),
       ),
     )

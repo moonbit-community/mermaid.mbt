@@ -33,7 +33,7 @@ fn assign_coordinates(
   let max_of = (layer : Array[String], f : (String) -> Double) => {
     let mut m = 0.0
     for v in layer {
-      m = @js.max(m, f(v))
+      m = m.max(f(v))
     }
     m
   }
@@ -48,10 +48,7 @@ fn assign_coordinates(
       let normal_spacing = this_layer_max_height / 2.0 +
         next_layer_max_height / 2.0
       let required_spacing = (this_layer_max_width + next_layer_max_width) / 2.0
-      let extra_needed = @js.max(
-        0.0,
-        required_spacing - normal_spacing - layer_gap,
-      )
+      let extra_needed = 0.0.max(required_spacing - normal_spacing - layer_gap)
       extra_layer_gaps.push(extra_needed)
     }
   }
@@ -99,10 +96,7 @@ fn assign_coordinates(
         s = s + get_width(id)
       }
       let total = s + node_gap * @cmp.maximum(0, ids.length() - 1).to_double()
-      lane_width[Some(l)] = @js.max(
-        lane_width.get(Some(l)).unwrap_or(0.0),
-        total,
-      )
+      lane_width[Some(l)] = lane_width.get(Some(l)).unwrap_or(0.0).max(total)
     }
     if has_null_lane && !null_ids.is_empty() {
       let mut s = 0.0
@@ -111,10 +105,7 @@ fn assign_coordinates(
       }
       let total_null = s +
         node_gap * @cmp.maximum(0, null_ids.length() - 1).to_double()
-      lane_width[None] = @js.max(
-        lane_width.get(None).unwrap_or(0.0),
-        total_null,
-      )
+      lane_width[None] = lane_width.get(None).unwrap_or(0.0).max(total_null)
     }
   }
   let center_x : Map[String?, Double] = Map([])

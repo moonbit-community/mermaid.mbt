@@ -101,10 +101,7 @@ fn Scene::draw_annotations(
         "an annotation with characters outside the embedded fonts: \{line}",
       )
     }
-    max_width = @js.max(
-      max_width,
-      font.svg_text_length(text, font_size, scale~),
-    )
+    max_width = max_width.max(font.svg_text_length(text, font_size, scale~))
     let measured = font.svg_text_box(
       text,
       font_size,
@@ -113,7 +110,7 @@ fn Scene::draw_annotations(
       baseline=@font.Baseline::Middle,
       scale~,
     )
-    max_height = @js.max(max_height, measured.height)
+    max_height = max_height.max(measured.height)
   }
   // 105 more than the text needs, "for safety".
   let box_width = max_width + padding * 2.0 + 105.0
@@ -122,11 +119,8 @@ fn Scene::draw_annotations(
     max_height / 2.0
   // The box stays inside the map.
   let map_padding = self.settings.padding
-  box_x = @js.max(map_padding, @js.min(box_x, width - map_padding - box_width))
-  box_y = @js.max(
-    map_padding,
-    @js.min(box_y, height - map_padding - box_height),
-  )
+  box_x = map_padding.max(box_x.min(width - map_padding - box_width))
+  box_y = map_padding.max(box_y.min(height - map_padding - box_height))
   box
   .append("rect")
   .attr("x", n(box_x))

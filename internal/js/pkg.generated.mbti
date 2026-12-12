@@ -6,10 +6,6 @@ pub const WHITESPACE : String = "\t\n\x0b\x0c\r            
 
 pub fn is_space(Char) -> Bool
 
-pub fn max(Double, Double) -> Double
-
-pub fn min(Double, Double) -> Double
-
 pub fn trim(StringView) -> String
 
 // Errors

@@ -49,8 +49,8 @@ fn external_rail_for_segment(
   }
   if segment.vertical {
     let coord = segment.a.x
-    let left_bound = @js.min(src.left, dst.left)
-    let right_bound = @js.max(src.right, dst.right)
+    let left_bound = src.left.min(dst.left)
+    let right_bound = src.right.max(dst.right)
     let side = if coord < left_bound - EPS_LOCAL {
       "left"
     } else if coord > right_bound + EPS_LOCAL {
@@ -65,14 +65,14 @@ fn external_rail_for_segment(
       vertical: true,
       side,
       coord,
-      min: @js.min(segment.a.y, segment.b.y),
-      max: @js.max(segment.a.y, segment.b.y),
+      min: segment.a.y.min(segment.b.y),
+      max: segment.a.y.max(segment.b.y),
     })
   }
   if segment.horizontal {
     let coord = segment.a.y
-    let top_bound = @js.min(src.top, dst.top)
-    let bottom_bound = @js.max(src.bottom, dst.bottom)
+    let top_bound = src.top.min(dst.top)
+    let bottom_bound = src.bottom.max(dst.bottom)
     let side = if coord < top_bound - EPS_LOCAL {
       "top"
     } else if coord > bottom_bound + EPS_LOCAL {
@@ -87,8 +87,8 @@ fn external_rail_for_segment(
       vertical: false,
       side,
       coord,
-      min: @js.min(segment.a.x, segment.b.x),
-      max: @js.max(segment.a.x, segment.b.x),
+      min: segment.a.x.min(segment.b.x),
+      max: segment.a.x.max(segment.b.x),
     })
   }
   None

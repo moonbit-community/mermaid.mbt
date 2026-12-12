@@ -1,5 +1,4 @@
 import {
   "moonbit-community/mermaid/internal/graphlib",
   "moonbitlang/core/double",
-  "moonbit-community/mermaid/internal/js",
 }

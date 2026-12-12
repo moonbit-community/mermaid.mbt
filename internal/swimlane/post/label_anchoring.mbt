@@ -54,8 +54,8 @@ fn marker_clearance_rect_for(
   if dy.abs() <= @model.EPS {
     let x2 = tip.x + dx.signum() * MARKER_CLEARANCE_LENGTH
     return Some({
-      left: @js.min(tip.x, x2),
-      right: @js.max(tip.x, x2),
+      left: tip.x.min(x2),
+      right: tip.x.max(x2),
       top: tip.y - MARKER_CLEARANCE_HALF_WIDTH,
       bottom: tip.y + MARKER_CLEARANCE_HALF_WIDTH,
     })
@@ -65,25 +65,25 @@ fn marker_clearance_rect_for(
     return Some({
       left: tip.x - MARKER_CLEARANCE_HALF_WIDTH,
       right: tip.x + MARKER_CLEARANCE_HALF_WIDTH,
-      top: @js.min(tip.y, y2),
-      bottom: @js.max(tip.y, y2),
+      top: tip.y.min(y2),
+      bottom: tip.y.max(y2),
     })
   }
   Some({
-    left: @js.min(tip.x, inner.x),
-    right: @js.max(tip.x, inner.x),
-    top: @js.min(tip.y, inner.y),
-    bottom: @js.max(tip.y, inner.y),
+    left: tip.x.min(inner.x),
+    right: tip.x.max(inner.x),
+    top: tip.y.min(inner.y),
+    bottom: tip.y.max(inner.y),
   })
 }
 
 ///|
 fn normalize_rect(rect : @model.Rect) -> @model.Rect {
   {
-    left: @js.min(rect.left, rect.right),
-    right: @js.max(rect.left, rect.right),
-    top: @js.min(rect.top, rect.bottom),
-    bottom: @js.max(rect.top, rect.bottom),
+    left: rect.left.min(rect.right),
+    right: rect.left.max(rect.right),
+    top: rect.top.min(rect.bottom),
+    bottom: rect.top.max(rect.bottom),
   }
 }
 
@@ -293,7 +293,7 @@ pub fn anchor_labels_to_polyline(
       (a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
     }
     let clamp = (value : Double, min : Double, max : Double) => {
-      @js.min(max, @js.max(min, value))
+      max.min(min.max(value))
     }
     let point_inside_rect_inclusive = (
       mid_x : Double,

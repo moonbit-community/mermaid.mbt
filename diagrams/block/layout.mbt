@@ -177,7 +177,7 @@ fn layout_blocks(block : Block, padding : Double) -> Unit raise BlockError {
     }
     let mut filled = child.width_in_columns.unwrap_or(1.0)
     if columns > 0.0 {
-      filled = @js.min(filled, columns - col_pos % columns)
+      filled = filled.min(columns - col_pos % columns)
     }
     col_pos += filled
   }
@@ -217,7 +217,7 @@ fn layout_blocks(block : Block, padding : Double) -> Unit raise BlockError {
     let mut filled = child.width_in_columns.unwrap_or(1.0)
     if columns > 0.0 {
       // Overflowing lines do not affect later lines.
-      filled = @js.min(filled, columns - column_pos % columns)
+      filled = filled.min(columns - column_pos % columns)
     }
     column_pos += filled
   }

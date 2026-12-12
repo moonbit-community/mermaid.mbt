@@ -152,8 +152,7 @@ pub fn sankey(
   }
   // `computeNodeValues`
   for node in nodes {
-    node.value = @js.max(
-      d3_sum(node.source_links.iter().map(i => graph_links[i].value)),
+    node.value = d3_sum(node.source_links.iter().map(i => graph_links[i].value)).max(
       d3_sum(node.target_links.iter().map(i => graph_links[i].value)),
     )
   }
@@ -396,14 +395,11 @@ fn SankeyLayout::compute_node_breadths(self : SankeyLayout) -> Unit {
       longest = column.length()
     }
   }
-  self.py = @js.min(self.dy, (self.y1 - self.y0) / (longest - 1).to_double())
+  self.py = self.dy.min((self.y1 - self.y0) / (longest - 1).to_double())
   self.initialize_node_breadths(columns)
   let iterations = relaxation_alpha.length()
   for i, alpha in relaxation_alpha {
-    let beta = @js.max(
-      1.0 - alpha,
-      (i + 1).to_double() / iterations.to_double(),
-    )
+    let beta = (1.0 - alpha).max((i + 1).to_double() / iterations.to_double())
     self.relax_right_to_left(columns, alpha, beta)
     self.relax_left_to_right(columns, alpha, beta)
   }

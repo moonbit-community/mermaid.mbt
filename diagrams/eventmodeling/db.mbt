@@ -261,24 +261,6 @@ fn State::next_x(self : State, swimlane : Swimlane) -> Double {
 }
 
 ///|
-fn max(a : Double, b : Double) -> Double {
-  if b > a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
-fn min(a : Double, b : Double) -> Double {
-  if b < a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
 /// `evolveFramePositioned`: put the frame's box in its swimlane.
 fn State::position_frame(
   self : State,
@@ -301,14 +283,12 @@ fn State::position_frame(
         max_height: SWIMLANE_MIN_HEIGHT,
       }
   }
-  let width = max(
-      BOX_MIN_WIDTH,
-      min(BOX_MAX_WIDTH, text_width + 2.0 * BOX_TEXT_PADDING),
+  let width = BOX_MIN_WIDTH.max(
+      BOX_MAX_WIDTH.min(text_width + 2.0 * BOX_TEXT_PADDING),
     ) +
     2.0 * BOX_PADDING
-  let height = max(
-      BOX_MIN_HEIGHT,
-      min(BOX_MAX_HEIGHT, text_height + 2.0 * BOX_TEXT_PADDING),
+  let height = BOX_MIN_HEIGHT.max(
+      BOX_MAX_HEIGHT.min(text_height + 2.0 * BOX_TEXT_PADDING),
     ) +
     2.0 * BOX_PADDING
   let x = self.next_x(swimlane)
@@ -317,11 +297,11 @@ fn State::position_frame(
   // it was before the box came, whichever is further.
   let mut max_r = r
   for other in self.swimlanes.values() {
-    max_r = max(max_r, other.r)
+    max_r = max_r.max(other.r)
   }
   swimlane.r = x + width
-  swimlane.max_height = max(swimlane.max_height, height)
-  swimlane.height = max(SWIMLANE_MIN_HEIGHT, swimlane.max_height) +
+  swimlane.max_height = swimlane.max_height.max(height)
+  swimlane.height = SWIMLANE_MIN_HEIGHT.max(swimlane.max_height) +
     2.0 * SWIMLANE_PADDING
   self.boxes.push({
     x,

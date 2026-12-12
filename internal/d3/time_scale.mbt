@@ -81,7 +81,7 @@ fn Calendar::tick_interval(
     return self.year.every(tick_step(start / YEAR, stop / YEAR, count))
   }
   if i == 0 {
-    return time_millisecond().every(@js.max(tick_step(start, stop, count), 1.0))
+    return time_millisecond().every(tick_step(start, stop, count).max(1.0))
   }
   // The step below `target` wins when it comes closer to it.
   if target / intervals[i - 1].2 < intervals[i].2 / target {

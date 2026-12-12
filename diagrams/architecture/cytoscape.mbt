@@ -438,8 +438,8 @@ fn Cy::edge_box(self : Cy, edge : CyEdge) -> Box raise ArchitectureError {
   let geometry = self.edge_geometry(edge)
   let half = 1.5
   let box = Box::empty()
-  let min3 = (a : Double, b : Double, c : Double) => @js.min(@js.min(a, b), c)
-  let max3 = (a : Double, b : Double, c : Double) => @js.max(@js.max(a, b), c)
+  let min3 = (a : Double, b : Double, c : Double) => a.min(b).min(c)
+  let max3 = (a : Double, b : Double, c : Double) => a.max(b).max(c)
   box.add(
     min3(geometry.start_x, geometry.mid_x, geometry.end_x) - half,
     min3(geometry.start_y, geometry.mid_y, geometry.end_y) - half,

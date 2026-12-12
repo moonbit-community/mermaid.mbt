@@ -28,7 +28,7 @@ fn ensure_pairwise_subsets(subsets : Array[Subset]) -> Array[Area] {
           existing_keys[key] = ()
           let size = match
             (individual_sizes.get(members[i]), individual_sizes.get(members[j])) {
-            (Some(a), Some(b)) => @js.min(a, b) / 4.0
+            (Some(a), Some(b)) => a.min(b) / 4.0
             _ => 2.5
           }
           areas.push({ sets: [members[i], members[j]], size, label: Some(""), })

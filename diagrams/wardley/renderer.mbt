@@ -480,8 +480,8 @@ fn Scene::draw_pipelines(self : Scene) -> Unit {
     let mut y = 0.0
     for component_id in pipeline.component_ids {
       if positions.get(component_id) is Some(position) {
-        min_x = @js.min(min_x, position.x)
-        max_x = @js.max(max_x, position.x)
+        min_x = min_x.min(position.x)
+        max_x = max_x.max(position.x)
         y = position.y
       }
     }

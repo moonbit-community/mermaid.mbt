@@ -190,18 +190,18 @@ fn separation_amount(
   // `decideDirectionsForOverlappingNodes`
   let direction_x = if a.center_x() < b.center_x() { -1.0 } else { 1.0 }
   let direction_y = if a.center_y() < b.center_y() { -1.0 } else { 1.0 }
-  let mut overlap_x = @js.min(a.right(), b.right()) - @js.max(a.x, b.x)
-  let mut overlap_y = @js.min(a.bottom(), b.bottom()) - @js.max(a.y, b.y)
+  let mut overlap_x = a.right().min(b.right()) - a.x.max(b.x)
+  let mut overlap_y = a.bottom().min(b.bottom()) - a.y.max(b.y)
   // One rectangle spans the other: add what gets the nearer sides clear.
   if a.x <= b.x && a.right() >= b.right() {
-    overlap_x += @js.min(b.x - a.x, a.right() - b.right())
+    overlap_x += (b.x - a.x).min(a.right() - b.right())
   } else if b.x <= a.x && b.right() >= a.right() {
-    overlap_x += @js.min(a.x - b.x, b.right() - a.right())
+    overlap_x += (a.x - b.x).min(b.right() - a.right())
   }
   if a.y <= b.y && a.bottom() >= b.bottom() {
-    overlap_y += @js.min(b.y - a.y, a.bottom() - b.bottom())
+    overlap_y += (b.y - a.y).min(a.bottom() - b.bottom())
   } else if b.y <= a.y && b.bottom() >= a.bottom() {
-    overlap_y += @js.min(a.y - b.y, b.bottom() - a.bottom())
+    overlap_y += (a.y - b.y).min(b.bottom() - a.bottom())
   }
   let mut slope = ((b.center_y() - a.center_y()) / (b.center_x() - a.center_x())).abs()
   if b.center_y() == a.center_y() && b.center_x() == a.center_x() {
