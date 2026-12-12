@@ -512,7 +512,7 @@ fn self_loop_side(
 ///|
 /// `Math.max(min, Math.min(max, value))`.
 fn clamp(value : Double, min : Double, max : Double) -> Double {
-  @js.max(min, @js.min(max, value))
+  min.max(max.min(value))
 }
 
 ///|
@@ -528,9 +528,9 @@ fn self_loop_points(
   let y = node.y - y_offset
   let half_width = node.width / 2.0
   let half_height = node.height / 2.0
-  let max_span = @js.max(36.0, @js.min(100.0, node.width * 0.8))
-  let span = clamp(@js.max(label_width, node.width * 0.35), 36.0, max_span)
-  let depth = clamp(@js.min(node.width, node.height) * 0.45, 24.0, 48.0)
+  let max_span = 36.0.max(100.0.min(node.width * 0.8))
+  let span = clamp(label_width.max(node.width * 0.35), 36.0, max_span)
+  let depth = clamp(node.width.min(node.height) * 0.45, 24.0, 48.0)
   match side {
     "bottom" => {
       let bottom = y + half_height
@@ -588,10 +588,10 @@ fn self_loop_label_position(
   let xs = points.map(point => point.x)
   let ys = points.map(point => point.y)
   let max = (values : Array[Double]) => {
-    values.fold(init=@double.neg_infinity, (a, b) => @js.max(a, b))
+    values.fold(init=@double.neg_infinity, (a, b) => a.max(b))
   }
   let min = (values : Array[Double]) => {
-    values.fold(init=@double.infinity, (a, b) => @js.min(a, b))
+    values.fold(init=@double.infinity, (a, b) => a.min(b))
   }
   match side {
     "bottom" => { x, y: max(ys) + label_height / 2.0 + gap, }

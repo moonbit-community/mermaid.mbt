@@ -172,7 +172,7 @@ fn Renderer::draw_message(
   let kind = model.kind
   let dims = text_dimensions(model.message, conf.message_font)
   let text = TextData::new(conf.message_font, width=100.0)
-  text.x = @js.min(startx, stopx)
+  text.x = startx.min(stopx)
   text.y = model.starty + 10.0
   text.width = Some((stopx - startx).abs())
   text.class_name = Some("messageText")

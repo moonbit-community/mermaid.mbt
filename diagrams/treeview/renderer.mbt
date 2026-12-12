@@ -98,16 +98,6 @@ fn css_font_size(value : Json, parent : Double) -> Double raise Unsupported {
 }
 
 ///|
-/// `Math.max` of two numbers.
-fn max(a : Double, b : Double) -> Double {
-  if b > a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
 /// Whether a node's class list names `class_name`.
 fn has_class(node : Node, class_name : String) -> Bool {
   // A class annotation is a single name, so there is nothing to split.
@@ -258,7 +248,7 @@ pub fn draw(tree : TreeView, context : @diagram.Context) -> Unit raise {
       indent,
       total_height + row.height / 2.0,
     )
-    total_width = max(total_width, indent + row.width)
+    total_width = total_width.max(indent + row.width)
     total_height += row.height
     let mut last : Row? = None
     for child in node.children {
@@ -281,7 +271,7 @@ pub fn draw(tree : TreeView, context : @diagram.Context) -> Unit raise {
   if rows.any(row => row.node.description is Some(_)) {
     let mut max_label_right = -1.0 / 0.0
     for row in rows {
-      max_label_right = max(max_label_right, row.label_right_edge)
+      max_label_right = max_label_right.max(row.label_right_edge)
     }
     let desc_x = max_label_right + DESC_GAP
     for row in rows {
@@ -302,7 +292,7 @@ pub fn draw(tree : TreeView, context : @diagram.Context) -> Unit raise {
         x=desc_x,
         y=row.y + row.height / 2.0,
       )
-      total_width = max(total_width, desc_x + width + layout.padding_x)
+      total_width = total_width.max(desc_x + width + layout.padding_x)
     }
   }
   // Highlights span the tree from the node's indentation to its right
@@ -312,7 +302,7 @@ pub fn draw(tree : TreeView, context : @diagram.Context) -> Unit raise {
     guard row.group.child_elements().get(0) is Some(rect) else { continue }
     let rect_width = total_width - row.x + 8.0
     rect.attr_number("width", rect_width) |> ignore
-    total_width = max(total_width, row.x + rect_width + 2.0)
+    total_width = total_width.max(row.x + rect_width + 2.0)
   }
   // A line at x = 0 is centred on it, so half of it lies to the left.
   svg.attr(

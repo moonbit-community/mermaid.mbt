@@ -209,8 +209,8 @@ fn Bounds::insert(
   stop_x : Double,
   stop_y : Double,
 ) -> Unit {
-  let (x0, x1) = (@js.min(start_x, stop_x), @js.max(start_x, stop_x))
-  let (y0, y1) = (@js.min(start_y, stop_y), @js.max(start_y, stop_y))
+  let (x0, x1) = (start_x.min(stop_x), start_x.max(stop_x))
+  let (y0, y1) = (start_y.min(stop_y), start_y.max(stop_y))
   if self.empty {
     self.empty = false
     self.start_x = x0
@@ -218,10 +218,10 @@ fn Bounds::insert(
     self.stop_x = x1
     self.stop_y = y1
   } else {
-    self.start_x = @js.min(x0, self.start_x)
-    self.start_y = @js.min(y0, self.start_y)
-    self.stop_x = @js.max(x1, self.stop_x)
-    self.stop_y = @js.max(y1, self.stop_y)
+    self.start_x = x0.min(self.start_x)
+    self.start_y = y0.min(self.start_y)
+    self.stop_x = x1.max(self.stop_x)
+    self.stop_y = y1.max(self.stop_y)
   }
 }
 

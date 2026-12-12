@@ -219,17 +219,17 @@ fn separation_amount(
   // `decideDirectionsForOverlappingNodes`
   let direction_x = if a.center_x() < b.center_x() { -1.0 } else { 1.0 }
   let direction_y = if a.center_y() < b.center_y() { -1.0 } else { 1.0 }
-  overlap[0] = @js.min(a.right(), b.right()) - @js.max(a.x, b.x)
-  overlap[1] = @js.min(a.bottom(), b.bottom()) - @js.max(a.y, b.y)
+  overlap[0] = a.right().min(b.right()) - a.x.max(b.x)
+  overlap[1] = a.bottom().min(b.bottom()) - a.y.max(b.y)
   if a.x <= b.x && a.right() >= b.right() {
-    overlap[0] += @js.min(b.x - a.x, a.right() - b.right())
+    overlap[0] += (b.x - a.x).min(a.right() - b.right())
   } else if b.x <= a.x && b.right() >= a.right() {
-    overlap[0] += @js.min(a.x - b.x, b.right() - a.right())
+    overlap[0] += (a.x - b.x).min(b.right() - a.right())
   }
   if a.y <= b.y && a.bottom() >= b.bottom() {
-    overlap[1] += @js.min(b.y - a.y, a.bottom() - b.bottom())
+    overlap[1] += (b.y - a.y).min(a.bottom() - b.bottom())
   } else if b.y <= a.y && b.bottom() >= a.bottom() {
-    overlap[1] += @js.min(a.y - b.y, b.bottom() - a.bottom())
+    overlap[1] += (a.y - b.y).min(b.bottom() - a.bottom())
   }
   let mut slope = ((b.center_y() - a.center_y()) / (b.center_x() - a.center_x())).abs()
   if b.center_y() == a.center_y() && b.center_x() == a.center_x() {

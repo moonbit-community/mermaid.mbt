@@ -112,10 +112,7 @@ fn XYChart::transform_data(
       Linear(min, max) => (min, max)
       Band(_) => (@double.infinity, @double.neg_infinity)
     }
-    self.x_axis = Linear(
-      @js.min(min, 1.0),
-      @js.max(max, data.length().to_double()),
-    )
+    self.x_axis = Linear(min.min(1.0), max.max(data.length().to_double()))
     self.has_set_x_axis = true
   }
   // Values beyond the last category are dropped.
@@ -128,8 +125,8 @@ fn XYChart::transform_data(
     let mut min = self.y_axis.0
     let mut max = self.y_axis.1
     for value in data {
-      min = @js.min(min, value)
-      max = @js.max(max, value)
+      min = min.min(value)
+      max = max.max(value)
     }
     self.y_axis = (min, max)
   }

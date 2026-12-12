@@ -491,12 +491,12 @@ fn Renderer::build_message_model(
 ///|
 /// `Math.min.apply(null, values)`.
 fn get_min_strict(values : Array[Double]) -> Double {
-  values.fold(init=@double.infinity, @js.min)
+  values.fold(init=@double.infinity, Double::min)
 }
 
 ///|
 fn get_max_strict(values : Array[Double]) -> Double {
-  values.fold(init=@double.neg_infinity, @js.max)
+  values.fold(init=@double.neg_infinity, Double::max)
 }
 
 ///|

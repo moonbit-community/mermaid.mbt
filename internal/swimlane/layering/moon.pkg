@@ -3,5 +3,4 @@ import {
   "moonbit-community/mermaid/internal/swimlane/model",
   "moonbitlang/core/cmp",
   "moonbitlang/core/double",
-  "moonbit-community/mermaid/internal/js",
 }

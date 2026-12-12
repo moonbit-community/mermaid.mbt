@@ -31,35 +31,3 @@ pub fn is_space(c : Char) -> Bool {
 pub fn trim(text : StringView) -> String {
   text.trim(chars=WHITESPACE).to_owned()
 }
-
-///|
-/// `Math.min(a, b)`. Unlike `Double::min` it is `NaN` when either is, and
-/// of two zeros it takes the negative one.
-pub fn min(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a < b || (a == b && is_negative(a)) {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// `Math.max(a, b)`. Unlike `Double::max` it is `NaN` when either is, and
-/// of two zeros it takes the positive one.
-pub fn max(a : Double, b : Double) -> Double {
-  if a.is_nan() || b.is_nan() {
-    @double.not_a_number
-  } else if a > b || (a == b && !is_negative(a)) {
-    a
-  } else {
-    b
-  }
-}
-
-///|
-/// Whether the sign bit is set: true of `-0` as of every negative number.
-fn is_negative(x : Double) -> Bool {
-  x.reinterpret_as_int64() < 0L
-}

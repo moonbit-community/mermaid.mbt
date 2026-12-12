@@ -101,8 +101,8 @@ fn Renderer::sequence(
   let mut max_down = 0.0
   for r in rendered {
     total_width += r.width
-    max_up = max(max_up, r.up)
-    max_down = max(max_down, r.down)
+    max_up = max_up.max(r.up)
+    max_down = max_down.max(r.down)
   }
   total_width += (rendered.length() - 1).to_double() * separation
   let group = @dom.Element::new("g").attr("class", "railroad-sequence")
@@ -131,16 +131,6 @@ fn Renderer::sequence(
 }
 
 ///|
-/// `Math.max`, for numbers that are never `NaN`.
-fn max(a : Double, b : Double) -> Double {
-  if b > a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
 /// `renderChoice`: the alternatives stacked, each reached by a track that
 /// leaves the line through the middle and comes back to it.
 fn Renderer::choice(
@@ -151,7 +141,7 @@ fn Renderer::choice(
   let mut max_width = 0.0
   let mut total_height = 0.0
   for r in rendered {
-    max_width = max(max_width, r.width)
+    max_width = max_width.max(r.width)
     total_height += r.height
   }
   total_height += (rendered.length() - 1).to_double() *
@@ -370,7 +360,7 @@ fn Renderer::rule(
   let definition_group = group.append("g")
   let result = self.expression(rule.definition)
   definition_group.append_child(result.element)
-  let baseline_y = max(20.0, result.up)
+  let baseline_y = 20.0.max(result.up)
   let definition_y = baseline_y - result.up
   place(definition_group, definition_x, definition_y)
   group
@@ -412,7 +402,7 @@ fn Renderer::rule(
   )
   (
     definition_x + result.width + 10.0 + marker_radius,
-    max(40.0, definition_y + result.height + self.options.padding * 2.0),
+    40.0.max(definition_y + result.height + self.options.padding * 2.0),
   )
 }
 
@@ -459,7 +449,7 @@ pub fn draw(
   for rule in railroad.rules {
     let (width, height) = renderer.rule(svg, rule, y)
     y += height + options.vertical_separation
-    max_width = max(max_width, width)
+    max_width = max_width.max(width)
   }
   size(max_width + options.padding * 2.0, y + options.padding)
 }

@@ -106,9 +106,9 @@ fn[T] squarify(
     }
     let mut min_value = sum_value
     let mut max_value = sum_value
-    let alpha = @js.max(dy / dx, dx / dy) / (value * ratio)
+    let alpha = (dy / dx).max(dx / dy) / (value * ratio)
     let mut beta = sum_value * sum_value * alpha
-    let mut min_ratio = @js.max(max_value / beta, beta / min_value)
+    let mut min_ratio = (max_value / beta).max(beta / min_value)
     // Keep adding nodes while the aspect ratio maintains or improves.
     while i1 < n {
       let node_value = nodes[i1].value
@@ -120,7 +120,7 @@ fn[T] squarify(
         max_value = node_value
       }
       beta = sum_value * sum_value * alpha
-      let new_ratio = @js.max(max_value / beta, beta / min_value)
+      let new_ratio = (max_value / beta).max(beta / min_value)
       if new_ratio > min_ratio {
         sum_value -= node_value
         break

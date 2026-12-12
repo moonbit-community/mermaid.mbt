@@ -65,10 +65,10 @@ fn text_dimensions(text : String) -> (Double, Double) raise {
       if line_width == 0.0 && box_height == 0.0 {
         raise Invalid("svg element not in render tree")
       }
-      width = max(width, line_width).round()
+      width = width.max(line_width).round()
       let rounded = box_height.round()
       height += rounded
-      line_height = max(line_height, rounded).round()
+      line_height = line_height.max(rounded).round()
     }
     dims.push((width, height, line_height))
   }

@@ -132,7 +132,7 @@ pub fn lift_top_lane_title_bands_above_rails(
       if !horizontal_segment_intersects_title(segment, lane.rect) {
         continue
       }
-      top_delta = @js.max(top_delta, lane.rect.bottom - segment.a.y + clearance)
+      top_delta = top_delta.max(lane.rect.bottom - segment.a.y + clearance)
     }
   }
   if top_delta <= EPS_LOCAL {
@@ -189,16 +189,10 @@ pub fn shift_left_lane_title_bands_left_of_rails(
   for segment in visible_route_segments(edges) {
     for lane in lanes {
       if vertical_segment_intersects_title(segment, lane.rect) {
-        left_delta = @js.max(
-          left_delta,
-          lane.rect.right - segment.a.x + clearance,
-        )
+        left_delta = left_delta.max(lane.rect.right - segment.a.x + clearance)
       } else if horizontal_segment_intersects_title(segment, lane.rect) {
-        let segment_left = @js.min(segment.a.x, segment.b.x)
-        left_delta = @js.max(
-          left_delta,
-          lane.rect.right - segment_left + clearance,
-        )
+        let segment_left = segment.a.x.min(segment.b.x)
+        left_delta = left_delta.max(lane.rect.right - segment_left + clearance)
       }
     }
   }

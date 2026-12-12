@@ -114,24 +114,24 @@ fn Bounds::update_bounds(
   for item in self.sequence_items {
     count += 1
     let margin = (depth - count + 1).to_double() * self.box_margin
-    item.starty = update(item.starty, starty - margin, @js.min)
-    item.stopy = update(item.stopy, stopy + margin, @js.max)
-    self.startx = update(self.startx, startx - margin, @js.min)
-    self.stopx = update(self.stopx, stopx + margin, @js.max)
-    item.startx = update(item.startx, startx - margin, @js.min)
-    item.stopx = update(item.stopx, stopx + margin, @js.max)
-    self.starty = update(self.starty, starty - margin, @js.min)
-    self.stopy = update(self.stopy, stopy + margin, @js.max)
+    item.starty = update(item.starty, starty - margin, Double::min)
+    item.stopy = update(item.stopy, stopy + margin, Double::max)
+    self.startx = update(self.startx, startx - margin, Double::min)
+    self.stopx = update(self.stopx, stopx + margin, Double::max)
+    item.startx = update(item.startx, startx - margin, Double::min)
+    item.stopx = update(item.stopx, stopx + margin, Double::max)
+    self.starty = update(self.starty, starty - margin, Double::min)
+    self.stopy = update(self.stopy, stopy + margin, Double::max)
   }
   // Activations go on counting where the blocks stopped, and only widen
   // the diagram.
   for item in self.activations {
     count += 1
     let margin = (depth - count + 1).to_double() * self.box_margin
-    item.starty = update(item.starty, starty - margin, @js.min)
-    item.stopy = update(item.stopy, stopy + margin, @js.max)
-    self.startx = update(self.startx, startx - margin, @js.min)
-    self.stopx = update(self.stopx, stopx + margin, @js.max)
+    item.starty = update(item.starty, starty - margin, Double::min)
+    item.stopy = update(item.stopy, stopy + margin, Double::max)
+    self.startx = update(self.startx, startx - margin, Double::min)
+    self.stopx = update(self.stopx, stopx + margin, Double::max)
   }
 }
 
@@ -148,10 +148,10 @@ fn Bounds::insert(
   let right = get_max([startx, stopx])
   let top = get_min([starty, stopy])
   let bottom = get_max([starty, stopy])
-  self.startx = update(self.startx, left, @js.min)
-  self.starty = update(self.starty, top, @js.min)
-  self.stopx = update(self.stopx, right, @js.max)
-  self.stopy = update(self.stopy, bottom, @js.max)
+  self.startx = update(self.startx, left, Double::min)
+  self.starty = update(self.starty, top, Double::min)
+  self.stopx = update(self.stopx, right, Double::max)
+  self.stopy = update(self.stopy, bottom, Double::max)
   self.update_bounds(left, top, right, bottom)
 }
 

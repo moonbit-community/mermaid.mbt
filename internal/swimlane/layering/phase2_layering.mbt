@@ -189,16 +189,16 @@ fn assign_layers_gravity(
   let clamp_feasible = (v : String, desired : Double) => {
     let mut lb = 0.0
     for u in preds.get(v).unwrap_or([]) {
-      lb = @js.max(lb, rank(u) + 1.0)
+      lb = lb.max(rank(u) + 1.0)
     }
     let mut ub = @double.infinity
     for w in succs.get(v).unwrap_or([]) {
-      ub = @js.min(ub, rank(w) - 1.0)
+      ub = ub.min(rank(w) - 1.0)
     }
     if ub.is_inf() || ub.is_nan() {
-      ub = @js.max(lb, desired)
+      ub = lb.max(desired)
     }
-    @js.min(@js.max(desired, lb), ub)
+    desired.max(lb).min(ub)
   }
   let relax_order = (node_order : Array[String]) => {
     let mut changed = false

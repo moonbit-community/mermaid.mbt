@@ -52,7 +52,7 @@ fn distance_from_intersect_area(
   r2 : Double,
   overlap : Double,
 ) -> Double raise VennError {
-  if @js.min(r1, r2) * @js.min(r1, r2) * PI <= overlap + SMALL {
+  if r1.min(r2) * r1.min(r2) * PI <= overlap + SMALL {
     return (r1 - r2).abs()
   }
   bisect(distance => circle_overlap(r1, r2, distance) - overlap, 0.0, r1 + r2)
@@ -206,7 +206,7 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
     let left = current.sets[0]
     let right = current.sets[1]
     if current.size + SMALL >=
-      @js.min(circle_of(circles, left).size, circle_of(circles, right).size) {
+      circle_of(circles, left).size.min(circle_of(circles, right).size) {
       weight = 0.0
     }
     if set_overlaps.get(left) is Some(overlaps) {
@@ -359,7 +359,7 @@ fn constrained_mds_layout(
     distances[right][left] = distance
     distances[left][right] = distance
     let mut c = 0.0
-    if current.size + 1.0e-10 >= @js.min(sets[left].size, sets[right].size) {
+    if current.size + 1.0e-10 >= sets[left].size.min(sets[right].size) {
       c = 1.0
     } else if current.size <= 1.0e-10 {
       c = -1.0

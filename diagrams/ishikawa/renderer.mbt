@@ -34,16 +34,6 @@ let cos_a : Double = @jsmath.cos(angle)
 let sin_a : Double = @jsmath.sin(angle)
 
 ///|
-/// `Math.max` of two numbers.
-fn max(a : Double, b : Double) -> Double {
-  if b > a {
-    b
-  } else {
-    a
-  }
-}
-
-///|
 /// What drawing needs besides the tree.
 priv struct Drawing {
   /// The configured `fontSize`, which spaces lines and causes.
@@ -208,7 +198,7 @@ fn side_stats(nodes : Array[Node]) -> (Double, Double) {
   for node in nodes {
     let descendants = count(node)
     total += descendants
-    most = max(most, descendants)
+    most = most.max(descendants)
   }
   (total, most)
 }
@@ -224,7 +214,7 @@ fn Drawing::draw_head(
   label : String,
 ) -> Unit raise Unsupported {
   let n = @dom.number
-  let max_chars = max(6.0, (110.0 / (self.font_size * 0.6)).floor()).to_int()
+  let max_chars = 6.0.max((110.0 / (self.font_size * 0.6)).floor()).to_int()
   let group = parent
     .append("g")
     .attr("class", "ishikawa-head-group")
@@ -239,8 +229,8 @@ fn Drawing::draw_head(
     self.font_size,
     self.head,
   )
-  let w = max(60.0, tb.width + 6.0)
-  let h = max(40.0, tb.height * 2.0 + 40.0)
+  let w = 60.0.max(tb.width + 6.0)
+  let h = 40.0.max(tb.height * 2.0 + 40.0)
   let head_path = "M 0 \{n(-h / 2.0)} L 0 \{n(h / 2.0)} Q \{n(w * 2.4)} 0 0 \{n(-h / 2.0)} Z"
   match self.rough {
     Some(rough) => {
@@ -660,13 +650,13 @@ pub fn draw(
   if descendant_total > 0.0 {
     let pool = SPINE_BASE_LENGTH * 2.0
     let min_len = SPINE_BASE_LENGTH * 0.3
-    upper_len = max(min_len, pool * (upper_total / descendant_total))
-    lower_len = max(min_len, pool * (lower_total / descendant_total))
+    upper_len = min_len.max(pool * (upper_total / descendant_total))
+    lower_len = min_len.max(pool * (lower_total / descendant_total))
   }
   let min_spacing = drawing.font_size * 2.0
-  upper_len = max(upper_len, upper_max * min_spacing)
-  lower_len = max(lower_len, lower_max * min_spacing)
-  spine_y = max(upper_len, SPINE_BASE_LENGTH)
+  upper_len = upper_len.max(upper_max * min_spacing)
+  lower_len = lower_len.max(lower_max * min_spacing)
+  spine_y = upper_len.max(SPINE_BASE_LENGTH)
   if spine is Some(spine) {
     spine.attr_number("y1", spine_y).attr_number("y2", spine_y) |> ignore
   }

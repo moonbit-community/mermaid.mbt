@@ -189,7 +189,7 @@ fn route_key(points : Array[@model.Pt]) -> String {
 fn min_of(values : Array[Double]) -> Double {
   let mut result = @double.infinity
   for value in values {
-    result = @js.min(result, value)
+    result = result.min(value)
   }
   result
 }
@@ -199,7 +199,7 @@ fn min_of(values : Array[Double]) -> Double {
 fn max_of(values : Array[Double]) -> Double {
   let mut result = @double.neg_infinity
   for value in values {
-    result = @js.max(result, value)
+    result = result.max(value)
   }
   result
 }

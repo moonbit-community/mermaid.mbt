@@ -5,5 +5,4 @@ import {
   "moonbitlang/core/string",
   "moonbit-community/mermaid/internal/dom",
   "moonbit-community/mermaid/internal/jsdate",
-  "moonbit-community/mermaid/internal/js",
 }
