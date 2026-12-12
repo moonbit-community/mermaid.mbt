@@ -12,7 +12,10 @@ priv enum HtmlToken {
   Chars(String)
   /// One character of a run, as the tree builder takes them.
   Char(Char)
-  Comment(String)
+  /// A comment or, as Chrome reads `<?target data?>`, a processing
+  /// instruction: the node to insert, which the tree builder places as
+  /// it does a comment.
+  Comment(HNode)
   /// A DOCTYPE: its name, whether it names public or system identifiers,
   /// and whether it forces quirks mode.
   Doctype(String, Bool, Bool)
@@ -42,6 +45,9 @@ priv struct Tokenizer {
   fast_path : Bool
   /// Whether `<![CDATA[` starts a CDATA section: only in foreign content.
   mut cdata_allowed : Bool
+  /// Whether NUL is dropped from text, as Blink's input stream does in
+  /// the data state outside foreign content; elsewhere it reads U+FFFD.
+  mut skip_nul : Bool
 }
 
 ///|
@@ -59,6 +65,7 @@ fn Tokenizer::new(html : String, fast_path : Bool) -> Tokenizer {
     last_start_tag: "",
     fast_path,
     cdata_allowed: false,
+    skip_nul: true,
   }
 }
 
@@ -138,9 +145,18 @@ fn Tokenizer::data(self : Tokenizer) -> HtmlToken {
     while self.pos < n && chars[self.pos] != '<' {
       self.pos += 1
     }
-    return Chars(
-      resolve_references(self.slice(start, self.pos), fast_path=self.fast_path),
-    )
+    let text = self.slice(start, self.pos)
+    guard self.skip_nul && text.contains_char('\u{0}') else {
+      return Chars(resolve_references(text, fast_path=self.fast_path))
+    }
+    // A dropped NUL still ends a character reference.
+    let out = StringBuilder()
+    for piece in text.split("\u{0}") {
+      out.write_string(
+        resolve_references(piece.to_owned(), fast_path=self.fast_path),
+      )
+    }
+    return Chars(out.to_string())
   }
   if self.pos + 1 >= n {
     self.pos += 1
@@ -174,15 +190,71 @@ fn Tokenizer::data(self : Tokenizer) -> HtmlToken {
       self.markup_declaration()
     }
     '?' => {
-      // The question mark is part of the comment.
-      self.pos += 1
-      self.bogus_comment()
+      self.pos += 2
+      self.processing_instruction()
+    }
+    // NUL reads U+FFFD outside the data state.
+    '\u{0}' => {
+      self.pos += 2
+      Chars("<\u{fffd}")
     }
     _ => {
       self.pos += 1
       Chars("<")
     }
   }
+}
+
+///|
+/// A processing instruction, after its `<?`. A target that is no name, or
+/// is `xml` or `xml-stylesheet`, makes a comment of it from the question
+/// mark on; one the input ends in is dropped, and so is the rest of it.
+fn Tokenizer::processing_instruction(self : Tokenizer) -> HtmlToken {
+  let chars = self.chars
+  let n = chars.length()
+  let start = self.pos
+  let as_comment = () => {
+    self.pos = start - 1
+    self.bogus_comment()
+  }
+  if self.pos >= n {
+    self.pos = n
+    return EndOfFile
+  }
+  guard is_ascii_alpha(chars[self.pos]) || chars[self.pos] == '_' else {
+    return as_comment()
+  }
+  while self.pos < n &&
+        chars[self.pos] is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_') {
+    self.pos += 1
+  }
+  if self.pos >= n {
+    self.pos = n
+    return EndOfFile
+  }
+  let target = self.slice(start, self.pos)
+  guard chars[self.pos] is ('\t' | '\n' | '\u{c}' | ' ' | '?' | '>') &&
+    !(ascii_lowercase(target) is ("xml" | "xml-stylesheet")) else {
+    return as_comment()
+  }
+  while self.pos < n && chars[self.pos] is ('\t' | '\n' | '\u{c}' | ' ') {
+    self.pos += 1
+  }
+  let data = StringBuilder()
+  while self.pos < n {
+    let c = chars[self.pos]
+    self.pos += 1
+    if c == '>' {
+      return Comment(Pi(target, data.to_string()))
+    }
+    if c == '?' && self.pos < n && chars[self.pos] == '>' {
+      self.pos += 1
+      return Comment(Pi(target, data.to_string()))
+    }
+    data.write_char(c)
+  }
+  self.pos = n
+  EndOfFile
 }
 
 ///|
@@ -642,7 +714,7 @@ fn Tokenizer::bogus_comment(self : Tokenizer) -> HtmlToken {
   if self.pos < n {
     self.pos += 1
   }
-  Comment(data)
+  Comment(Cmt(data))
 }
 
 ///|
@@ -675,7 +747,7 @@ fn Tokenizer::comment(self : Tokenizer) -> HtmlToken {
           self.pos += 1
         } else if c == '>' {
           self.pos += 1
-          return Comment(data.to_string())
+          return Comment(Cmt(data.to_string()))
         } else {
           state = Body
         }
@@ -685,7 +757,7 @@ fn Tokenizer::comment(self : Tokenizer) -> HtmlToken {
           self.pos += 1
         } else if c == '>' {
           self.pos += 1
-          return Comment(data.to_string())
+          return Comment(Cmt(data.to_string()))
         } else {
           data.write_char('-')
           state = Body
@@ -738,7 +810,7 @@ fn Tokenizer::comment(self : Tokenizer) -> HtmlToken {
       End =>
         if c == '>' {
           self.pos += 1
-          return Comment(data.to_string())
+          return Comment(Cmt(data.to_string()))
         } else if c == '!' {
           state = EndBang
           self.pos += 1
@@ -756,14 +828,14 @@ fn Tokenizer::comment(self : Tokenizer) -> HtmlToken {
           self.pos += 1
         } else if c == '>' {
           self.pos += 1
-          return Comment(data.to_string())
+          return Comment(Cmt(data.to_string()))
         } else {
           data.write_string("--!")
           state = Body
         }
     }
   }
-  Comment(data.to_string())
+  Comment(Cmt(data.to_string()))
 }
 
 ///|

@@ -1,6 +1,7 @@
 // The tree construction stage of the HTML standard, for a document
 // parsed from a string as `DOMParser` does it (scripting disabled, quirks
-// mode unless a DOCTYPE says otherwise). Of the document only the body
+// mode unless a DOCTYPE says otherwise), as Chrome builds it where it
+// departs from the standard. Of the document only the body
 // matters to the sanitizer. `<template>`, `<select>` and the DOCTYPEs of
 // legacy documents are not modelled: they raise `Unmodelled`.
 
@@ -29,6 +30,8 @@ priv enum HNode {
   El(HElem)
   Txt(StringBuilder)
   Cmt(String)
+  /// A processing instruction: its target and data.
+  Pi(String, String)
 }
 
 ///|
@@ -164,12 +167,12 @@ fn parse_html_document(
     unmodelled: None,
   }
   while true {
-    // As Blink has it, CDATA sections are read in foreign content but
-    // not at its integration points, where the standard reads them too.
     builder.tokenizer.cdata_allowed = builder.stack.last() is Some(node) &&
+      node.ns != Html
+    builder.tokenizer.skip_nul = !(builder.stack.last() is Some(node) &&
       node.ns != Html &&
       !is_html_integration_point(node) &&
-      !is_mathml_text_integration_point(node)
+      !is_mathml_text_integration_point(node))
     let token = builder.tokenizer.next()
     match token {
       Chars(text) =>
@@ -354,9 +357,9 @@ fn TreeBuilder::insert_char(self : TreeBuilder, c : Char) -> Unit {
 }
 
 ///|
-fn TreeBuilder::insert_comment(self : TreeBuilder, data : String) -> Unit {
+fn TreeBuilder::insert_comment(self : TreeBuilder, node : HNode) -> Unit {
   let (parent, at) = self.insertion_place()
-  insert_node_at(parent, at, Cmt(data))
+  insert_node_at(parent, at, node)
 }
 
 ///|
@@ -535,6 +538,8 @@ fn TreeBuilder::close_p_in_button_scope(self : TreeBuilder) -> Unit {
 }
 
 ///|
+/// Chrome leaves out `search`: as an end tag's way down the stack, or the
+/// adoption agency's furthest block, it is an ordinary element.
 let special_html : Array[String] = [
   "address", "applet", "area", "article", "aside", "base", "basefont", "bgsound",
   "blockquote", "body", "br", "button", "caption", "center", "col", "colgroup", "dd",
@@ -542,9 +547,9 @@ let special_html : Array[String] = [
   "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head",
   "header", "hgroup", "hr", "html", "iframe", "img", "input", "keygen", "li", "link",
   "listing", "main", "marquee", "menu", "meta", "nav", "noembed", "noframes", "noscript",
-  "object", "ol", "p", "param", "plaintext", "pre", "script", "search", "section",
-  "select", "source", "style", "summary", "table", "tbody", "td", "template", "textarea",
-  "tfoot", "th", "thead", "title", "tr", "track", "ul", "wbr", "xmp",
+  "object", "ol", "p", "param", "plaintext", "pre", "script", "section", "select",
+  "source", "style", "summary", "table", "tbody", "td", "template", "textarea", "tfoot",
+  "th", "thead", "title", "tr", "track", "ul", "wbr", "xmp",
 ]
 
 ///|
@@ -575,6 +580,11 @@ fn TreeBuilder::push_formatting(
   element : HElem,
   attrs : Array[(String, String)],
 ) -> Unit {
+  // Chrome leaves an element with an `is` attribute off the list: no end
+  // tag adopts it and nothing reconstructs it.
+  if attrs.iter().any(attribute => attribute.0 == "is") {
+    return
+  }
   // Noah's Ark: at most three identical entries after the last marker.
   let mut same = 0
   let mut earliest : Int32? = None
@@ -795,7 +805,7 @@ fn TreeBuilder::before_html(self : TreeBuilder, token : HtmlToken) -> Unit {
 fn TreeBuilder::before_head(self : TreeBuilder, token : HtmlToken) -> Unit {
   match token {
     Char(c) if is_html_space(c) => ()
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => self.in_body(token)
     StartTag("head", attrs, _) => {
@@ -828,7 +838,7 @@ fn TreeBuilder::raw_text_element(
 fn TreeBuilder::in_head(self : TreeBuilder, token : HtmlToken) -> Unit {
   match token {
     Char(c) if is_html_space(c) => self.insert_char(c)
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => self.in_body(token)
     StartTag(
@@ -901,7 +911,7 @@ fn TreeBuilder::in_head_noscript(self : TreeBuilder, token : HtmlToken) -> Unit 
 fn TreeBuilder::after_head(self : TreeBuilder, token : HtmlToken) -> Unit {
   match token {
     Char(c) if is_html_space(c) => self.insert_char(c)
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => self.in_body(token)
     StartTag("body", attrs, _) => {
@@ -1018,7 +1028,7 @@ fn TreeBuilder::in_body(self : TreeBuilder, token : HtmlToken) -> Unit {
         self.frameset_ok = false
       }
     }
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => ()
     StartTag(
@@ -1355,7 +1365,7 @@ fn TreeBuilder::foreign(self : TreeBuilder, token : HtmlToken) -> Unit {
         self.frameset_ok = false
       }
     }
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     EndTag("br" | "p") => {
       while self.stack.last() is Some(node) &&
@@ -1392,10 +1402,18 @@ fn TreeBuilder::foreign(self : TreeBuilder, token : HtmlToken) -> Unit {
       }
     }
     EndTag(name) => {
+      // As Blink has it: under an SVG element the name takes SVG's case
+      // first, names are compared as they are, and the HTML rules get the
+      // name so cased (`</clipPath>` closes no HTML `clippath`).
+      let name = if self.current().ns == Svg {
+        svg_tag_names.get(name).unwrap_or(name)
+      } else {
+        name
+      }
       let mut i = self.stack.length() - 1
       while i > 0 {
         let node = self.stack[i]
-        if ascii_lowercase(node.name) == name {
+        if node.name == name {
           while self.stack.length() > i {
             self.pop()
           }
@@ -1403,7 +1421,7 @@ fn TreeBuilder::foreign(self : TreeBuilder, token : HtmlToken) -> Unit {
         }
         i -= 1
         if self.stack[i].ns == Html {
-          self.process(token)
+          self.process(EndTag(name))
           return
         }
       }
@@ -1488,7 +1506,7 @@ fn TreeBuilder::in_table(self : TreeBuilder, token : HtmlToken) -> Unit {
       self.original_mode = self.mode
       self.reprocess(InTableText, token)
     }
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("caption", attrs, _) => {
       self.clear_to_context(["table", "template", "html"])
@@ -1634,7 +1652,7 @@ fn TreeBuilder::in_caption(self : TreeBuilder, token : HtmlToken) -> Unit {
 fn TreeBuilder::in_column_group(self : TreeBuilder, token : HtmlToken) -> Unit {
   match token {
     Char(c) if is_html_space(c) => self.insert_char(c)
-    Comment(data) => self.insert_comment(data)
+    Comment(node) => self.insert_comment(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => self.in_body(token)
     StartTag("col", attrs, _) => {
@@ -1786,7 +1804,7 @@ fn TreeBuilder::in_cell(self : TreeBuilder, token : HtmlToken) -> Unit {
 fn TreeBuilder::after_body(self : TreeBuilder, token : HtmlToken) -> Unit {
   match token {
     Char(c) if is_html_space(c) => self.in_body(token)
-    Comment(data) => self.html.children.push(Cmt(data))
+    Comment(node) => self.html.children.push(node)
     Doctype(_, _, _) => ()
     StartTag("html", _, _) => self.in_body(token)
     EndTag("html") => self.mode = AfterAfterBody

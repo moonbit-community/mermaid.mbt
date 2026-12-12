@@ -1,7 +1,7 @@
 ///|
 /// What mermaid 12.2.0's `sanitizeText` (DOMPurify 3.4.12, `securityLevel:
 /// strict`) makes of hostile label text. The expected values come from
-/// DOMPurify itself, run on the same inputs.
+/// DOMPurify itself, run on the same inputs in Chrome 159.
 let hostile_labels : Array[(String, String)] = [
   (
     "<svg></p><style><a id=\"</style><img src=1 onerror=alert(1)>\">", "<svg></svg><p></p><img src=\"1\">\"&gt;",
@@ -376,4 +376,54 @@ test "the fast path decides character references" {
     @dom.purify("<b title=\"&#x;\">y</b>"),
     content="<b title=\"\u{fffd}\">y</b>",
   )
+}
+
+///|
+/// Where Chrome's parser leaves the standard, or goes beyond jsdom's.
+/// Expected results are DOMPurify 3.4.12 run in Chrome 159.
+test "purify follows Chrome's parser" {
+  let cases = [
+    // `search` is no special element: the adoption agency and end tags
+    // pass over it.
+    ("<em><search>a</em>b", "<em><search>a</search></em>b"),
+    (
+      "<optgroup><search></optgroup>x", "<optgroup><search></search></optgroup>x",
+    ),
+    // A formatting element with an `is` attribute stays off the list of
+    // active formatting elements.
+    ("<small is><pre>x</small>y", "<small is=\"\"><pre>xy</pre></small>"),
+    ("<b is>1<i>2</b>3", "<b is=\"\">1<i>2</i></b><i>3</i>"),
+    // Processing instructions are nodes, written `<?target data?>`, that
+    // DOMPurify removes; `xml` targets and EOF follow the standard.
+    ("<u>&lt;x<?y z?>w</u>", "<u>&lt;xw</u>"),
+    ("<u>&lt;x<?y <b?>w</u>", ""),
+    ("<p><?xml v?>a", "<p>a</p>"),
+    ("<p><?y", "<p></p>"),
+    // CDATA sections are read under any element that is not HTML.
+    (
+      "<svg><title><![CDATA[<b>x</b>]]></title></svg>", "<svg><title>&lt;b&gt;x&lt;/b&gt;</title></svg>",
+    ),
+    // Under SVG an end tag takes SVG's case before the HTML rules see it.
+    ("<clipPath><svg></clipPath>&", ""),
+    // NUL is dropped from text outside foreign content, and ends a
+    // character reference; elsewhere it reads U+FFFD.
+    ("\u{0}\t<b>x</b>", "<b>x</b>"),
+    ("<b>\u{0}</b><\u{0}", "<b></b>&lt;\u{fffd}"),
+    ("<p>&lt\u{0};</p>", "<p>&lt;;</p>"),
+    ("<svg><text>a\u{0}b</text></svg>", "<svg><text>a\u{fffd}b</text></svg>"),
+    ("\u{0}<link><b>x</b>", "<b>x</b>"),
+  ]
+  for case in cases {
+    let (input, expected) = case
+    assert_eq(@dom.purify(input), expected, msg="purify(\{input.escape()})")
+  }
+}
+
+///|
+test "the markup probe starts afresh every time" {
+  // DOMPurify resets its global probe's `lastIndex` before each test, so
+  // the same input is removed every time.
+  for _ in 0..<3 {
+    inspect(@dom.purify("<u>&lt;a<!---->b</u>"), content="")
+  }
 }

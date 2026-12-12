@@ -219,6 +219,7 @@ fn clone_node(node : HNode) -> HNode {
       Txt(copy)
     }
     Cmt(data) => Cmt(data)
+    Pi(target, data) => Pi(target, data)
   }
 }
 
@@ -228,7 +229,7 @@ fn HElem::text_content(self : HElem, out : StringBuilder) -> Unit {
     match child {
       El(element) => element.text_content(out)
       Txt(text) => out.write_string(text.to_string())
-      Cmt(_) => ()
+      Cmt(_) | Pi(_, _) => ()
     }
   }
 }
@@ -272,6 +273,13 @@ fn HElem::serialize_children(self : HElem, out : StringBuilder) -> Unit {
         out.write_string("<!--")
         out.write_string(data)
         out.write_string("-->")
+      }
+      Pi(target, data) => {
+        out.write_string("<?")
+        out.write_string(target)
+        out.write_char(' ')
+        out.write_string(data)
+        out.write_string("?>")
       }
     }
   }
@@ -318,7 +326,8 @@ fn HElem::serialize(self : HElem, out : StringBuilder) -> Unit {
 }
 
 ///|
-/// `/<[/\w!]/`: something that reads as markup.
+/// `/<[/\w!]/`: something that reads as markup. The expression is global,
+/// but DOMPurify resets its `lastIndex` before every test.
 fn has_markup_probe(text : String) -> Bool {
   let mut after_lt = false
   for c in text {
