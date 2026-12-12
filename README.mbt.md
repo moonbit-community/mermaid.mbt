@@ -76,7 +76,7 @@ exactly raises `Unsupported` rather than rendering something close.
 | Mindmap | byte-identical with its default cose-bilkent layout (`internal/cose`) and with dagre |
 | Swimlanes | byte-identical, with the swimlane layout engine (`internal/swimlane`) |
 | Architecture | byte-identical, with the fcose layout (`internal/fcose`) |
-| Venn | byte-identical, including the hand-drawn look; the layout optimiser of venn.js is transcribed step by step |
+| Venn | byte-identical, including the hand-drawn look, except a negative size (see below); the layout optimiser of venn.js is transcribed step by step |
 
 Git graphs name commits at random upstream (`Math.random`), so a graph
 whose commits have no explicit `id:` differs from render to render there;
@@ -95,6 +95,17 @@ stylesheet compiler, text measurement, and a runtime for the nineteen
 grammars mermaid writes in jison (`internal/jison`, with the tables taken
 from mermaid's own build by `scripts/extract_jison.js` and
 `scripts/gen_jison.py`).
+
+### Where the port differs on purpose
+
+Some input upstream accepts only to draw coordinates of `NaN`; the port
+refuses it with a syntax error instead. Each such fixture keeps upstream's
+reference beside a `<name>.port.error` (the port's message) or
+`<name>.port.svg` (the port's drawing), which the tests check in its place:
+
+| Fixture | Upstream | Port |
+| --- | --- | --- |
+| `venn/neg-set` | a set of size `-5` drawn at `NaN` | refused: a size must not be negative |
 
 ### Gantt charts and time
 
