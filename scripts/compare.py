@@ -9,6 +9,11 @@ any difference is reported with its first diverging position.
 A fixture the oracle itself rejects stores `<name>.error` instead, and the
 port is expected to fail on it too.
 
+Where the port differs from upstream on purpose, `<name>.port.svg` or
+`<name>.port.error` beside the fixture is what the port must produce
+instead: the drawing, or its error message exactly. The oracle's own
+reference stays, so the difference remains visible.
+
 A fixture may have `<name>.site.json` beside it: the site configuration,
 passed to `mermaid.initialize` (and to the port as `--config`), for what
 frontmatter cannot set (secure keys such as `maxTextSize`) or sets
@@ -149,7 +154,15 @@ def main():
         # Inputs outside the checkout (scratch files) keep their full path.
         name = path.relative_to(ROOT) if path.is_absolute() and path.is_relative_to(ROOT) else path
         actual, error = render(binary, path)
-        expected_path = path.with_suffix(".svg")
+        port_svg, port_error = path.with_suffix(".port.svg"), path.with_suffix(".port.error")
+        if port_error.exists():
+            want = port_error.read_text().rstrip()
+            got = error.removeprefix("error: ") if actual is None else None
+            if got != want:
+                failures += 1
+                print(f"FAIL {name}: expected the error {want!r}, got {got if got is not None else 'a drawing'!r}")
+            continue
+        expected_path = port_svg if port_svg.exists() else path.with_suffix(".svg")
         if not expected_path.exists():
             if actual is None:
                 continue

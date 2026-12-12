@@ -3,6 +3,10 @@
 /// against its reference `.svg` (or required `.error` file), with the port
 /// as it is in this checkout.
 ///
+/// Where the port deliberately differs from upstream, a `<name>.port.svg`
+/// or `<name>.port.error` beside the fixture is checked instead; a
+/// `.port.error` holds the port's error message exactly.
+///
 /// Usage:
 ///   moon run --target native --release cmd/verify
 ///   moon run --target native --release cmd/verify -- --repeat 3 gantt sequence
@@ -74,7 +78,8 @@ fn format_ms(us : Double) -> String {
 ///|
 enum Expected {
   Svg(String)
-  ExpectError
+  /// Any error, or, from a `.port.error` file, exactly this message.
+  ExpectError(String?)
   MissingReference
 }
 
@@ -96,12 +101,20 @@ fn verify_dir(
     } else {
       Json::object(Map([]))
     }
+    let port_svg_path = "\{dir}/\{stem}.port.svg"
+    let port_err_path = "\{dir}/\{stem}.port.error"
     let svg_path = "\{dir}/\{stem}.svg"
     let err_path = "\{dir}/\{stem}.error"
-    let expected = if @fs.path_exists(svg_path) {
+    let expected = if @fs.path_exists(port_svg_path) {
+      Svg(@fs.read_file_to_string(port_svg_path))
+    } else if @fs.path_exists(port_err_path) {
+      ExpectError(
+        Some(@fs.read_file_to_string(port_err_path).trim_end().to_owned()),
+      )
+    } else if @fs.path_exists(svg_path) {
       Svg(@fs.read_file_to_string(svg_path))
     } else if @fs.path_exists(err_path) {
-      ExpectError
+      ExpectError(None)
     } else {
       MissingReference
     }
@@ -121,16 +134,27 @@ fn verify_dir(
               "FAIL \{dir}/\{stem}: missing both \{stem}.svg and \{stem}.error",
             )
           }
-        ExpectError => {
-          let rendered = try {
+        ExpectError(want) => {
+          let outcome = try {
             @mermaid.render(source, config~) |> ignore
-            true
+            None
           } catch {
-            _ => false
+            error => Some("\{error}")
           }
-          if rendered && run_idx == 0 {
-            failed += 1
-            println("FAIL \{dir}/\{stem}: expected an error, but rendered")
+          if run_idx == 0 {
+            match (outcome, want) {
+              (None, _) => {
+                failed += 1
+                println("FAIL \{dir}/\{stem}: expected an error, but rendered")
+              }
+              (Some(actual), Some(want)) if actual != want => {
+                failed += 1
+                println(
+                  "FAIL \{dir}/\{stem}: expected the error \{want}, got \{actual}",
+                )
+              }
+              _ => ()
+            }
           }
         }
         Svg(want) => {

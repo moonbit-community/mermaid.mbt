@@ -3,6 +3,11 @@
 // Every `testdata/<type>/<name>.mmd` has a `<name>.svg` beside it, rendered
 // by mermaid itself in the reference browser (see scripts/oracle.py and
 // scripts/compare.py). The port must produce exactly that text.
+//
+// Where the port deliberately differs from upstream (it rejects input
+// upstream draws as NaN, or draws what upstream gets wrong), a
+// `<name>.port.svg` or `<name>.port.error` beside the fixture says what the
+// port does instead; a `.port.error` holds the port's error message.
 
 ///|
 /// Render every fixture under `testdata/<directory>` and return the names
@@ -24,8 +29,23 @@ fn mismatches(directory : String) -> Array[String] raise {
     } else {
       Json::object(Map([]))
     }
+    // The port rejects this fixture on purpose, with this message.
+    let port_error = "\{root}/\{stem}.port.error"
+    if @fs.path_exists(port_error) {
+      let want = @fs.read_file_to_string(port_error).trim_end().to_owned()
+      try @mermaid.render(source, config~) catch {
+        error =>
+          if "\{error}" != want {
+            failed.push("\{stem}: expected the error \{want}, got \{error}")
+          }
+      } noraise {
+        _ => failed.push("\{stem}: expected an error")
+      }
+      continue
+    }
+    let port_svg = "\{root}/\{stem}.port.svg"
     // A fixture upstream rejects has an `.error` file instead of an SVG.
-    if !@fs.path_exists("\{root}/\{stem}.svg") {
+    if !@fs.path_exists("\{root}/\{stem}.svg") && !@fs.path_exists(port_svg) {
       try @mermaid.render(source, config~) catch {
         _ => ()
       } noraise {
@@ -33,7 +53,13 @@ fn mismatches(directory : String) -> Array[String] raise {
       }
       continue
     }
-    let expected = @fs.read_file_to_string("\{root}/\{stem}.svg")
+    let expected = @fs.read_file_to_string(
+      if @fs.path_exists(port_svg) {
+        port_svg
+      } else {
+        "\{root}/\{stem}.svg"
+      },
+    )
     let actual = @mermaid.render(source, config~) catch {
       error => {
         failed.push("\{stem}: \{Repr(error)}")
