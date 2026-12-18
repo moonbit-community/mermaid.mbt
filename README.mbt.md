@@ -165,7 +165,9 @@ the default font stack resolving to Trebuchet MS.
 
 To match, the port reproduces a number of browser behaviors: Blink's text
 shaping arithmetic (`internal/font`), V8's results for `Math.sin`, `cos`, `tan`,
-`asin`, `acos`, `atan`, `atan2` and `hypot` (`internal/jsmath`), CSSOM serialization of
+`asin`, `acos` and `atan2` (correctly rounded, from core's
+`math/correctly_rounded`) and for `atan` and `hypot`, which are not
+(`internal/jsmath`), CSSOM serialization of
 inline styles and colors, `getBBox` and `getTotalLength` in Blink's
 single-precision arithmetic (`internal/dom`), the stylis CSS compiler
 (`internal/css`), and the single-precision `sinf`, `cosf`, `tanf` and

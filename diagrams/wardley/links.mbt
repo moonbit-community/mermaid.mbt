@@ -83,7 +83,7 @@ fn Scene::draw_links(self : Scene) -> Unit {
     let offset = 8.0
     let label_x = mid_x + dy / distance * offset
     let label_y = mid_y + -dx / distance * offset
-    let mut angle = @jsmath.atan2(dy, dx) * 180.0 / PI
+    let mut angle = @correctly_rounded.atan2(dy, dx) * 180.0 / PI
     // Text that would be upside down is turned around.
     if angle > 90.0 || angle < -90.0 {
       angle += 180.0

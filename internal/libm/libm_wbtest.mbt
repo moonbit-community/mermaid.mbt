@@ -42,11 +42,9 @@ test "fused multiply-add rounds once" {
   let failures = []
   for case in fma_cases {
     let (a, b, c, want) = case
-    let got = fma(
-      a.reinterpret_as_double(),
-      b.reinterpret_as_double(),
-      c.reinterpret_as_double(),
-    )
+    let got = a
+      .reinterpret_as_double()
+      .fma(b.reinterpret_as_double(), c.reinterpret_as_double())
     if got.reinterpret_as_int64() != want {
       failures.push((a, b, c))
     }

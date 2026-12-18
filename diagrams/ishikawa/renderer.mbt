@@ -28,10 +28,10 @@ const PI : Double = 3.141592653589793
 let angle : Double = 82.0 * PI / 180.0
 
 ///|
-let cos_a : Double = @jsmath.cos(angle)
+let cos_a : Double = @correctly_rounded.cos(angle)
 
 ///|
-let sin_a : Double = @jsmath.sin(angle)
+let sin_a : Double = @correctly_rounded.sin(angle)
 
 ///|
 /// What drawing needs besides the tree.

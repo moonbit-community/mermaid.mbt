@@ -63,7 +63,7 @@ fn distance(x1 : Double, y1 : Double, x2 : Double, y2 : Double) -> Double {
 /// `circleArea(r, width)`: the area of a segment `width` deep of a circle
 /// of radius `r`.
 fn circle_area(r : Double, width : Double) -> Double {
-  r * r * @jsmath.acos(1.0 - width / r) -
+  r * r * @correctly_rounded.acos(1.0 - width / r) -
   (r - width) * (width * (2.0 * r - width)).sqrt()
 }
 
@@ -149,7 +149,7 @@ fn intersection_area(circles : Array[Circle]) -> (Double, Array[Arc]) {
     center_x /= inner_points.length().to_double()
     center_y /= inner_points.length().to_double()
     for p in inner_points {
-      p.angle = @jsmath.atan2(p.x - center_x, p.y - center_y)
+      p.angle = @correctly_rounded.atan2(p.x - center_x, p.y - center_y)
     }
     @d3.js_sort(inner_points, (a, b) => b.angle - a.angle)
     // Between two neighbours the boundary is an arc of a circle both lie
@@ -163,8 +163,8 @@ fn intersection_area(circles : Array[Circle]) -> (Double, Array[Arc]) {
       for index in p1.parent_index {
         if p2.parent_index.contains(index) {
           let circle = circles[index]
-          let a1 = @jsmath.atan2(p1.x - circle.x, p1.y - circle.y)
-          let a2 = @jsmath.atan2(p2.x - circle.x, p2.y - circle.y)
+          let a1 = @correctly_rounded.atan2(p1.x - circle.x, p1.y - circle.y)
+          let a2 = @correctly_rounded.atan2(p2.x - circle.x, p2.y - circle.y)
           let mut angle_diff = a2 - a1
           if angle_diff < 0.0 {
             angle_diff += 2.0 * PI
@@ -173,8 +173,8 @@ fn intersection_area(circles : Array[Circle]) -> (Double, Array[Arc]) {
           let mut width = distance(
             mid_x,
             mid_y,
-            circle.x + circle.radius * @jsmath.sin(a),
-            circle.y + circle.radius * @jsmath.cos(a),
+            circle.x + circle.radius * @correctly_rounded.sin(a),
+            circle.y + circle.radius * @correctly_rounded.cos(a),
           )
           if width > circle.radius * 2.0 {
             width = circle.radius * 2.0

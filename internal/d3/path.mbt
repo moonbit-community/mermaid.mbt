@@ -78,8 +78,8 @@ pub fn Path::arc(
   a1 : Double,
   counterclockwise~ : Bool = false,
 ) -> Unit {
-  let dx = r * @jsmath.cos(a0)
-  let dy = r * @jsmath.sin(a0)
+  let dx = r * @correctly_rounded.cos(a0)
+  let dy = r * @correctly_rounded.sin(a0)
   let x0 = x + dx
   let y0 = y + dy
   let cw = if counterclockwise { 0 } else { 1 }
@@ -106,8 +106,8 @@ pub fn Path::arc(
       "A\{radius},\{radius},0,1,\{cw},\{self.coordinate(x - dx)},\{self.coordinate(y - dy)}A\{radius},\{radius},0,1,\{cw},\{self.coordinate(x0)},\{self.coordinate(y0)}",
     )
   } else if da > EPSILON {
-    let x1 = x + r * @jsmath.cos(a1)
-    let y1 = y + r * @jsmath.sin(a1)
+    let x1 = x + r * @correctly_rounded.cos(a1)
+    let y1 = y + r * @correctly_rounded.sin(a1)
     let large = if da >= PI { 1 } else { 0 }
     self.current = Some((x1, y1))
     self.out.write_string(

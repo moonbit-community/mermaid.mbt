@@ -347,8 +347,8 @@ fn client_rect(box : @dom.Rect, angle : Double) -> (Double, Double) {
   let f = Float::from_double
   let page = f(8.0)
   let radians = angle * @math.PI / 180.0
-  let cos = @jsmath.cos(radians)
-  let sin = @jsmath.sin(radians)
+  let cos = @correctly_rounded.cos(radians)
+  let sin = @correctly_rounded.sin(radians)
   let corners = [
     (box.x, box.y),
     (box.x + box.width, box.y),

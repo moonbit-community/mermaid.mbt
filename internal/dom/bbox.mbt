@@ -259,7 +259,7 @@ fn sin_cos_degrees(degrees : Double) -> (Double, Double) {
     }
   }
   let radians = degrees * 3.141592653589793 / 180.0
-  (@jsmath.sin(radians), @jsmath.cos(radians))
+  (@correctly_rounded.sin(radians), @correctly_rounded.cos(radians))
 }
 
 ///|

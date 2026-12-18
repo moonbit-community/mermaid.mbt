@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/math/correctly_rounded",
   "moonbitlang/core/double",
   "moonbit-community/mermaid/internal/jsmath",
   "moonbitlang/core/cmp",

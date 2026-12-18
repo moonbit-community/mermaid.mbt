@@ -701,23 +701,23 @@ priv struct ArcGeometry {
 /// in double precision and narrowed. (Skia, which bounds arcs, uses the
 /// system's single-precision functions instead; see `internal/libm`.)
 fn sin_f(x : Float) -> Float {
-  Float::from_double(@jsmath.sin(x.to_double()))
+  Float::from_double(@correctly_rounded.sin(x.to_double()))
 }
 
 ///|
 fn cos_f(x : Float) -> Float {
-  Float::from_double(@jsmath.cos(x.to_double()))
+  Float::from_double(@correctly_rounded.cos(x.to_double()))
 }
 
 ///|
 fn tan_f(x : Float) -> Float {
   let x = x.to_double()
-  Float::from_double(@jsmath.sin(x) / @jsmath.cos(x))
+  Float::from_double(@correctly_rounded.sin(x) / @correctly_rounded.cos(x))
 }
 
 ///|
 fn atan2_f(y : Float, x : Float) -> Float {
-  Float::from_double(@jsmath.atan2(y.to_double(), x.to_double()))
+  Float::from_double(@correctly_rounded.atan2(y.to_double(), x.to_double()))
 }
 
 ///|
@@ -748,8 +748,8 @@ fn arc_geometry(
   let mid_y = (y0 - y1) * half
   // The transforms are held in doubles and applied to float points.
   let radians = angle.to_double() * (3.141592653589793 / 180.0)
-  let sin_angle = @jsmath.sin(-radians)
-  let cos_angle = @jsmath.cos(-radians)
+  let sin_angle = @correctly_rounded.sin(-radians)
+  let cos_angle = @correctly_rounded.cos(-radians)
   let rotate = (x : Float, y : Float) => {
     (
       Float::from_double(cos_angle * x.to_double() - sin_angle * y.to_double()),
@@ -822,8 +822,8 @@ fn arc_to_cubics(
     return []
   }
   let radians = angle.to_double() * (3.141592653589793 / 180.0)
-  let sin_angle = @jsmath.sin(radians)
-  let cos_angle = @jsmath.cos(radians)
+  let sin_angle = @correctly_rounded.sin(radians)
+  let cos_angle = @correctly_rounded.cos(radians)
   let rx = arc.rx.to_double()
   let ry = arc.ry.to_double()
   // Rotate(angle) then Scale(rx, ry).

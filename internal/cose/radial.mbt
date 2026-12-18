@@ -83,8 +83,8 @@ fn branch_radial_layout(
   }
   let node_angle = (half_interval + start_angle) % 360.0
   let teta = node_angle * two_pi / 360.0
-  let x = distance * @jsmath.cos(teta)
-  let y = distance * @jsmath.sin(teta)
+  let x = distance * @correctly_rounded.cos(teta)
+  let y = distance * @correctly_rounded.sin(teta)
   node.set_center(x, y)
   let neighbor_edges = node.edges
   let mut child_count = neighbor_edges.length()

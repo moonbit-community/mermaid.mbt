@@ -10,8 +10,8 @@ fn Scene::draw_nodes(self : Scene) -> Unit {
   // The market symbol: three small circles on the corners of a triangle.
   let small_radius = radius * 0.7
   let triangle_radius = radius * 1.2
-  let cos30 = @jsmath.cos(PI / 6.0)
-  let sin30 = @jsmath.sin(PI / 6.0)
+  let cos30 = @correctly_rounded.cos(PI / 6.0)
+  let sin30 = @correctly_rounded.sin(PI / 6.0)
   for node in map.nodes {
     guard positions.get(node.id) is Some(position) else { continue }
     let { x, y, } = position

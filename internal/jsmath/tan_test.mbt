@@ -1075,6 +1075,6 @@ let tan_cases : Array[(Int64, Int64)] = [
 test "tan matches V8" {
   for case in tan_cases {
     let x = case.0.reinterpret_as_double()
-    assert_eq(@jsmath.tan(x).reinterpret_as_int64(), case.1)
+    assert_eq(@correctly_rounded.tan(x).reinterpret_as_int64(), case.1)
   }
 }

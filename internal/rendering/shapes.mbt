@@ -339,8 +339,8 @@ fn circle_points(
   let points = []
   for i in 0..<count {
     let angle = start + i.to_double() * step
-    let x = center_x + radius * @jsmath.cos(angle)
-    let y = center_y + radius * @jsmath.sin(angle)
+    let x = center_x + radius * @correctly_rounded.cos(angle)
+    let y = center_y + radius * @correctly_rounded.sin(angle)
     points.push(if mirrored { { x: -x, y: -y, } } else { { x, y, } })
   }
   points
@@ -422,7 +422,9 @@ fn stadium(
   let arc_points = 50
   let h = box.height + padding_y
   let inscribed = h *
-    @jsmath.cos(3.141592653589793 / (2.0 * (arc_points - 1).to_double()))
+    @correctly_rounded.cos(
+      3.141592653589793 / (2.0 * (arc_points - 1).to_double()),
+    )
   let cap_width = 0.0
     .max(inscribed * inscribed - box.height * box.height)
     .sqrt()

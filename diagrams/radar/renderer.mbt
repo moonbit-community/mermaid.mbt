@@ -118,8 +118,8 @@ pub fn draw(radar : Radar, context : @diagram.Context) -> Unit {
         let points = [
           for j in 0..<radar.axes.length() => {
             let angle = 2.0 * j.to_double() * PI / axis_count - PI / 2.0
-            let x = r * @jsmath.cos(angle)
-            let y = r * @jsmath.sin(angle)
+            let x = r * @correctly_rounded.cos(angle)
+            let y = r * @correctly_rounded.sin(angle)
             "\{n(x)},\{n(y)}"
           }
         ]
@@ -135,8 +135,8 @@ pub fn draw(radar : Radar, context : @diagram.Context) -> Unit {
   // `drawAxes`
   for i, axis in radar.axes {
     let angle = 2.0 * i.to_double() * PI / axis_count - PI / 2.0
-    let cos_a = @jsmath.cos(angle)
-    let sin_a = @jsmath.sin(angle)
+    let cos_a = @correctly_rounded.cos(angle)
+    let sin_a = @correctly_rounded.sin(angle)
     g
     .append("line")
     .attr("x1", "0")
@@ -180,7 +180,10 @@ pub fn draw(radar : Radar, context : @diagram.Context) -> Unit {
       for i, entry in curve.entries => {
         let angle = 2.0 * PI * i.to_double() / axis_count - PI / 2.0
         let r = relative_radius(entry, min_value, max_value, radius)
-        Point::{ x: r * @jsmath.cos(angle), y: r * @jsmath.sin(angle), }
+        Point::{
+          x: r * @correctly_rounded.cos(angle),
+          y: r * @correctly_rounded.sin(angle),
+        }
       }
     ]
     match radar.graticule {

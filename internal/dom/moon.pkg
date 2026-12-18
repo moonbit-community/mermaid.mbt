@@ -1,8 +1,8 @@
 import {
+  "moonbitlang/core/math/correctly_rounded",
   "moonbitlang/core/bigint",
   "moonbitlang/core/string",
   "moonbit-community/mermaid/internal/color",
-  "moonbit-community/mermaid/internal/jsmath",
   "moonbit-community/mermaid/internal/libm",
   "moonbit-community/mermaid/internal/js",
 }

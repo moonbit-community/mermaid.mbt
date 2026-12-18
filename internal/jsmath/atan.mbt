@@ -76,30 +76,6 @@ let atan_table : FixedArray[(Int64, Int64)] = [
 ]
 
 ///|
-/// The correctly rounded `a * b + c`: a fused multiply-add, which arm64
-/// has as an instruction. The exact product and sums are rounded once,
-/// through a sum rounded to odd (Boldo and Melquiond). Exact while
-/// nothing overflows or underflows, which the arguments here never do.
-fn fma(a : Double, b : Double, c : Double) -> Double {
-  let u = two_prod(a, b)
-  let t = two_sum(c, u.lo)
-  let v = two_sum(u.hi, t.hi)
-  let w = two_sum(v.lo, t.lo)
-  // Round `v.lo + t.lo` to odd: when it is inexact and its rounding is
-  // even, take the neighbour on the side of the error.
-  let mut z = w.hi
-  if w.lo != 0.0 {
-    let bits = z.reinterpret_as_int64()
-    if (bits & 1L) == 0L {
-      // Away from zero when the error has the sign of `z`.
-      let away = (w.lo > 0.0) == (z > 0.0)
-      z = (if away { bits + 1L } else { bits - 1L }).reinterpret_as_double()
-    }
-  }
-  v.hi + z
-}
-
-///|
 /// Round to the nearest integer, halves to even: `frintn`.
 fn nearest_integer(x : Double) -> Double {
   let floor = x.floor()
@@ -120,8 +96,8 @@ fn nearest_integer(x : Double) -> Double {
 fn dd_div(a : DD, b : DD) -> DD {
   let q = 1.0 / b.hi
   let hi = a.hi * q
-  let e_hi = fma(b.hi, -hi, a.hi)
-  let e_lo = fma(b.lo, -hi, a.lo)
+  let e_hi = b.hi.fma(-hi, a.hi)
+  let e_lo = b.lo.fma(-hi, a.lo)
   { hi, lo: q * (e_hi + e_lo), }
 }
 
@@ -131,22 +107,20 @@ fn dd_div(a : DD, b : DD) -> DD {
 fn atan_eval(x : DD) -> DD {
   let x_hi_sq = x.hi * x.hi
   // x_hi^2 / 5 - 1/3
-  let c0 = fma(
-    x_hi_sq,
+  let c0 = x_hi_sq.fma(
     0x3fc999999999999aL.reinterpret_as_double(),
     0xbfd5555555555555L.reinterpret_as_double(),
   )
   // x_hi^2 / 9 - 1/7
-  let c1 = fma(
-    x_hi_sq,
+  let c1 = x_hi_sq.fma(
     0x3fbc71c71c71c71cL.reinterpret_as_double(),
     0xbfc2492492492492L.reinterpret_as_double(),
   )
   let x_hi_3 = x_hi_sq * x.hi
   let x_hi_4 = x_hi_sq * x_hi_sq
-  let d0 = fma(x_hi_4, c1, c0)
-  let d1 = fma(x_hi_4 - x_hi_sq, x.lo, x.lo)
-  { hi: x.hi, lo: fma(x_hi_3, d0, d1), }
+  let d0 = x_hi_4.fma(c1, c0)
+  let d1 = (x_hi_4 - x_hi_sq).fma(x.lo, x.lo)
+  { hi: x.hi, lo: x_hi_3.fma(d0, d1), }
 }
 
 ///|
@@ -179,7 +153,7 @@ pub fn atan(x : Double) -> Double {
         return x
       }
       // |x| < 2^-26: x minus a hair.
-      return fma(0xbc90000000000000L.reinterpret_as_double(), x, x)
+      return 0xbc90000000000000L.reinterpret_as_double().fma(x, x)
     }
     // k = round(64 |x|) / 64, and atan(x) = atan(k) + atan(x_r) with
     // x_r = (|x| - k) / (1 + k |x|).
@@ -187,9 +161,9 @@ pub fn atan(x : Double) -> Double {
     let index = k.to_int()
     let k = k * sixty_fourth
     let num = { hi: x_abs - k, lo: 0.0, }
-    let den_hi = fma(x_abs, k, 1.0)
+    let den_hi = x_abs.fma(k, 1.0)
     let prod_hi = x_abs * k
-    let prod_lo = fma(x_abs, k, -prod_hi)
+    let prod_lo = x_abs.fma(k, -prod_hi)
     let den = { hi: den_hi, lo: 1.0 - den_hi + prod_hi + prod_lo, }
     let p = atan_eval(dd_div(num, den))
     let table = entry(index)
@@ -200,7 +174,7 @@ pub fn atan(x : Double) -> Double {
   let pi_over_2_hi = 0x3ff921fb54442d18L.reinterpret_as_double()
   let pi_over_2_lo = 0x3c91a62633145c07L.reinterpret_as_double()
   if exponent >= 53 {
-    return fma(sign, pi_over_2_hi, sign * pi_over_2_lo)
+    return sign.fma(pi_over_2_hi, sign * pi_over_2_lo)
   }
   // atan(x) = pi/2 - atan(1/|x|), with the same reduction of 1/|x|:
   // x_r = (1 - k |x|) / (|x| + k).
@@ -209,9 +183,9 @@ pub fn atan(x : Double) -> Double {
   let index = k.to_int()
   let k = k * sixty_fourth
   let den = fast_two_sum(x_abs, k)
-  let num_hi = fma(-x_abs, k, 1.0)
+  let num_hi = (-x_abs).fma(k, 1.0)
   let prod_hi = x_abs * k
-  let prod_lo = fma(x_abs, k, -prod_hi)
+  let prod_lo = x_abs.fma(k, -prod_hi)
   let num = { hi: num_hi, lo: 1.0 - num_hi - prod_hi - prod_lo, }
   let p = atan_eval(dd_div(num, den))
   let table = entry(index)

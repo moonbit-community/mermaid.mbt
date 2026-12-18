@@ -11,8 +11,8 @@ const PI : Double = 3.141592653589793
 /// `rotate(x, y, angleRad)`
 fn rotate_point(x : Double, y : Double, angle : Double) -> (Double, Double) {
   (
-    x * @jsmath.cos(angle) - y * @jsmath.sin(angle),
-    x * @jsmath.sin(angle) + y * @jsmath.cos(angle),
+    x * @correctly_rounded.cos(angle) - y * @correctly_rounded.sin(angle),
+    x * @correctly_rounded.sin(angle) + y * @correctly_rounded.cos(angle),
   )
 }
 
@@ -83,8 +83,8 @@ fn arc_to_cubic_curves(
         .sqrt()
       cx = k * r1 * y / r2 + (x1 + x2) / 2.0
       cy = k * -r2 * x / r1 + (y1 + y2) / 2.0
-      f1 = @jsmath.asin(nine_decimals((y1 - cy) / r2))
-      f2 = @jsmath.asin(nine_decimals((y2 - cy) / r2))
+      f1 = @correctly_rounded.asin(nine_decimals((y1 - cy) / r2))
+      f2 = @correctly_rounded.asin(nine_decimals((y2 - cy) / r2))
       if x1 < cx {
         f1 = PI - f1
       }
@@ -115,8 +115,8 @@ fn arc_to_cubic_curves(
     } else {
       f2 = f1 + PI * 120.0 / 180.0 * -1.0
     }
-    x2 = cx + r1 * @jsmath.cos(f2)
-    y2 = cy + r2 * @jsmath.sin(f2)
+    x2 = cx + r1 * @correctly_rounded.cos(f2)
+    y2 = cy + r2 * @correctly_rounded.sin(f2)
     params = arc_to_cubic_curves(
       x2,
       y2,
@@ -131,11 +131,11 @@ fn arc_to_cubic_curves(
     )
   }
   let df = f2 - f1
-  let c1 = @jsmath.cos(f1)
-  let s1 = @jsmath.sin(f1)
-  let c2 = @jsmath.cos(f2)
-  let s2 = @jsmath.sin(f2)
-  let t = @jsmath.tan(df / 4.0)
+  let c1 = @correctly_rounded.cos(f1)
+  let s1 = @correctly_rounded.sin(f1)
+  let c2 = @correctly_rounded.cos(f2)
+  let s2 = @correctly_rounded.sin(f2)
+  let t = @correctly_rounded.tan(df / 4.0)
   let hx = 4.0 / 3.0 * r1 * t
   let hy = 4.0 / 3.0 * r2 * t
   let m1 = (x1, y1)

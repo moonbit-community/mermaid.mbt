@@ -239,8 +239,8 @@ fn Axis::calculate_space_if_drawn_horizontally(
     let mut height_required = height
     if self.position == "bottom" && self.label_rotation != 0.0 {
       height_required = height_required.max(
-        (@jsmath.sin(self.label_rotation) * width).abs() +
-        (@jsmath.cos(self.label_rotation) * height).abs(),
+        (@correctly_rounded.sin(self.label_rotation) * width).abs() +
+        (@correctly_rounded.cos(self.label_rotation) * height).abs(),
       )
     }
     height_required += config.label_padding * 2.0
@@ -344,7 +344,7 @@ fn Axis::offset_by_rotation(
     return 0.0
   }
   let dimension = self.label_dimension()
-  @jsmath.sin(self.label_rotation) *
+  @correctly_rounded.sin(self.label_rotation) *
   (if width { dimension.0 } else { dimension.1 }) /
   2.0
 }

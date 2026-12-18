@@ -52,17 +52,23 @@ pub fn arc_path(
   if !(r1 > EPSILON) {
     path.move_to(0.0, 0.0)
   } else if da > TAU - EPSILON {
-    path.move_to(r1 * @jsmath.cos(a0), r1 * @jsmath.sin(a0))
+    path.move_to(
+      r1 * @correctly_rounded.cos(a0),
+      r1 * @correctly_rounded.sin(a0),
+    )
     path.arc(0.0, 0.0, r1, a0, a1, counterclockwise=!cw)
     if r0 > EPSILON {
-      path.move_to(r0 * @jsmath.cos(a1), r0 * @jsmath.sin(a1))
+      path.move_to(
+        r0 * @correctly_rounded.cos(a1),
+        r0 * @correctly_rounded.sin(a1),
+      )
       path.arc(0.0, 0.0, r0, a1, a0, counterclockwise=cw)
     }
   } else {
-    let x01 = r1 * @jsmath.cos(a0)
-    let y01 = r1 * @jsmath.sin(a0)
-    let x10 = r0 * @jsmath.cos(a1)
-    let y10 = r0 * @jsmath.sin(a1)
+    let x01 = r1 * @correctly_rounded.cos(a0)
+    let y01 = r1 * @correctly_rounded.sin(a0)
+    let x10 = r0 * @correctly_rounded.cos(a1)
+    let y10 = r0 * @correctly_rounded.sin(a1)
     if !(da > EPSILON) {
       path.move_to(x01, y01)
     } else {
@@ -90,5 +96,5 @@ pub fn arc_centroid(
 ) -> (Double, Double) {
   let r = (inner_radius + outer_radius) / 2.0
   let a = (start_angle + end_angle) / 2.0 - PI / 2.0
-  (@jsmath.cos(a) * r, @jsmath.sin(a) * r)
+  (@correctly_rounded.cos(a) * r, @correctly_rounded.sin(a) * r)
 }

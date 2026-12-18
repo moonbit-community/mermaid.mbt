@@ -30,18 +30,18 @@ fn apply_marker_offsets(points : Array[Point], edge : Edge) -> Array[Point] {
   let n = points.length()
   let start_offset = marker_offset(edge.arrow_type_start)
   if start_offset != 0.0 && points is [p1, p2, ..] {
-    let angle = @jsmath.atan2(p2.y - p1.y, p2.x - p1.x)
+    let angle = @correctly_rounded.atan2(p2.y - p1.y, p2.x - p1.x)
     result[0] = {
-      x: p1.x + start_offset * @jsmath.cos(angle),
-      y: p1.y + start_offset * @jsmath.sin(angle),
+      x: p1.x + start_offset * @correctly_rounded.cos(angle),
+      y: p1.y + start_offset * @correctly_rounded.sin(angle),
     }
   }
   let end_offset = marker_offset(edge.arrow_type_end)
   if end_offset != 0.0 && points is [.., p2, p1] {
-    let angle = @jsmath.atan2(p1.y - p2.y, p1.x - p2.x)
+    let angle = @correctly_rounded.atan2(p1.y - p2.y, p1.x - p2.x)
     result[n - 1] = {
-      x: p1.x - end_offset * @jsmath.cos(angle),
-      y: p1.y - end_offset * @jsmath.sin(angle),
+      x: p1.x - end_offset * @correctly_rounded.cos(angle),
+      y: p1.y - end_offset * @correctly_rounded.sin(angle),
     }
   }
   result
@@ -82,12 +82,12 @@ fn rounded_path(points : Array[Point], radius : Double) -> String {
       let nx2 = dx2 / len2
       let ny2 = dy2 / len2
       let dot = nx1 * nx2 + ny1 * ny2
-      let angle = @jsmath.acos((-1.0).max(dot.min(1.0)))
+      let angle = @correctly_rounded.acos((-1.0).max(dot.min(1.0)))
       if angle < epsilon || (pi - angle).abs() < epsilon {
         path.write_string("L\{n(curr.x)},\{n(curr.y)}")
         continue
       }
-      let cut = (radius / @jsmath.sin(angle / 2.0))
+      let cut = (radius / @correctly_rounded.sin(angle / 2.0))
         .min(len1 / 2.0)
         .min(len2 / 2.0)
       let start_x = curr.x - nx1 * cut
