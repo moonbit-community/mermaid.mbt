@@ -34,26 +34,26 @@ pub(all) suberror GraphError {
 ///|
 /// A graph with a label of its own (`G`), one per node (`N`) and one per
 /// edge (`E`).
-pub struct Graph[G, N, E] {
-  priv directed : Bool
-  priv multigraph : Bool
-  priv compound : Bool
-  priv mut label : G
+struct Graph[G, N, E] {
+  directed : Bool
+  multigraph : Bool
+  compound : Bool
+  mut label : G
   /// The label of a node that is created without one.
-  priv default_node : (String) -> N
-  priv nodes : JsObject[N]
-  priv parents : Map[String, String]
-  priv children : Map[String, JsObject[Unit]]
+  default_node : (String) -> N
+  nodes : JsObject[N]
+  parents : Map[String, String]
+  children : Map[String, JsObject[Unit]]
   /// The edges into each node and out of it, by edge key.
-  priv ins : Map[String, Map[String, Edge]]
-  priv outs : Map[String, Map[String, Edge]]
+  ins : Map[String, Map[String, Edge]]
+  outs : Map[String, Map[String, Edge]]
   /// How many edges join each node to each of its neighbours.
-  priv preds : Map[String, JsObject[Int32]]
-  priv sucs : Map[String, JsObject[Int32]]
-  priv edge_objs : Map[String, Edge]
-  priv edge_labels : Map[String, E]
-  priv mut node_count : Int32
-  priv mut edge_count : Int32
+  preds : Map[String, JsObject[Int32]]
+  sucs : Map[String, JsObject[Int32]]
+  edge_objs : Map[String, Edge]
+  edge_labels : Map[String, E]
+  mut node_count : Int32
+  mut edge_count : Int32
 }
 
 ///|

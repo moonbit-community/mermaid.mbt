@@ -4,16 +4,16 @@
 
 ///|
 /// A calendar interval: how to round a date down to it and how to step.
-pub struct TimeInterval {
-  priv floori : (Double) -> Double
-  priv offseti : (Double, Double) -> Double
+struct TimeInterval {
+  floori : (Double) -> Double
+  offseti : (Double, Double) -> Double
   /// Whole intervals between two interval boundaries.
-  priv counter : ((Double, Double) -> Double)?
+  counter : ((Double, Double) -> Double)?
   /// The number of the interval within its parent (the month of the
   /// year, the hour of the day).
-  priv field : ((Double) -> Double)?
+  field : ((Double) -> Double)?
   /// `every` where d3 overrides it (milliseconds and years).
-  priv multiples : ((Double) -> TimeInterval?)?
+  multiples : ((Double) -> TimeInterval?)?
 }
 
 ///|

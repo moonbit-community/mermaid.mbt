@@ -46,9 +46,7 @@ pub(all) suberror ParseError {
 }
 
 // Types and methods
-pub struct Lexer {
-  // private fields
-}
+type Lexer
 pub fn Lexer::acc_descr(Self) -> String?
 pub fn Lexer::acc_title(Self) -> String?
 pub fn Lexer::at_end(Self) -> Bool
@@ -77,9 +75,7 @@ pub(all) enum TokenPattern {
   Matcher((StringView) -> Int32?)
 }
 
-pub struct TokenStream {
-  // private fields
-}
+type TokenStream
 pub fn TokenStream::accept(Self, String) -> Token?
 pub fn TokenStream::at(Self, String) -> Bool
 pub fn TokenStream::expect(Self, String) -> Token raise ParseError

@@ -8,11 +8,11 @@
 
 ///|
 /// The own enumerable string-keyed properties of a JavaScript object.
-pub struct JsObject[V] {
+struct JsObject[V] {
   /// The properties whose keys are array indices.
-  priv indices : Map[String, V]
+  indices : Map[String, V]
   /// The other properties, in the order they were added.
-  priv names : Map[String, V]
+  names : Map[String, V]
 }
 
 ///|

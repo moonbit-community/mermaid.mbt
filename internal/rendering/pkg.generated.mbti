@@ -165,9 +165,7 @@ pub(all) enum NodeData {
   Asset(icon~ : String?, img~ : String?, pos~ : String?, constraint~ : String?, asset_width~ : Double?, asset_height~ : Double?)
 }
 
-pub struct Painter {
-  // private fields
-}
+type Painter
 pub fn Painter::draw_shape(Self, @dom.Element, Node) -> @dom.Element raise LayoutError
 pub fn Painter::insert_cluster(Self, @dom.Element, Node) -> @dom.Element raise LayoutError
 pub fn Painter::insert_edge(Self, @dom.Element, Edge, Array[Point], points_json? : String) -> @dom.Element raise LayoutError

@@ -21,18 +21,18 @@ priv enum Kind {
 /// A color whose RGB and HSL channels are converted lazily, mirroring
 /// khroma's `Channels`: the channels the color was written in are kept
 /// verbatim, and the other family is derived on demand.
-pub struct Channels {
-  priv mut red : Double?
-  priv mut green : Double?
-  priv mut blue : Double?
-  priv mut hue : Double?
-  priv mut saturation : Double?
-  priv mut lightness : Double?
-  priv mut alpha : Double
-  priv mut kind : Kind
-  priv mut changed : Bool
+struct Channels {
+  mut red : Double?
+  mut green : Double?
+  mut blue : Double?
+  mut hue : Double?
+  mut saturation : Double?
+  mut lightness : Double?
+  mut alpha : Double
+  mut kind : Kind
+  mut changed : Bool
   /// The source text, returned verbatim while the color is unchanged.
-  priv source : String?
+  source : String?
 }
 
 ///|

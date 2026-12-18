@@ -10,19 +10,19 @@ pub(all) suberror FormatError {
 
 ///|
 /// A number format: `d3.format(specifier)`.
-pub struct Format {
-  priv fill : String
-  priv align : String
-  priv sign : String
-  priv zero : Bool
-  priv width : Int32?
-  priv comma : Bool
-  priv precision : Int32
-  priv trim : Bool
+struct Format {
+  fill : String
+  align : String
+  sign : String
+  zero : Bool
+  width : Int32?
+  comma : Bool
+  precision : Int32
+  trim : Bool
   /// The type after defaults are applied: a key of d3's `formatTypes`.
-  priv kind : String
-  priv prefix : String
-  priv suffix : String
+  kind : String
+  prefix : String
+  suffix : String
 }
 
 ///|

@@ -11,32 +11,32 @@ priv struct Glyph {
 
 ///|
 /// The metrics of one font face: enough to measure text, nothing to draw it.
-pub struct Face {
-  priv units_per_em : Int32
-  priv ascent : Int32
-  priv descent : Int32
+struct Face {
+  units_per_em : Int32
+  ascent : Int32
+  descent : Int32
   /// The extra space the font asks for between lines.
-  priv line_gap : Int32
+  line_gap : Int32
   /// Glyphs by code point.
-  priv glyphs : Map[Int32, Glyph]
+  glyphs : Map[Int32, Glyph]
   /// Pair adjustments, keyed by `left_glyph * 65536 + right_glyph`.
-  priv kerning : Map[Int32, Int32]
+  kerning : Map[Int32, Int32]
   /// Code points of the ligatures two glyphs join into, keyed like
   /// `kerning`.
-  priv ligatures : Map[Int32, Int32]
+  ligatures : Map[Int32, Int32]
   /// Characters the face has no glyph for but draws all the same, as a
   /// base letter and a combining mark it does have. No other face gets to
   /// draw them, and where the mark lands is not known here.
-  priv composed : Map[Int32, Unit]
+  composed : Map[Int32, Unit]
   /// Whether Blink raises the ascent by 15% of the line: its hack for
   /// Times, Helvetica and Courier on macOS.
-  priv mac_ascent_adjustment : Bool
+  mac_ascent_adjustment : Bool
   /// Whether a pair adjustment is shared between the two glyphs, as
   /// HarfBuzz does for a `kern` table: the earlier glyph's advance takes
   /// the half rounded down, the later glyph's advance takes the rest and
   /// the glyph is drawn that much earlier. An adjustment from GPOS belongs
   /// to the earlier glyph alone.
-  priv split_kerning : Bool
+  split_kerning : Bool
 }
 
 ///|

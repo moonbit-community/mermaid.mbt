@@ -47,19 +47,19 @@ priv struct Condition {
 
 ///|
 /// The tables of one jison-generated parser.
-pub struct Grammar {
-  priv symbol_ids : Map[String, Int32]
+struct Grammar {
+  symbol_ids : Map[String, Int32]
   /// Which symbols are terminals, for error messages.
-  priv terminals : Map[Int32, String]
+  terminals : Map[Int32, String]
   /// Left-hand side and length of each production.
-  priv productions : Array[(Int32, Int32)]
-  priv table : Array[Map[Int32, Action]]
-  priv default_actions : Map[Int32, Action]
-  priv rules : Array[LexRule]
-  priv conditions : Map[String, Condition]
-  priv lex_ops : Array[Array[LexOp]]
+  productions : Array[(Int32, Int32)]
+  table : Array[Map[Int32, Action]]
+  default_actions : Map[Int32, Action]
+  rules : Array[LexRule]
+  conditions : Map[String, Condition]
+  lex_ops : Array[Array[LexOp]]
   /// Whether the lexer takes the longest match instead of the first.
-  priv flex : Bool
+  flex : Bool
 }
 
 ///|

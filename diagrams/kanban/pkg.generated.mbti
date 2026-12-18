@@ -23,9 +23,7 @@ pub(all) suberror KanbanError {
 }
 
 // Types and methods
-pub struct KanbanDb {
-  // private fields
-}
+type KanbanDb
 
 // Type aliases
 
