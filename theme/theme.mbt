@@ -1,8 +1,8 @@
 ///|
 /// The variables of a mermaid theme: colors, fonts and sizes that diagram
 /// stylesheets and renderers read by name (`primaryColor`, `pie1`, ...).
-pub struct Theme {
-  priv vars : Map[String, Json]
+struct Theme {
+  vars : Map[String, Json]
 }
 
 ///|

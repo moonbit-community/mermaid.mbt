@@ -29,17 +29,13 @@ pub fn CstNode::all_tokens(Self) -> Array[Token]
 pub fn CstNode::nodes(Self, String) -> Array[Self]
 pub fn CstNode::tokens(Self, String) -> Array[Token]
 
-pub struct Grammar {
-  // private fields
-}
+type Grammar
 pub fn Grammar::accepts(Self, String, Token) -> Bool
 pub fn Grammar::new(tokens~ : Array[TokenType], modes~ : Map[String, Array[String]], default_mode~ : String, rules~ : Array[(String, Array[Production])]) -> Self
 pub fn Grammar::parse(Self, Array[Token], gate? : (String, Parser) -> Bool) -> CstNode raise ParseError
 pub fn Grammar::tokenize(Self, String, custom? : (String, String, Int32) -> Int32?) -> Array[Token] raise ParseError
 
-pub struct Parser {
-  // private fields
-}
+type Parser
 pub fn Parser::la(Self, Int32) -> Token
 
 pub(all) enum Pattern {

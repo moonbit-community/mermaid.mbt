@@ -64,12 +64,12 @@ pub struct MindmapNode {
 
 ///|
 /// The nodes of one mindmap in the order of the source.
-pub struct MindmapDb {
-  priv config : @config.Config
-  priv nodes : Array[MindmapNode]
-  priv mut count : Int32
+struct MindmapDb {
+  config : @config.Config
+  nodes : Array[MindmapNode]
+  mut count : Int32
   /// The indentation of the root.
-  priv mut base_level : Int32?
+  mut base_level : Int32?
 }
 
 ///|

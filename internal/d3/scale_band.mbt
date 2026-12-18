@@ -1,11 +1,11 @@
 ///|
 /// d3-scale's band scale: the values of a discrete domain spread over a
 /// continuous range in bands of equal width.
-pub struct BandScale {
+struct BandScale {
   /// The position of each distinct domain value.
-  priv positions : Map[String, Double]
-  priv step : Double
-  priv bandwidth : Double
+  positions : Map[String, Double]
+  step : Double
+  bandwidth : Double
 }
 
 ///|

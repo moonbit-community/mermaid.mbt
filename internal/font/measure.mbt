@@ -99,8 +99,8 @@ fn effective_size(size : Double) -> Double {
 ///|
 /// An ordered list of faces, as a CSS `font-family` resolves to: each
 /// character is drawn from the first face that covers it.
-pub struct Stack {
-  priv faces : Array[Face]
+struct Stack {
+  faces : Array[Face]
 }
 
 ///|

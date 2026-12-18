@@ -29,12 +29,12 @@ priv struct KanbanNode {
 
 ///|
 /// Everything the parser collects.
-pub struct KanbanDb {
-  priv config : @config.Config
-  priv nodes : Array[KanbanNode]
-  priv sections : Array[KanbanNode]
+struct KanbanDb {
+  config : @config.Config
+  nodes : Array[KanbanNode]
+  sections : Array[KanbanNode]
   /// How many ids were made up for nodes without one.
-  priv mut count : Int32
+  mut count : Int32
 }
 
 ///|

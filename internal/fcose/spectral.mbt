@@ -40,8 +40,8 @@ pub(all) struct SpectralResult {
 ///|
 /// mermaid's `withSeededRandom` as the layout's `Math.random`, shared by
 /// the spectral layout and the spring embedder of one run.
-pub struct SeededRandom {
-  priv random : Random
+struct SeededRandom {
+  random : Random
 }
 
 ///|

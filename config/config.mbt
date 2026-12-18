@@ -2,12 +2,12 @@
 /// The effective configuration of one diagram: mermaid's defaults, the
 /// site configuration and the diagram's own frontmatter and directives,
 /// merged the way `mermaid.initialize` and `mermaidAPI.render` do.
-pub struct Config {
-  priv data : Map[String, Json]
-  priv variables : @theme.Theme
+struct Config {
+  data : Map[String, Json]
+  variables : @theme.Theme
   /// What the site configuration and the diagram's directives set, without
   /// the defaults: mermaid's `getUserDefinedConfig`.
-  priv user : Json
+  user : Json
 }
 
 ///|

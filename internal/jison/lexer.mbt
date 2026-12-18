@@ -12,20 +12,20 @@ const EOF : Int32 = 1
 ///|
 /// The lexer of a running parse. Custom hooks get it to read and change
 /// the matched text and the start conditions.
-pub struct Lexer {
-  priv grammar : Grammar
-  priv input : String
-  priv mut position : Int32
-  priv mut done : Bool
-  priv mut yytext : String
+struct Lexer {
+  grammar : Grammar
+  input : String
+  mut position : Int32
+  mut done : Bool
+  mut yytext : String
   /// Zero-based line of the end of the last match.
-  priv mut yylineno : Int32
-  priv states : Array[String]
+  mut yylineno : Int32
+  states : Array[String]
   /// The name of the last token a hook returned, for error messages when
   /// the grammar has no such symbol.
-  priv mut unknown : String
+  mut unknown : String
   /// An error a hook asked for, raised once the hook returns.
-  priv mut failure : String?
+  mut failure : String?
 }
 
 ///|

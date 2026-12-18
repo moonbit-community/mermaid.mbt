@@ -14,9 +14,7 @@ pub let theme_names : Array[String]
 // Errors
 
 // Types and methods
-pub struct Theme {
-  // private fields
-}
+type Theme
 pub fn Theme::flag(Self, String) -> Bool
 pub fn Theme::from_variables(Map[String, @json.Json]) -> Self
 pub fn Theme::get(Self, String) -> @json.Json

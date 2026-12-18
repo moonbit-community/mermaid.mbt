@@ -9,9 +9,9 @@ pub let scheme_tableau10 : Array[String] = [
 /// A port of d3-scale's `scaleOrdinal` with an implicit domain: every key
 /// asked for the first time joins the domain and takes the next value of
 /// the range, cycling.
-pub struct Ordinal[T] {
-  priv index : Map[String, Int32]
-  priv range : Array[T]
+struct Ordinal[T] {
+  index : Map[String, Int32]
+  range : Array[T]
 }
 
 ///|

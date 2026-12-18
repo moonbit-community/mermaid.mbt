@@ -64,9 +64,7 @@ pub(all) enum Relative {
   Vertical(top~ : String, bottom~ : String, gap~ : Double)
 }
 
-pub struct SeededRandom {
-  // private fields
-}
+type SeededRandom
 pub fn SeededRandom::new(UInt32) -> Self
 
 pub(all) struct SpectralGraph {

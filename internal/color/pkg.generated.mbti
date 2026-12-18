@@ -38,9 +38,7 @@ pub(all) suberror ColorError {
 }
 
 // Types and methods
-pub struct Channels {
-  // private fields
-}
+type Channels
 pub fn Channels::a(Self) -> Double
 pub fn Channels::b(Self) -> Double
 pub fn Channels::g(Self) -> Double

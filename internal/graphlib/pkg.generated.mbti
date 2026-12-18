@@ -22,9 +22,7 @@ pub(all) struct Edge {
   name : String?
 }
 
-pub struct Graph[G, N, E] {
-  // private fields
-}
+type Graph[G, N, E]
 pub fn[G, N, E] Graph::children(Self[G, N, E], String) -> Array[String]
 pub fn[G, N, E] Graph::edge(Self[G, N, E], Edge) -> E?
 pub fn[G, N, E] Graph::edge_between(Self[G, N, E], String, String, name? : String) -> E?
@@ -61,9 +59,7 @@ pub fn[G, N, E] Graph::sources(Self[G, N, E]) -> Array[String]
 pub fn[G, N, E] Graph::successors(Self[G, N, E], String) -> Array[String]
 pub fn[G, N, E] Graph::top_children(Self[G, N, E]) -> Array[String]
 
-pub struct JsObject[V] {
-  // private fields
-}
+type JsObject[V]
 pub fn[V] JsObject::contains(Self[V], String) -> Bool
 pub fn[V] JsObject::get(Self[V], String) -> V?
 pub fn[V] JsObject::is_empty(Self[V]) -> Bool

@@ -101,17 +101,17 @@ priv enum Step {
 
 ///|
 /// The lexer and parser of one language.
-pub struct Grammar {
-  priv tokens : Array[CompiledToken]
-  priv token_index : Map[String, Int32]
+struct Grammar {
+  tokens : Array[CompiledToken]
+  token_index : Map[String, Int32]
   /// `accepts[expected][actual]`: whether a token of type `actual`
   /// satisfies a request for `expected`.
-  priv accepts : Array[Array[Bool]]
-  priv modes : Map[String, Array[Int32]]
-  priv default_mode : String
-  priv rule_names : Array[String]
-  priv rules : Array[Array[Step]]
-  priv eof : Int32
+  accepts : Array[Array[Bool]]
+  modes : Map[String, Array[Int32]]
+  default_mode : String
+  rule_names : Array[String]
+  rules : Array[Array[Step]]
+  eof : Int32
 }
 
 ///|

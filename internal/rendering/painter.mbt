@@ -4,9 +4,9 @@
 
 ///|
 /// Draws nodes, edges and edge labels of one diagram where it is told to.
-pub struct Painter {
-  priv data : LayoutData
-  priv env : Env
+struct Painter {
+  data : LayoutData
+  env : Env
 }
 
 ///|

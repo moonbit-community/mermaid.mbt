@@ -56,12 +56,12 @@ pub fn CstNode::all_tokens(self : CstNode) -> Array[Token] {
 
 ///|
 /// A parse in progress, as predicates see it.
-pub struct Parser {
-  priv grammar : Grammar
-  priv input : Array[Token]
-  priv mut position : Int32
-  priv end_of_input : Token
-  priv gate : (String, Parser) -> Bool
+struct Parser {
+  grammar : Grammar
+  input : Array[Token]
+  mut position : Int32
+  end_of_input : Token
+  gate : (String, Parser) -> Bool
 }
 
 ///|

@@ -1,9 +1,9 @@
 ///|
 /// d3-scale's linear scale between two domain values and two range
 /// values, without clamping or rounding.
-pub struct LinearScale {
-  priv domain : (Double, Double)
-  priv range : (Double, Double)
+struct LinearScale {
+  domain : (Double, Double)
+  range : (Double, Double)
 }
 
 ///|

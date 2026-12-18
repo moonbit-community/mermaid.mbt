@@ -94,13 +94,13 @@ fn Calendar::tick_interval(
 ///|
 /// d3's `scaleTime()` with a two-point domain and range: a linear map from
 /// time values to positions, with calendar-aware ticks.
-pub struct TimeScale {
-  priv zone : @jsdate.Zone
-  priv calendar : Calendar
-  priv mut domain : (Double, Double)
-  priv mut range : (Double, Double)
+struct TimeScale {
+  zone : @jsdate.Zone
+  calendar : Calendar
+  mut domain : (Double, Double)
+  mut range : (Double, Double)
   /// Whether positions are rounded to integers (`rangeRound`).
-  priv mut round : Bool
+  mut round : Bool
 }
 
 ///|

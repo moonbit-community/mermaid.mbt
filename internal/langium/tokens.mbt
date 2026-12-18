@@ -387,10 +387,10 @@ pub fn tokenize(
 
 ///|
 /// A cursor over tokens, for recursive-descent parsers.
-pub struct TokenStream {
-  priv tokens : Array[Token]
-  priv mut position : Int32
-  priv length : Int32
+struct TokenStream {
+  tokens : Array[Token]
+  mut position : Int32
+  length : Int32
 }
 
 ///|

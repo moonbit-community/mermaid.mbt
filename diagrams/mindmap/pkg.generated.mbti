@@ -24,9 +24,7 @@ pub(all) suberror MindmapError {
 }
 
 // Types and methods
-pub struct MindmapDb {
-  // private fields
-}
+type MindmapDb
 pub fn MindmapDb::dump(Self) -> @json.Json
 pub fn MindmapDb::layout_data(Self) -> (Array[@rendering.Node], Array[@rendering.Edge])
 pub fn MindmapDb::nodes(Self) -> Array[MindmapNode]

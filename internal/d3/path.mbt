@@ -20,12 +20,12 @@ pub fn number(value : Double) -> String {
 ///|
 /// A port of d3-path's `Path`: SVG path data built from canvas-style
 /// drawing calls.
-pub struct Path {
-  priv out : StringBuilder
+struct Path {
+  out : StringBuilder
   /// Decimal places kept, or `None` to print coordinates in full.
-  priv digits : Int32?
-  priv mut start : (Double, Double)?
-  priv mut current : (Double, Double)?
+  digits : Int32?
+  mut start : (Double, Double)?
+  mut current : (Double, Double)?
 }
 
 ///|

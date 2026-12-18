@@ -12,9 +12,9 @@ pub(all) suberror ParseError {
 }
 
 ///|
-pub struct Lexer {
-  priv input : String
-  priv mut position : Int32
+struct Lexer {
+  input : String
+  mut position : Int32
 }
 
 ///|

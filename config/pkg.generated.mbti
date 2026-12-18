@@ -25,9 +25,7 @@ pub(all) suberror ConfigError {
 }
 
 // Types and methods
-pub struct Config {
-  // private fields
-}
+type Config
 pub fn Config::flag(Self, String) -> Bool
 pub fn Config::get(Self, String) -> @json.Json
 pub fn Config::new(site? : @json.Json, directive? : @json.Json, diagram_type? : String) -> Self raise ConfigError
