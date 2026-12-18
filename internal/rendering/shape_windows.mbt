@@ -124,8 +124,8 @@ fn bucket(
     for i in 0..<=segments {
       let theta = pi - i.to_double() * pi / segments.to_double()
       points.push({
-        x: rx * @jsmath.cos(theta),
-        y: cy + y_sign * rim_ry * @jsmath.sin(theta),
+        x: rx * @correctly_rounded.cos(theta),
+        y: cy + y_sign * rim_ry * @correctly_rounded.sin(theta),
       })
     }
     points

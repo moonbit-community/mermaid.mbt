@@ -204,7 +204,7 @@ fn offset_line_points(
     if i == 0 && start_offset is Some(marker) {
       let (angle, delta_x, _) = delta_and_angle(data.get(0), data.get(1))
       offset_x = marker *
-        @jsmath.cos(angle) *
+        @correctly_rounded.cos(angle) *
         (if delta_x >= 0.0 { 1.0 } else { -1.0 })
     } else if i == n - 1 && end_offset is Some(marker) {
       let (angle, delta_x, _) = delta_and_angle(
@@ -212,7 +212,7 @@ fn offset_line_points(
         data.get(n - 2),
       )
       offset_x = marker *
-        @jsmath.cos(angle) *
+        @correctly_rounded.cos(angle) *
         (if delta_x >= 0.0 { 1.0 } else { -1.0 })
     }
     let to_end_x = (d.x - last.x).abs()
@@ -237,7 +237,7 @@ fn offset_line_points(
     if i == 0 && start_offset is Some(marker) {
       let (angle, _, delta_y) = delta_and_angle(data.get(0), data.get(1))
       offset_y = marker *
-        @jsmath.sin(angle).abs() *
+        @correctly_rounded.sin(angle).abs() *
         (if delta_y >= 0.0 { 1.0 } else { -1.0 })
     } else if i == n - 1 && end_offset is Some(marker) {
       let (angle, _, delta_y) = delta_and_angle(
@@ -245,7 +245,7 @@ fn offset_line_points(
         data.get(n - 2),
       )
       offset_y = marker *
-        @jsmath.sin(angle).abs() *
+        @correctly_rounded.sin(angle).abs() *
         (if delta_y >= 0.0 { 1.0 } else { -1.0 })
     }
     if below(to_end_y, end_offset) &&

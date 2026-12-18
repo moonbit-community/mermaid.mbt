@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/math/correctly_rounded",
   "moonbitlang/core/string",
   "moonbitlang/core/double",
   "moonbit-community/mermaid/config",

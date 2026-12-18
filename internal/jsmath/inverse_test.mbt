@@ -413,7 +413,7 @@ test "acos matches V8" {
   let mut bad = 0
   for case in acos_cases {
     let x = case.0.reinterpret_as_double()
-    if @jsmath.acos(x).reinterpret_as_int64() != case.1 {
+    if @correctly_rounded.acos(x).reinterpret_as_int64() != case.1 {
       bad += 1
     }
   }
@@ -830,7 +830,7 @@ test "atan2 matches V8" {
   for case in atan2_cases {
     let a = case.0.reinterpret_as_double()
     let b = case.1.reinterpret_as_double()
-    if @jsmath.atan2(a, b).reinterpret_as_int64() != case.2 {
+    if @correctly_rounded.atan2(a, b).reinterpret_as_int64() != case.2 {
       bad += 1
     }
   }
@@ -1638,7 +1638,7 @@ test "asin matches V8" {
   let mut bad = 0
   for case in asin_cases {
     let x = case.0.reinterpret_as_double()
-    if @jsmath.asin(x).reinterpret_as_int64() != case.1 {
+    if @correctly_rounded.asin(x).reinterpret_as_int64() != case.1 {
       bad += 1
     }
   }

@@ -166,8 +166,8 @@ fn business_marker_for_circle(center_y : Double, radius : Double) -> String {
   let center_offset = radius * offset_ratio
   // `ratio ** 2`, which is the product for a square.
   let half_chord = radius * (1.0 - offset_ratio * offset_ratio).sqrt()
-  let direction_x = @jsmath.cos(angle)
-  let direction_y = -@jsmath.sin(angle)
+  let direction_x = @correctly_rounded.cos(angle)
+  let direction_y = -@correctly_rounded.sin(angle)
   let center_x = center_offset * -direction_y
   let marker_center_y = center_y + center_offset * direction_x
   let delta_x = half_chord * direction_x

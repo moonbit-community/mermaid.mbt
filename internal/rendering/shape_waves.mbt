@@ -21,7 +21,7 @@ fn sine_wave_points(
   for i in 0..<=steps {
     let t = i.to_double() / steps.to_double()
     let x = x1 + t * delta_x
-    let y = mid_y + amplitude * @jsmath.sin(frequency * (x - x1))
+    let y = mid_y + amplitude * @correctly_rounded.sin(frequency * (x - x1))
     points.push({ x, y, })
   }
   points

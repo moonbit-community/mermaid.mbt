@@ -61,7 +61,9 @@ fn person(
   // the outline of the body.
   let head_centre = top + head_radius
   let pi = 3.141592653589793
-  let phi = @jsmath.asin(((body_top - head_centre) / head_radius).min(1.0)) *
+  let phi = @correctly_rounded.asin(
+      ((body_top - head_centre) / head_radius).min(1.0),
+    ) *
     180.0 /
     pi
   let outline = [

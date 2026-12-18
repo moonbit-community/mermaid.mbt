@@ -89,7 +89,7 @@ fn calc_terminal_label_position(
   let centre = calculate_point(points, 25.0 + marker_size)
   let d = 10.0 + marker_size * 0.5
   let first = points[0]
-  let angle = @jsmath.atan2(first.y - centre.y, first.x - centre.x)
+  let angle = @correctly_rounded.atan2(first.y - centre.y, first.x - centre.x)
   let pi = 3.141592653589793
   let turned = match position {
     "start_left" => angle + pi
@@ -97,8 +97,8 @@ fn calc_terminal_label_position(
     _ => angle
   }
   {
-    x: @jsmath.sin(turned) * d + (first.x + centre.x) / 2.0,
-    y: -@jsmath.cos(turned) * d + (first.y + centre.y) / 2.0,
+    x: @correctly_rounded.sin(turned) * d + (first.x + centre.x) / 2.0,
+    y: -@correctly_rounded.cos(turned) * d + (first.y + centre.y) / 2.0,
   }
 }
 

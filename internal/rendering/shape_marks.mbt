@@ -264,8 +264,8 @@ fn crossed_circle(
   let ring = @rough.circle(0.0, 0.0, radius * 2.0, rough_options(node, env))
   // The ends of the two diagonals, one per quadrant.
   let pi = 3.141592653589793
-  let x_axis = @jsmath.cos(pi / 4.0)
-  let y_axis = @jsmath.sin(pi / 4.0)
+  let x_axis = @correctly_rounded.cos(pi / 4.0)
+  let y_axis = @correctly_rounded.sin(pi / 4.0)
   let half = radius * 2.0 / 2.0
   let n = @dom.number
   let q1 = "\{n(half * x_axis)},\{n(half * y_axis)}"

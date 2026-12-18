@@ -308,17 +308,25 @@ fn elliptic_arc_points(
   let side = if clockwise { -1.0 } else { 1.0 }
   let mid_x = (x1 + x2) / 2.0
   let mid_y = (y1 + y2) / 2.0
-  let angle = @jsmath.atan2(y2 - y1, x2 - x1)
+  let angle = @correctly_rounded.atan2(y2 - y1, x2 - x1)
   // The chord on the unit circle. The bow tie's arcs span the ellipse's
   // full height, so it is never longer than the diameter.
   let unit_x = (x2 - x1) / 2.0 / rx
   let unit_y = (y2 - y1) / 2.0 / ry
   let distance = (unit_x * unit_x + unit_y * unit_y).sqrt()
   let centre_distance = (1.0 - distance * distance).sqrt()
-  let centre_x = mid_x + centre_distance * ry * @jsmath.sin(angle) * side
-  let centre_y = mid_y - centre_distance * rx * @jsmath.cos(angle) * side
-  let start_angle = @jsmath.atan2((y1 - centre_y) / ry, (x1 - centre_x) / rx)
-  let end_angle = @jsmath.atan2((y2 - centre_y) / ry, (x2 - centre_x) / rx)
+  let centre_x = mid_x +
+    centre_distance * ry * @correctly_rounded.sin(angle) * side
+  let centre_y = mid_y -
+    centre_distance * rx * @correctly_rounded.cos(angle) * side
+  let start_angle = @correctly_rounded.atan2(
+    (y1 - centre_y) / ry,
+    (x1 - centre_x) / rx,
+  )
+  let end_angle = @correctly_rounded.atan2(
+    (y2 - centre_y) / ry,
+    (x2 - centre_x) / rx,
+  )
   let mut range = end_angle - start_angle
   if clockwise && range < 0.0 {
     range = range + 2.0 * pi
@@ -331,8 +339,8 @@ fn elliptic_arc_points(
     let t = i.to_double() / (count - 1).to_double()
     let angle = start_angle + t * range
     points.push({
-      x: centre_x + rx * @jsmath.cos(angle),
-      y: centre_y + ry * @jsmath.sin(angle),
+      x: centre_x + rx * @correctly_rounded.cos(angle),
+      y: centre_y + ry * @correctly_rounded.sin(angle),
     })
   }
   points

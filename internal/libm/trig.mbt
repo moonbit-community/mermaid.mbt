@@ -15,20 +15,20 @@
 fn sin_poly(r : Double) -> Double {
   let z = r * r
   let r3 = r * z
-  let a = fma(z, sin_cos[7], sin_cos[8])
+  let a = z.fma(sin_cos[7], sin_cos[8])
   let r5 = z * r3
-  let b = fma(r3, sin_cos[9], r)
-  fma(r5, a, b)
+  let b = r3.fma(sin_cos[9], r)
+  r5.fma(a, b)
 }
 
 ///|
 /// The cosine of `r`, at most an eighth of a turn.
 fn cos_poly(r : Double) -> Double {
   let z = r * r
-  let a = fma(z, sin_cos[3], sin_cos[4])
-  let b = fma(z, sin_cos[5], sin_cos[6])
-  let a = fma(z * z, a, b)
-  fma(z, a, 1.0)
+  let a = z.fma(sin_cos[3], sin_cos[4])
+  let b = z.fma(sin_cos[5], sin_cos[6])
+  let a = (z * z).fma(a, b)
+  z.fma(a, 1.0)
 }
 
 ///|
@@ -46,8 +46,8 @@ fn half_turns(high : Double, low : Double) -> Float {
   let f = high - whole + low
   let signed = if whole.to_int64().land(1L) != 0L { -f } else { f }
   let z = f * f
-  let p = fma(z, z + sin_cos[10], sin_cos[12])
-  let q = fma(z, z + sin_cos[11], sin_cos[13])
+  let p = z.fma(z + sin_cos[10], sin_cos[12])
+  let q = z.fma(z + sin_cos[11], sin_cos[13])
   Float::from_double(signed * p * (sin_cos[14] * q))
 }
 
@@ -97,8 +97,8 @@ pub fn cosf(x : Float) -> Float {
     }
     // Still quarter turns, with pi/2 in two parts.
     let turns = round_even(d * sin_cos[0])
-    let r = fma(-turns, sin_cos[1], d)
-    let r = fma(-turns, sin_cos[2], r)
+    let r = (-turns).fma(sin_cos[1], d)
+    let r = (-turns).fma(sin_cos[2], r)
     return quarter_turns(turns.to_int64() + 1L, r)
   }
   if w < QUARTER_PI {
@@ -109,7 +109,7 @@ pub fn cosf(x : Float) -> Float {
     return Float::from_double(cos_poly(d))
   }
   let turns = round_even(d * sin_cos[0])
-  quarter_turns(turns.to_int64() + 1L, fma(-turns, sin_cos[1], d))
+  quarter_turns(turns.to_int64() + 1L, (-turns).fma(sin_cos[1], d))
 }
 
 ///|
@@ -142,8 +142,8 @@ pub fn sincosf(x : Float) -> (Float, Float) {
   // quadratics in `z`.
   let k = sin_cos_pair
   let z = r * r
-  let sine = r * k[4] * fma(z, z + k[0], k[6]) * fma(z, z + k[2], k[8])
-  let cosine = k[5] * fma(z, z + k[1], k[7]) * fma(z, z + k[3], k[9])
+  let sine = r * k[4] * z.fma(z + k[0], k[6]) * z.fma(z + k[2], k[8])
+  let cosine = k[5] * z.fma(z + k[1], k[7]) * z.fma(z + k[3], k[9])
   let mut s = Float::from_double(sine)
   let mut c = Float::from_double(cosine)
   if n.land(2L) != 0L {
@@ -182,24 +182,24 @@ pub fn tanf(x : Float) -> Float {
       return x
     }
     let z = d * d
-    let a = fma(z, k[5], k[6])
-    let b = fma(z, k[7], k[8])
-    let c = fma(z, k[9], k[10])
+    let a = z.fma(k[5], k[6])
+    let b = z.fma(k[7], k[8])
+    let c = z.fma(k[9], k[10])
     let z2 = z * z
-    let a = fma(z2, k[4], a)
-    let c = fma(z2, b, c)
-    let c = fma(z2 * z2, a, c)
-    return Float::from_double(fma(d, z * c, d))
+    let a = z2.fma(k[4], a)
+    let c = z2.fma(b, c)
+    let c = (z2 * z2).fma(a, c)
+    return Float::from_double(d.fma(z * c, d))
   } else {
     let turns = d * k[2]
     let whole = round_even(turns)
-    (fma(d, k[3], turns - whole), whole.to_int64().land(1L) != 0L)
+    (d.fma(k[3], turns - whole), whole.to_int64().land(1L) != 0L)
   }
   let z = f * f
-  let p = f * fma(z, k[12], k[13])
-  let q1 = fma(z, z + k[14], k[17])
-  let q2 = fma(z, z + k[15], k[18])
-  let q3 = fma(z, z + k[16], k[19])
+  let p = f * z.fma(k[12], k[13])
+  let q1 = z.fma(z + k[14], k[17])
+  let q2 = z.fma(z + k[15], k[18])
+  let q3 = z.fma(z + k[16], k[19])
   let tangent = p * q1 * (q2 * q3)
   Float::from_double(if odd { k[1] / tangent } else { tangent })
 }
@@ -210,8 +210,8 @@ pub fn tanf(x : Float) -> Float {
 fn atan_poly(q : Double) -> Double {
   let k = atan_consts
   let z = q * q
-  let a = fma(z + k[0], z, k[2]) * fma(z + k[4], z, k[6]) * k[8]
-  let b = fma(z + k[1], z, k[3]) * fma(z + k[5], z, k[7]) * q
+  let a = (z + k[0]).fma(z, k[2]) * (z + k[4]).fma(z, k[6]) * k[8]
+  let b = (z + k[1]).fma(z, k[3]) * (z + k[5]).fma(z, k[7]) * q
   a * b
 }
 

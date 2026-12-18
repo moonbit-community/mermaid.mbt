@@ -48,9 +48,10 @@ fn orientate_circles(circles : Array[Circle], orientation : Double) -> Unit {
     }
   }
   if circles.length() > 1 {
-    let rotation = @jsmath.atan2(circles[1].x, circles[1].y) - orientation
-    let c = @jsmath.cos(rotation)
-    let s = @jsmath.sin(rotation)
+    let rotation = @correctly_rounded.atan2(circles[1].x, circles[1].y) -
+      orientation
+    let c = @correctly_rounded.cos(rotation)
+    let s = @correctly_rounded.sin(rotation)
     for circle in circles {
       let x = circle.x
       let y = circle.y
@@ -59,7 +60,8 @@ fn orientate_circles(circles : Array[Circle], orientation : Double) -> Unit {
     }
   }
   if circles.length() > 2 {
-    let mut angle = @jsmath.atan2(circles[2].x, circles[2].y) - orientation
+    let mut angle = @correctly_rounded.atan2(circles[2].x, circles[2].y) -
+      orientation
     while angle < 0.0 {
       angle += 2.0 * PI
     }

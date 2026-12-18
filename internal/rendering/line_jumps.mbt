@@ -75,11 +75,11 @@ fn rounded_corner(
   let nx2 = dx2 / len2
   let ny2 = dy2 / len2
   let dot = nx1 * nx2 + ny1 * ny2
-  let angle = @jsmath.acos((-1.0).max(dot.min(1.0)))
+  let angle = @correctly_rounded.acos((-1.0).max(dot.min(1.0)))
   if angle < 1.0e-5 || (3.141592653589793 - angle).abs() < 1.0e-5 {
     return None
   }
-  let cut_len = (radius / @jsmath.sin(angle / 2.0))
+  let cut_len = (radius / @correctly_rounded.sin(angle / 2.0))
     .min(len1 / 2.0)
     .min(len2 / 2.0)
   Some({

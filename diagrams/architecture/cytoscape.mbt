@@ -362,12 +362,16 @@ fn Cy::edge_geometry(self : Cy, edge : CyEdge) -> EdgeGeometry {
     let distance = 40.0
     let j = 0.0
     let first = (
-      source.x + @jsmath.cos(out_angle) * 1.4 * distance * (j / 3.0 + 1.0),
-      source.y + @jsmath.sin(out_angle) * 1.4 * distance * (j / 3.0 + 1.0),
+      source.x +
+      @correctly_rounded.cos(out_angle) * 1.4 * distance * (j / 3.0 + 1.0),
+      source.y +
+      @correctly_rounded.sin(out_angle) * 1.4 * distance * (j / 3.0 + 1.0),
     )
     let second = (
-      source.x + @jsmath.cos(in_angle) * 1.4 * distance * (j / 3.0 + 1.0),
-      source.y + @jsmath.sin(in_angle) * 1.4 * distance * (j / 3.0 + 1.0),
+      source.x +
+      @correctly_rounded.cos(in_angle) * 1.4 * distance * (j / 3.0 + 1.0),
+      source.y +
+      @correctly_rounded.sin(in_angle) * 1.4 * distance * (j / 3.0 + 1.0),
     )
     let (end_x, end_y) = shorten(target_px, second)
     let (start_x, start_y) = shorten(source_px, first)

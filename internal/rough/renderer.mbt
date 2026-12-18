@@ -339,8 +339,8 @@ fn ellipse_points(
   o : Options,
 ) -> Array[(Double, Double)] {
   let points = []
-  let cos = @jsmath.cos
-  let sin = @jsmath.sin
+  let cos = @correctly_rounded.cos
+  let sin = @correctly_rounded.sin
   let two_pi = 2.0 * 3.141592653589793
   if o.roughness == 0.0 {
     let increment = increment / 4.0

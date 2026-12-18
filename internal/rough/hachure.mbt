@@ -79,8 +79,8 @@ fn rotate_points(
 ) -> Unit {
   let (cx, cy) = center
   let angle = 3.141592653589793 / 180.0 * degrees
-  let cos = @jsmath.cos(angle)
-  let sin = @jsmath.sin(angle)
+  let cos = @correctly_rounded.cos(angle)
+  let sin = @correctly_rounded.sin(angle)
   for i, point in points {
     let (x, y) = point
     points[i] = (

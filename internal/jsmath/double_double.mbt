@@ -62,19 +62,3 @@ fn DD::mul(self : DD, other : DD) -> DD {
   let p = two_prod(self.hi, other.hi)
   quick_two_sum(p.hi, p.lo + (self.hi * other.lo + self.lo * other.hi))
 }
-
-///|
-fn DD::div_double(self : DD, divisor : Double) -> DD {
-  let q1 = self.hi / divisor
-  let r = self.add(two_prod(q1, divisor).neg())
-  let q2 = r.hi / divisor
-  let r = r.add(two_prod(q2, divisor).neg())
-  let q3 = r.hi / divisor
-  let q = quick_two_sum(q1, q2)
-  q.add(DD::from_double(q3))
-}
-
-///|
-fn DD::to_double(self : DD) -> Double {
-  self.hi + self.lo
-}
