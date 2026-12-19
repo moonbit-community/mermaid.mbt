@@ -33,8 +33,10 @@ jobs:
           persist-credentials: false
 
       - name: install moon
+        # The pre-release: core's math/correctly_rounded is not in a stable
+        # release yet. Back to the latest stable once it is.
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s pre-release
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       - name: moon version

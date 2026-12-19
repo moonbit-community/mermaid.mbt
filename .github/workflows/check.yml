@@ -2,7 +2,7 @@ name: check
 
 # Type-checks, formats, and runs every test, including the byte-for-byte
 # comparison of all fixtures in testdata/ with mermaid's own output, on the
-# latest stable toolchain.
+# pre-release toolchain (see the install step).
 
 on:
   push:
@@ -20,8 +20,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: install moon
+        # The pre-release: core's math/correctly_rounded is not in a stable
+        # release yet. Back to the latest stable once it is.
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s pre-release
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
       - name: moon version
