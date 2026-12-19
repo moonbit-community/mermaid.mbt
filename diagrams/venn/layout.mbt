@@ -229,6 +229,13 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
     // `mostOverlapped[0].set`
     raise Invalid("Cannot read properties of undefined (reading 'set')")
   }
+  // What `lossFunction(circles, areas)` looks up on every call, once:
+  // only the centre of the set being placed changes between calls.
+  let setids = circles.keys()
+  let overlaps = overlaps_of(areas, setids)
+  let radii = setids.map(setid => circle_of(circles, setid).radius)
+  let places = Map::from_array(setids.mapi((i, setid) => (setid, i)))
+  let positions = zeros(2 * setids.length())
   let positioned : Map[String, Unit] = Map([])
   let first = circle_of(circles, most_overlapped[0].0)
   first.x = 0.0
@@ -275,10 +282,18 @@ fn greedy_layout(areas : Array[Area]) -> Dict[Circle] raise VennError {
     }
     let mut best_loss = 1.0e50
     let mut best_point = points[0]
+    for j, setid in setids {
+      let circle = circle_of(circles, setid)
+      positions[2 * j] = circle.x
+      positions[2 * j + 1] = circle.y
+    }
+    let place = places.get(set_index).unwrap()
     for point in points {
       set.x = point.0
       set.y = point.1
-      let local_loss = loss_function(circles, areas)
+      positions[2 * place] = point.0
+      positions[2 * place + 1] = point.1
+      let local_loss = loss_at(overlaps, positions, radii)
       if local_loss < best_loss {
         best_loss = local_loss
         best_point = point

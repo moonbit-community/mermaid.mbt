@@ -21,49 +21,71 @@ fn reduce(x : Double) -> (Int32, DD) {
   if n == 0.0 {
     return (0, DD::from_double(x))
   }
-  let mut r = DD::from_double(x)
+  let mut r_hi = x
+  let mut r_lo = 0.0
   for part in pio2 {
-    r = r.add(two_prod(n, part).neg())
+    let p_hi = two_prod_hi(n, part)
+    let p_lo = low.val
+    r_hi = add_hi(r_hi, r_lo, -p_hi, -p_lo)
+    r_lo = low.val
   }
   // Keep the quadrant small enough for an Int whatever the magnitude.
   let quadrant = n - (n / 4.0).floor() * 4.0
-  (quadrant.to_int(), r)
+  (quadrant.to_int(), { hi: r_hi, lo: r_lo, })
 }
 
 ///|
 /// The Taylor series of sine at `r`, `|r| <= pi/4`.
 fn sin_series(r : DD) -> DD {
-  let r2 = r.mul(r)
-  let mut term = r
-  let mut sum = r
+  let r2_hi = mul_hi(r.hi, r.lo, r.hi, r.lo)
+  let r2_lo = low.val
+  let mut term_hi = r.hi
+  let mut term_lo = r.lo
+  let mut sum_hi = term_hi
+  let mut sum_lo = term_lo
   for k in 1..<20 {
-    term = term
-      .mul(r2)
-      .div_double(-((2 * k).to_double() * (2 * k + 1).to_double()))
-    sum = sum.add(term)
-    if term.hi.abs() < 1.0e-36 {
+    term_hi = mul_hi(term_hi, term_lo, r2_hi, r2_lo)
+    term_lo = low.val
+    term_hi = div_double_hi(
+      term_hi,
+      term_lo,
+      -((2 * k).to_double() * (2 * k + 1).to_double()),
+    )
+    term_lo = low.val
+    sum_hi = add_hi(sum_hi, sum_lo, term_hi, term_lo)
+    sum_lo = low.val
+    if term_hi.abs() < 1.0e-36 {
       break
     }
   }
-  sum
+  { hi: sum_hi, lo: sum_lo, }
 }
 
 ///|
 /// The Taylor series of cosine at `r`, `|r| <= pi/4`.
 fn cos_series(r : DD) -> DD {
-  let r2 = r.mul(r)
-  let mut term = DD::from_double(1.0)
-  let mut sum = term
+  let r2_hi = mul_hi(r.hi, r.lo, r.hi, r.lo)
+  let r2_lo = low.val
+  let mut term_hi = 1.0
+  let mut term_lo = 0.0
+  let mut sum_hi = term_hi
+  let mut sum_lo = term_lo
   for k in 1..<20 {
-    term = term
-      .mul(r2)
-      .div_double(-((2 * k - 1).to_double() * (2 * k).to_double()))
-    sum = sum.add(term)
-    if term.hi.abs() < 1.0e-36 {
+    term_hi = mul_hi(term_hi, term_lo, r2_hi, r2_lo)
+    term_lo = low.val
+    term_hi = div_double_hi(
+      term_hi,
+      term_lo,
+      -((2 * k - 1).to_double() * (2 * k).to_double()),
+    )
+    term_lo = low.val
+    sum_hi = add_hi(sum_hi, sum_lo, term_hi, term_lo)
+    sum_lo = low.val
+    if term_hi.abs() < 1.0e-36 {
       break
     }
   }
-  sum
+  { hi: sum_hi, lo: sum_lo, }
 }
 
 ///|
