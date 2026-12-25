@@ -21,6 +21,7 @@ pub fn styles(@theme.Theme, String, String, String) -> String
 #derive(Eq, @debug.Debug)
 pub(all) suberror StateError {
   StateError(String)
+  Unsupported(String)
 }
 
 // Types and methods

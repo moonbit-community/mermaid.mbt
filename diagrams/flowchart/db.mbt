@@ -88,9 +88,9 @@ pub struct FlowDb {
   mut acc_title : String
   mut acc_description : String
   mut title : String
-  /// A link the port cannot sanitize as upstream does; the diagram is
-  /// refused when drawn.
-  priv mut unsupported_link : String?
+  /// Why the port cannot reproduce the diagram: a link or text it cannot
+  /// sanitize as upstream does. The diagram is refused when drawn.
+  priv mut unsupported_reason : String?
 }
 
 ///|
@@ -120,7 +120,7 @@ pub fn FlowDb::new(config : @config.Config) -> FlowDb {
     acc_title: "",
     acc_description: "",
     title: "",
-    unsupported_link: None,
+    unsupported_reason: None,
   }
 }
 
@@ -141,13 +141,22 @@ pub fn FlowDb::default_style(self : FlowDb) -> Array[String]? {
 }
 
 ///|
-/// mermaid's `sanitizeText` for text without markup. Text carrying HTML is
-/// passed through for now; upstream runs it through DOMPurify. What that
-/// parse decides about character references is kept, as later parses of
-/// the label would decide differently.
+/// mermaid's `sanitizeText`: DOMPurify as mermaid configures it, which
+/// takes out scripts, event handlers, script addresses and the like, and
+/// writes what it parsed back out (`@rendering.sanitize_text`). Text the
+/// model of the sanitizer refuses leaves the diagram refused when drawn,
+/// and nothing of it is kept.
 pub fn FlowDb::sanitize_text(self : FlowDb, text : String) -> String {
-  ignore(self)
-  @dom.settle_references(text)
+  @rendering.sanitize_text(text, self.config) catch {
+    @dom.Unmodelled(message) => {
+      if self.unsupported_reason is None {
+        self.unsupported_reason = Some(
+          "text the sanitizer model refuses: \{message}",
+        )
+      }
+      ""
+    }
+  }
 }
 
 ///|
@@ -745,7 +754,7 @@ fn FlowDb::format_url(self : FlowDb, link : String) -> String {
   }
   @sanitizeurl.sanitize_url(url) catch {
     @sanitizeurl.Unsupported(message) => {
-      self.unsupported_link = Some(message)
+      self.unsupported_reason = Some(message)
       url
     }
   }
@@ -754,7 +763,7 @@ fn FlowDb::format_url(self : FlowDb, link : String) -> String {
 ///|
 /// The reason the diagram cannot be drawn exactly, if it has one.
 pub fn FlowDb::unsupported(self : FlowDb) -> String? {
-  self.unsupported_link
+  self.unsupported_reason
 }
 
 ///|

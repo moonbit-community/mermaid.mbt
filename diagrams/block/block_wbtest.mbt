@@ -178,6 +178,7 @@ test "positions in the grid" {
   try block_position(0.0, 1.0) catch {
     BlockError(message) =>
       inspect(message, content="Columns must be an integer !== 0.")
+    Unsupported(message) => fail("unexpected refusal: \{message}")
   } noraise {
     _ => fail("expected no position without columns")
   }

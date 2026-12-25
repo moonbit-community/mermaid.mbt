@@ -1,0 +1,6 @@
+stateDiagram-v2
+  S1 : <b/onclick=alert(1)>slash</b>
+  S2 : <a href='javascript:alert(1)'>js link</a>
+  S1 --> S2 : <i onmouseover=alert(1)>edge</i>
+  S3 : <script>alert(1)</script>after script
+  S2 --> S3

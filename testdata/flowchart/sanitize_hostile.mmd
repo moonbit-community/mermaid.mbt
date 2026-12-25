@@ -1,0 +1,9 @@
+flowchart LR
+  A["<b onclick=alert(1)>bold</b> text"] --> B["<script>alert(1)</script>after script"]
+  B --> C["<iframe src=javascript:alert(1)></iframe>after iframe"]
+  C -->|"<i onmouseover=alert(1)>edge</i>"| D["<a href='javascript:alert(1)'>js link</a>"]
+  D --> E["<a href=https://example.com target=_blank>safe link</a>"]
+  E --> F["<style>*{color:red}</style>no style"]
+  F --> G["<noscript><b title='</noscript><img src=x onerror=alert(1)>'>noscript</b></noscript>tail"]
+  G --> H["<desc><svg><img src=x onerror=alert(1)></svg></desc>svg trick"]
+  H --> I["<b/onclick=alert(1)>slash</b> <a href='jav&#x61;script:alert(1)'>encoded</a>"]
