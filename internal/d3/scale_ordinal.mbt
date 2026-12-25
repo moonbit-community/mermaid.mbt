@@ -16,7 +16,8 @@ struct Ordinal[T] {
 
 ///|
 /// `scaleOrdinal(range)`.
-pub fn[T] Ordinal::new(range : Array[T]) -> Ordinal[T] {
+#alias(new, pending_deprecated="Use `Ordinal(...)` instead")
+pub fn[T] Ordinal::Ordinal(range : Array[T]) -> Ordinal[T] {
   { index: Map([]), range, }
 }
 

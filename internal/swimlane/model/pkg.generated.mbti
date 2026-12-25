@@ -107,7 +107,8 @@ pub(all) struct Edge {
   arrow_type_start : String?
   arrow_type_end : String?
 }
-pub fn Edge::new(id~ : String, start~ : String, end~ : String, label? : String, label_style? : String, is_layout_only? : Bool, curve? : String, arrow_type_start? : String, arrow_type_end? : String) -> Self
+#alias(new, pending_deprecated)
+pub fn Edge::Edge(id~ : String, start~ : String, end~ : String, label? : String, label_style? : String, is_layout_only? : Bool, curve? : String, arrow_type_start? : String, arrow_type_end? : String) -> Self
 pub fn Edge::to_snapshot(Self) -> @json.Json
 
 pub(all) struct Layout {
@@ -145,7 +146,8 @@ pub(all) struct Node {
   mut swimlane_content_top : Double?
   mut group_title_rect : Rect?
 }
-pub fn Node::new(id~ : String, label? : String, is_group? : Bool, parent_id? : String, padding? : Double, shape? : String, direction? : String, dir? : String, look? : String, color_index? : Int32, is_edge_label? : Bool, is_dummy? : Bool, edge_start? : String, edge_end? : String, label_style? : String, width? : Double, height? : Double) -> Self
+#alias(new, pending_deprecated)
+pub fn Node::Node(id~ : String, label? : String, is_group? : Bool, parent_id? : String, padding? : Double, shape? : String, direction? : String, dir? : String, look? : String, color_index? : Int32, is_edge_label? : Bool, is_dummy? : Bool, edge_start? : String, edge_end? : String, label_style? : String, width? : Double, height? : Double) -> Self
 pub fn Node::to_snapshot(Self) -> @json.Json
 
 pub(all) struct NodeInfo {

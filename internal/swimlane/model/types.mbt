@@ -77,7 +77,8 @@ pub(all) struct Node {
 
 ///|
 /// A node with only the given fields set.
-pub fn Node::new(
+#alias(new, pending_deprecated="Use `Node(...)` instead")
+pub fn Node::Node(
   id~ : String,
   label~ : String = "",
   is_group~ : Bool = false,
@@ -146,7 +147,8 @@ pub(all) struct Edge {
 
 ///|
 /// An edge with only the given fields set.
-pub fn Edge::new(
+#alias(new, pending_deprecated="Use `Edge(...)` instead")
+pub fn Edge::Edge(
   id~ : String,
   start~ : String,
   end~ : String,

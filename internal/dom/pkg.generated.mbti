@@ -41,6 +41,8 @@ pub struct Element {
   tag : String
   // private fields
 }
+#alias(new, pending_deprecated)
+pub fn Element::Element(String) -> Self
 pub fn Element::append(Self, String) -> Self
 pub fn Element::append_child(Self, Self) -> Unit
 pub fn Element::attr(Self, String, String) -> Self
@@ -55,7 +57,6 @@ pub fn Element::get_attr(Self, String) -> String?
 pub fn Element::insert_before(Self, Self, Self) -> Unit
 pub fn Element::insert_first(Self, String) -> Self
 pub fn Element::length_attr(Self, String) -> Double?
-pub fn Element::new(String) -> Self
 pub fn Element::parent(Self) -> Self?
 pub fn Element::remove(Self) -> Unit
 pub fn Element::remove_attr(Self, String) -> Self

@@ -30,8 +30,9 @@ pub fn CstNode::nodes(Self, String) -> Array[Self]
 pub fn CstNode::tokens(Self, String) -> Array[Token]
 
 type Grammar
+#alias(new, pending_deprecated)
+pub fn Grammar::Grammar(tokens~ : Array[TokenType], modes~ : Map[String, Array[String]], default_mode~ : String, rules~ : Array[(String, Array[Production])]) -> Self
 pub fn Grammar::accepts(Self, String, Token) -> Bool
-pub fn Grammar::new(tokens~ : Array[TokenType], modes~ : Map[String, Array[String]], default_mode~ : String, rules~ : Array[(String, Array[Production])]) -> Self
 pub fn Grammar::parse(Self, Array[Token], gate? : (String, Parser) -> Bool) -> CstNode raise ParseError
 pub fn Grammar::tokenize(Self, String, custom? : (String, String, Int32) -> Int32?) -> Array[Token] raise ParseError
 
@@ -72,7 +73,8 @@ pub(all) struct TokenType {
   pop_mode : Bool
   matched_by : Array[String]
 }
-pub fn TokenType::new(String, Pattern, skipped? : Bool, longer_alt? : Array[String], push_mode? : String, pop_mode? : Bool, matched_by? : Array[String]) -> Self
+#alias(new, pending_deprecated)
+pub fn TokenType::TokenType(String, Pattern, skipped? : Bool, longer_alt? : Array[String], push_mode? : String, pop_mode? : Bool, matched_by? : Array[String]) -> Self
 
 // Type aliases
 

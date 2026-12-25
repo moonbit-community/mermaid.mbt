@@ -31,7 +31,8 @@ struct Path {
 ///|
 /// A path whose coordinates are rounded to `digits` decimal places. d3's
 /// shape generators use three.
-pub fn Path::new(digits? : Int32) -> Path {
+#alias(new, pending_deprecated="Use `Path(...)` instead")
+pub fn Path::Path(digits? : Int32) -> Path {
   { out: StringBuilder(), digits, start: None, current: None, }
 }
 

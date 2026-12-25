@@ -11,7 +11,8 @@ struct BandScale {
 ///|
 /// A band scale over `domain` and `range`. Values that occur more than
 /// once in the domain count once, where they first appear.
-pub fn BandScale::new(
+#alias(new, pending_deprecated="Use `BandScale(...)` instead")
+pub fn BandScale::BandScale(
   domain~ : Array[String],
   range~ : (Double, Double),
   padding_inner~ : Double = 0.0,

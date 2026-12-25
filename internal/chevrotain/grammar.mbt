@@ -45,7 +45,8 @@ pub(all) struct TokenType {
 }
 
 ///|
-pub fn TokenType::new(
+#alias(new, pending_deprecated="Use `TokenType(...)` instead")
+pub fn TokenType::TokenType(
   name : String,
   pattern : Pattern,
   skipped~ : Bool = false,
@@ -163,7 +164,8 @@ fn compile_steps(
 /// Put a language together. `modes` lists the token types of each lexer
 /// mode in the order they are tried; `rules` are the parser's rules, the
 /// first one being where parsing starts.
-pub fn Grammar::new(
+#alias(new, pending_deprecated="Use `Grammar(...)` instead")
+pub fn Grammar::Grammar(
   tokens~ : Array[TokenType],
   modes~ : Map[String, Array[String]],
   default_mode~ : String,

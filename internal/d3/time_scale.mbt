@@ -105,7 +105,8 @@ struct TimeScale {
 
 ///|
 /// `scaleTime()`: the domain is January 1st to 2nd, 2000, the range 0 to 1.
-pub fn TimeScale::new(zone : @jsdate.Zone) -> TimeScale {
+#alias(new, pending_deprecated="Use `TimeScale(...)` instead")
+pub fn TimeScale::TimeScale(zone : @jsdate.Zone) -> TimeScale {
   {
     zone,
     calendar: Calendar::new(zone),

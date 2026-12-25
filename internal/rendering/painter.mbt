@@ -10,7 +10,8 @@ struct Painter {
 }
 
 ///|
-pub fn Painter::new(
+#alias(new, pending_deprecated="Use `Painter(...)` instead")
+pub fn Painter::Painter(
   config : @config.Config,
   diagram_type~ : String,
   diagram_id~ : String,

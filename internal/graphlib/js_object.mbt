@@ -16,7 +16,8 @@ struct JsObject[V] {
 }
 
 ///|
-pub fn[V] JsObject::new() -> JsObject[V] {
+#alias(new, pending_deprecated="Use `JsObject(...)` instead")
+pub fn[V] JsObject::JsObject() -> JsObject[V] {
   { indices: Map([]), names: Map([]), }
 }
 

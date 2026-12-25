@@ -395,7 +395,11 @@ struct TokenStream {
 
 ///|
 /// `length` is that of the input, for errors at its end.
-pub fn TokenStream::new(tokens : Array[Token], length : Int32) -> TokenStream {
+#alias(new, pending_deprecated="Use `TokenStream(...)` instead")
+pub fn TokenStream::TokenStream(
+  tokens : Array[Token],
+  length : Int32,
+) -> TokenStream {
   { tokens, position: 0, length, }
 }
 

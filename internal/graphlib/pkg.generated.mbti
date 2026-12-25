@@ -23,6 +23,8 @@ pub(all) struct Edge {
 }
 
 type Graph[G, N, E]
+#alias(new, pending_deprecated)
+pub fn[G, N, E] Graph::Graph(G, default_node~ : (String) -> N, directed? : Bool, multigraph? : Bool, compound? : Bool) -> Self[G, N, E]
 pub fn[G, N, E] Graph::children(Self[G, N, E], String) -> Array[String]
 pub fn[G, N, E] Graph::edge(Self[G, N, E], Edge) -> E?
 pub fn[G, N, E] Graph::edge_between(Self[G, N, E], String, String, name? : String) -> E?
@@ -38,7 +40,6 @@ pub fn[G, N, E] Graph::is_compound(Self[G, N, E]) -> Bool
 pub fn[G, N, E] Graph::is_directed(Self[G, N, E]) -> Bool
 pub fn[G, N, E] Graph::is_multigraph(Self[G, N, E]) -> Bool
 pub fn[G, N, E] Graph::neighbors(Self[G, N, E], String) -> Array[String]
-pub fn[G, N, E] Graph::new(G, default_node~ : (String) -> N, directed? : Bool, multigraph? : Bool, compound? : Bool) -> Self[G, N, E]
 pub fn[G, N, E] Graph::node(Self[G, N, E], String) -> N?
 pub fn[G, N, E] Graph::node_count(Self[G, N, E]) -> Int32
 pub fn[G, N, E] Graph::node_edges(Self[G, N, E], String, w? : String) -> Array[Edge]
@@ -60,12 +61,13 @@ pub fn[G, N, E] Graph::successors(Self[G, N, E], String) -> Array[String]
 pub fn[G, N, E] Graph::top_children(Self[G, N, E]) -> Array[String]
 
 type JsObject[V]
+#alias(new, pending_deprecated)
+pub fn[V] JsObject::JsObject() -> Self[V]
 pub fn[V] JsObject::contains(Self[V], String) -> Bool
 pub fn[V] JsObject::get(Self[V], String) -> V?
 pub fn[V] JsObject::is_empty(Self[V]) -> Bool
 pub fn[V] JsObject::keys(Self[V]) -> Array[String]
 pub fn[V] JsObject::length(Self[V]) -> Int32
-pub fn[V] JsObject::new() -> Self[V]
 pub fn[V] JsObject::remove(Self[V], String) -> Unit
 pub fn[V] JsObject::set(Self[V], String, V) -> Unit
 pub fn[V] JsObject::values(Self[V]) -> Array[V]

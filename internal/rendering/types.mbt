@@ -54,7 +54,8 @@ pub struct Node {
 }
 
 ///|
-pub fn Node::new(
+#alias(new, pending_deprecated="Use `Node(...)` instead")
+pub fn Node::Node(
   id~ : String,
   label~ : String,
   label_type~ : String = "text",
@@ -189,7 +190,8 @@ pub struct Edge {
 }
 
 ///|
-pub fn Edge::new(
+#alias(new, pending_deprecated="Use `Edge(...)` instead")
+pub fn Edge::Edge(
   id~ : String,
   start~ : String,
   end~ : String,
