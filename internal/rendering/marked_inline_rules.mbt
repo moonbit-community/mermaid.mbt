@@ -3,7 +3,7 @@
 
 ///|
 fn code_at(s : String, i : Int32) -> Int32 {
-  s.code_unit_at(i).to_int()
+  s[i].to_int()
 }
 
 ///|
@@ -172,26 +172,26 @@ fn collapse_js_spaces(text : String) -> String {
 /// `/^<a /i`.
 fn is_a_tag_start(text : String) -> Bool {
   text.length() >= 3 &&
-  text.code_unit_at(0) == '<' &&
-  (text.code_unit_at(1) == 'a' || text.code_unit_at(1) == 'A') &&
-  text.code_unit_at(2) == ' '
+  text[0] == '<' &&
+  (text[1] == 'a' || text[1] == 'A') &&
+  text[2] == ' '
 }
 
 ///|
 /// `/^<\/a>/i`.
 fn is_a_tag_end(text : String) -> Bool {
   text.length() >= 4 &&
-  text.code_unit_at(0) == '<' &&
-  text.code_unit_at(1) == '/' &&
-  (text.code_unit_at(2) == 'a' || text.code_unit_at(2) == 'A') &&
-  text.code_unit_at(3) == '>'
+  text[0] == '<' &&
+  text[1] == '/' &&
+  (text[2] == 'a' || text[2] == 'A') &&
+  text[3] == '>'
 }
 
 ///|
 /// `/^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/`: returns `(escaped_char, end)`.
 fn match_inline_escape(source : String, pos : Int32) -> (Char, Int32)? {
   let n = source.length()
-  guard pos + 1 < n && source.code_unit_at(pos) == '\\' else { return None }
+  guard pos + 1 < n && source[pos] == '\\' else { return None }
   let c = code_at(source, pos + 1)
   guard is_md_ascii_punct(c) else { return None }
   Some((c.unsafe_to_char(), pos + 2))
@@ -205,7 +205,7 @@ fn match_inline_tag(
   cache : InlineScanCache,
 ) -> Int32? {
   let n = source.length()
-  guard pos + 1 < n && source.code_unit_at(pos) == '<' else { return None }
+  guard pos + 1 < n && source[pos] == '<' else { return None }
   let next = code_at(source, pos + 1)
   if next == '!'.to_int() {
     // HTML comment: `<!--(?:-?>|[\s\S]*?-->)`

@@ -65,7 +65,7 @@ fn js_slice(text : String, start : Int32, end : Int32) -> String {
 /// text is all white space.
 fn js_blank(text : String) -> Bool {
   for i in 0..<text.length() {
-    if !is_js_space_unit(text.code_unit_at(i).to_int()) {
+    if !is_js_space_unit(text[i].to_int()) {
       return false
     }
   }
@@ -77,11 +77,11 @@ fn js_blank(text : String) -> Bool {
 fn js_trim_text(text : String) -> String {
   let n = text.length()
   let mut start = 0
-  while start < n && is_js_space_unit(text.code_unit_at(start).to_int()) {
+  while start < n && is_js_space_unit(text[start].to_int()) {
     start += 1
   }
   let mut end = n
-  while end > start && is_js_space_unit(text.code_unit_at(end - 1).to_int()) {
+  while end > start && is_js_space_unit(text[end - 1].to_int()) {
     end -= 1
   }
   js_slice(text, start, end)
@@ -91,7 +91,7 @@ fn js_trim_text(text : String) -> String {
 /// JavaScript's `trimEnd`.
 fn js_trim_end(text : String) -> String {
   let mut end = text.length()
-  while end > 0 && is_js_space_unit(text.code_unit_at(end - 1).to_int()) {
+  while end > 0 && is_js_space_unit(text[end - 1].to_int()) {
     end -= 1
   }
   js_slice(text, 0, end)
@@ -102,7 +102,7 @@ fn js_trim_end(text : String) -> String {
 /// with.
 fn rtrim_char(text : String, c : Char) -> String {
   let mut end = text.length()
-  while end > 0 && text.code_unit_at(end - 1).to_int() == c.to_int() {
+  while end > 0 && text[end - 1].to_int() == c.to_int() {
     end -= 1
   }
   js_slice(text, 0, end)
@@ -125,7 +125,7 @@ fn first_line(text : String) -> String {
 /// `text.search(/[^ ]/)`.
 fn first_non_space(text : String) -> Int32 {
   for i in 0..<text.length() {
-    if text.code_unit_at(i).to_int() != ' '.to_int() {
+    if text[i].to_int() != ' '.to_int() {
       return i
     }
   }
@@ -525,11 +525,11 @@ fn table_raw(source : String, pos : Int32) -> String? {
 fn table_cell_count(row : String) -> Int32 {
   let spaced = StringBuilder()
   for i in 0..<row.length() {
-    let c = row.code_unit_at(i)
+    let c = row[i]
     if c.to_int() == '|'.to_int() {
       let mut escaped = false
       let mut back = i - 1
-      while back >= 0 && row.code_unit_at(back).to_int() == '\\'.to_int() {
+      while back >= 0 && row[back].to_int() == '\\'.to_int() {
         escaped = !escaped
         back -= 1
       }

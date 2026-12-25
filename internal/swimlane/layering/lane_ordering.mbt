@@ -10,7 +10,7 @@ const AUTOMATIC_LANE_ORDERING_RESTARTS : Int32 = 8
 fn hash_string(input : String) -> UInt32 {
   let mut hash = 2166136261U
   for i in 0..<input.length() {
-    hash = hash ^ input.code_unit_at(i).to_int().reinterpret_as_uint()
+    hash = hash ^ input[i].to_int().reinterpret_as_uint()
     hash = hash * 16777619U
   }
   hash

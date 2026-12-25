@@ -6,9 +6,9 @@
 /// The code point at UTF-16 offset `at` and how many code units it takes;
 /// a lone surrogate stands for itself, as in a `u` pattern.
 fn code_point_at(text : String, at : Int32) -> (Int32, Int32) {
-  let c = text.code_unit_at(at).to_int()
+  let c = text[at].to_int()
   if c >= 0xd800 && c <= 0xdbff && at + 1 < text.length() {
-    let low = text.code_unit_at(at + 1).to_int()
+    let low = text[at + 1].to_int()
     if low >= 0xdc00 && low <= 0xdfff {
       return (0x10000 + ((c - 0xd800) << 10) + (low - 0xdc00), 2)
     }
@@ -220,7 +220,7 @@ fn MdLexer::inline_level(self : MdLexer, source : String) -> Array[MdToken] {
     if match_inline_text(source, pos, cache) is Some(end) {
       let text = source.exact_view(start=pos, end~).to_owned()
       pos = end
-      let last = source.code_unit_at(end - 1).to_int()
+      let last = source[end - 1].to_int()
       if last != '_'.to_int() {
         previous = last
       }
@@ -258,7 +258,7 @@ fn link_raw(source : String, pos : Int32, cache : InlineScanCache) -> String? {
     let mut depth = 0
     let mut i = 0
     while i < href.length() {
-      let c = href.code_unit_at(i).to_int()
+      let c = href[i].to_int()
       if c == '\\'.to_int() {
         i += 1
       } else if c == '('.to_int() {
@@ -374,7 +374,7 @@ fn right_delimiter(
   let ast = delimiter == '*'.to_int()
   let other = if ast { '_'.to_int() } else { '*'.to_int() }
   let n = text.length()
-  let unit = (at : Int32) => text.code_unit_at(at).to_int()
+  let unit = (at : Int32) => text[at].to_int()
   let punct = (c : Int32) => {
     if ast {
       is_gfm_punct(c)
@@ -475,14 +475,14 @@ fn MdLexer::em_strong(
   previous : Int32,
 ) -> (MdToken, Int32)? {
   let n = source.length()
-  let delimiter = source.code_unit_at(pos).to_int()
+  let delimiter = source[pos].to_int()
   guard delimiter == '*'.to_int() || delimiter == '_'.to_int() else {
     return None
   }
   // `emStrongLDelim`: the run of delimiters and the character after it,
   // which is no space and, if punctuation, not the delimiter.
   let mut end = pos
-  while end < n && source.code_unit_at(end).to_int() == delimiter {
+  while end < n && source[end].to_int() == delimiter {
     end += 1
   }
   guard end < n else { return None }

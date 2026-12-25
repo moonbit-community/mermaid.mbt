@@ -21,7 +21,7 @@ fn is_timeline_js_ws(c : Int32) -> Bool {
 fn timeline_comment_not_directive(rest : StringView) -> Int32? {
   guard rest.has_prefix("%") && !rest.has_prefix("%{") else { return None }
   let mut i = 1
-  while i < rest.length() && rest.code_unit_at(i) != '\n' {
+  while i < rest.length() && rest[i] != '\n' {
     i += 1
   }
   Some(i)
@@ -31,20 +31,16 @@ fn timeline_comment_not_directive(rest : StringView) -> Int32? {
 /// `^(?::\s(?:[^:\n]|:(?!\s))+)`
 fn timeline_event_text(rest : StringView) -> Int32? {
   let n = rest.length()
-  guard n >= 3 &&
-    rest.code_unit_at(0) == ':' &&
-    is_timeline_js_ws(rest.code_unit_at(1).to_int()) else {
+  guard n >= 3 && rest[0] == ':' && is_timeline_js_ws(rest[1].to_int()) else {
     return None
   }
   let mut i = 2
   while i < n {
-    let c = rest.code_unit_at(i).to_int()
+    let c = rest[i].to_int()
     if c == '\n'.to_int() {
       break
     }
-    if c == ':'.to_int() &&
-      i + 1 < n &&
-      is_timeline_js_ws(rest.code_unit_at(i + 1).to_int()) {
+    if c == ':'.to_int() && i + 1 < n && is_timeline_js_ws(rest[i + 1].to_int()) {
       break
     }
     i += 1

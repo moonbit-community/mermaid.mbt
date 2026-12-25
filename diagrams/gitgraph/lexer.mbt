@@ -41,7 +41,7 @@ fn match_int(rest : StringView) -> Int32? {
   if rest.is_empty() {
     return None
   }
-  let c0 = rest.code_unit_at(0).to_int()
+  let c0 = rest[0].to_int()
   if c0 == '0'.to_int() {
     return Some(1)
   }
@@ -51,14 +51,14 @@ fn match_int(rest : StringView) -> Int32? {
   let n = rest.length()
   let mut i = 1
   while i < n {
-    let c = rest.code_unit_at(i).to_int()
+    let c = rest[i].to_int()
     if c >= '0'.to_int() && c <= '9'.to_int() {
       i += 1
     } else {
       break
     }
   }
-  if i < n && rest.code_unit_at(i).to_int() == '.'.to_int() {
+  if i < n && rest[i].to_int() == '.'.to_int() {
     if i > 1 {
       Some(i - 1)
     } else {

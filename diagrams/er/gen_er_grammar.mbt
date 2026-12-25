@@ -348,16 +348,16 @@ let erdiagram_grammar : @jison.Grammar = @jison.Grammar::from_rules(
       if rest.length() < 3 {
         return None
       }
-      let c0 = rest.code_unit_at(0).to_int()
-      let c1 = rest.code_unit_at(1).to_int()
-      let c2 = rest.code_unit_at(2).to_int()
+      let c0 = rest[0].to_int()
+      let c1 = rest[1].to_int()
+      let c2 = rest[2].to_int()
       if (c0 != 'e'.to_int() && c0 != 'E'.to_int()) ||
         (c1 != 'n'.to_int() && c1 != 'N'.to_int()) ||
         (c2 != 'd'.to_int() && c2 != 'D'.to_int()) {
         return None
       }
       if rest.length() > 3 {
-        let next = rest.code_unit_at(3).to_int()
+        let next = rest[3].to_int()
         if (next >= 'a'.to_int() && next <= 'z'.to_int()) ||
           (next >= 'A'.to_int() && next <= 'Z'.to_int()) ||
           (next >= '0'.to_int() && next <= '9'.to_int()) ||

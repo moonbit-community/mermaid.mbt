@@ -49,7 +49,7 @@ test "LexRule variants match expected lengths across offsets and edge cases" {
   let comment = Matcher(rest => {
     if rest.has_prefix("%%") && !rest.has_prefix("%%{") {
       let mut i = 2
-      while i < rest.length() && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+      while i < rest.length() && rest[i].to_int() != '\n'.to_int() {
         i += 1
       }
       Some(i)
