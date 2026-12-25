@@ -59,7 +59,8 @@ struct Graph[G, N, E] {
 ///|
 /// A graph without nodes. `default_node` labels the nodes that are created
 /// as the end of an edge or as the parent of a node.
-pub fn[G, N, E] Graph::new(
+#alias(new, pending_deprecated="Use `Graph(...)` instead")
+pub fn[G, N, E] Graph::Graph(
   label : G,
   default_node~ : (String) -> N,
   directed~ : Bool = true,

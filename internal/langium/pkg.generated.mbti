@@ -47,6 +47,8 @@ pub(all) suberror ParseError {
 
 // Types and methods
 type Lexer
+#alias(new, pending_deprecated)
+pub fn Lexer::Lexer(String) -> Self
 pub fn Lexer::acc_descr(Self) -> String?
 pub fn Lexer::acc_title(Self) -> String?
 pub fn Lexer::at_end(Self) -> Bool
@@ -54,7 +56,6 @@ pub fn Lexer::eol(Self) -> Bool
 pub fn[T] Lexer::fail(Self, String) -> T raise ParseError
 pub fn Lexer::int(Self) -> Double?
 pub fn Lexer::keyword(Self, String) -> Bool
-pub fn Lexer::new(String) -> Self
 pub fn Lexer::newline(Self) -> Bool
 pub fn Lexer::number(Self, signed? : Bool) -> Double?
 pub fn Lexer::offset(Self) -> Int32
@@ -76,11 +77,12 @@ pub(all) enum TokenPattern {
 }
 
 type TokenStream
+#alias(new, pending_deprecated)
+pub fn TokenStream::TokenStream(Array[Token], Int32) -> Self
 pub fn TokenStream::accept(Self, String) -> Token?
 pub fn TokenStream::at(Self, String) -> Bool
 pub fn TokenStream::expect(Self, String) -> Token raise ParseError
 pub fn[T] TokenStream::fail(Self, String) -> T raise ParseError
-pub fn TokenStream::new(Array[Token], Int32) -> Self
 pub fn TokenStream::peek(Self, ahead? : Int32) -> String
 
 pub(all) struct TokenType {

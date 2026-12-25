@@ -7,7 +7,8 @@ struct LinearScale {
 }
 
 ///|
-pub fn LinearScale::new(
+#alias(new, pending_deprecated="Use `LinearScale(...)` instead")
+pub fn LinearScale::LinearScale(
   domain~ : (Double, Double),
   range~ : (Double, Double),
 ) -> LinearScale {

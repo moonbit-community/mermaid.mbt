@@ -18,7 +18,8 @@ struct Lexer {
 }
 
 ///|
-pub fn Lexer::new(input : String) -> Lexer {
+#alias(new, pending_deprecated="Use `Lexer(...)` instead")
+pub fn Lexer::Lexer(input : String) -> Lexer {
   { input, position: 0, }
 }
 

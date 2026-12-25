@@ -40,7 +40,8 @@ pub(all) struct Options {
 
 ///|
 /// rough.js's defaults.
-pub fn Options::new() -> Options {
+#alias(new, pending_deprecated="Use `Options(...)` instead")
+pub fn Options::Options() -> Options {
   {
     max_randomness_offset: 2.0,
     roughness: 1.0,

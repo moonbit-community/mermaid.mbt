@@ -21,7 +21,8 @@ pub(all) suberror DayjsError {
 
 ///|
 /// `dayjs(date)` for a `Date` (or a time value).
-pub fn Dayjs::new(zone : @jsdate.Zone, time : Double) -> Dayjs {
+#alias(new, pending_deprecated="Use `Dayjs(...)` instead")
+pub fn Dayjs::Dayjs(zone : @jsdate.Zone, time : Double) -> Dayjs {
   { zone, time: @jsdate.time_clip(time), }
 }
 

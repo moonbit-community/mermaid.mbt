@@ -26,7 +26,8 @@ pub struct Element {
 
 ///|
 /// Create a detached element.
-pub fn Element::new(tag : String) -> Element {
+#alias(new, pending_deprecated="Use `Element(...)` instead")
+pub fn Element::Element(tag : String) -> Element {
   {
     tag,
     attributes: [],

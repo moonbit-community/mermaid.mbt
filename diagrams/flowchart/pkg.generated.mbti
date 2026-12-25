@@ -90,6 +90,8 @@ pub struct FlowDb {
   mut title : String
   // private fields
 }
+#alias(new, pending_deprecated)
+pub fn FlowDb::FlowDb(@config.Config) -> Self
 pub fn FlowDb::add_class(Self, String, Array[String]) -> Unit
 pub fn FlowDb::add_link(Self, Array[String], Array[String], @json.Json) -> Unit raise
 pub fn FlowDb::annotate_edge(Self, String, Map[String, @json.Json]?) -> Bool
@@ -103,7 +105,6 @@ pub fn FlowDb::direction(Self) -> String?
 pub fn FlowDb::dump(Self) -> @json.Json
 pub fn FlowDb::is_sub_graph(Self, String) -> Bool
 pub fn FlowDb::lexer_hook(Self, Int32, @jison.Lexer) -> @jison.HookResult
-pub fn FlowDb::new(@config.Config) -> Self
 pub fn FlowDb::sanitize_text(Self, String) -> String
 pub fn FlowDb::set_class(Self, String, String) -> Unit
 pub fn FlowDb::set_click_event(Self, String) -> Unit
@@ -151,7 +152,8 @@ pub(all) struct Vertex {
   mut asset_width : Double?
   mut asset_height : Double?
 }
-pub fn Vertex::new(String, String) -> Self
+#alias(new, pending_deprecated)
+pub fn Vertex::Vertex(String, String) -> Self
 
 // Type aliases
 

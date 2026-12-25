@@ -45,7 +45,8 @@ struct SeededRandom {
 }
 
 ///|
-pub fn SeededRandom::new(seed : UInt32) -> SeededRandom {
+#alias(new, pending_deprecated="Use `SeededRandom(...)` instead")
+pub fn SeededRandom::SeededRandom(seed : UInt32) -> SeededRandom {
   { random: { state: seed, }, }
 }
 

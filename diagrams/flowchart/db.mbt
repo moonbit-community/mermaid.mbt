@@ -102,7 +102,8 @@ pub(all) suberror FlowError {
 
 ///|
 /// An empty database.
-pub fn FlowDb::new(config : @config.Config) -> FlowDb {
+#alias(new, pending_deprecated="Use `FlowDb(...)` instead")
+pub fn FlowDb::FlowDb(config : @config.Config) -> FlowDb {
   {
     config,
     vertex_counter: 0,
@@ -285,7 +286,8 @@ pub fn FlowDb::count_vertex(self : FlowDb) -> Unit {
 
 ///|
 /// A vertex with nothing but its ids.
-pub fn Vertex::new(id : String, dom_id : String) -> Vertex {
+#alias(new, pending_deprecated="Use `Vertex(...)` instead")
+pub fn Vertex::Vertex(id : String, dom_id : String) -> Vertex {
   {
     id,
     dom_id,

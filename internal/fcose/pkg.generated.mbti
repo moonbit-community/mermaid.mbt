@@ -65,7 +65,8 @@ pub(all) enum Relative {
 }
 
 type SeededRandom
-pub fn SeededRandom::new(UInt32) -> Self
+#alias(new, pending_deprecated)
+pub fn SeededRandom::SeededRandom(UInt32) -> Self
 
 pub(all) struct SpectralGraph {
   nodes : Array[SpectralNode]

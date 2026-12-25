@@ -44,8 +44,9 @@ pub(all) struct Options {
   mut fill_line_dash : Array[Double]?
   // private fields
 }
+#alias(new, pending_deprecated)
+pub fn Options::Options() -> Self
 pub fn Options::copy(Self) -> Self
-pub fn Options::new() -> Self
 
 // Type aliases
 

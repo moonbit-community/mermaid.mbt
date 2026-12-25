@@ -42,7 +42,8 @@ pub struct Page {
 /// A page; the defaults describe the one the reference renderings are
 /// made in: headless Chrome's default window on macOS, with the default
 /// body margin and classic scrollbars.
-pub fn Page::new(
+#alias(new, pending_deprecated="Use `Page(...)` instead")
+pub fn Page::Page(
   viewport_width~ : Double = 756.0,
   viewport_height~ : Double = 469.0,
   margin~ : Double = 8.0,
@@ -53,7 +54,8 @@ pub fn Page::new(
 }
 
 ///|
-pub fn Context::new(
+#alias(new, pending_deprecated="Use `Context(...)` instead")
+pub fn Context::Context(
   id : String,
   config : @config.Config,
   svg : @dom.Element,
