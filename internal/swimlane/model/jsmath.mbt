@@ -5,8 +5,8 @@
 pub fn code_unit_less(a : String, b : String) -> Bool {
   let n = a.length().min(b.length())
   for i in 0..<n {
-    let x = a.code_unit_at(i)
-    let y = b.code_unit_at(i)
+    let x = a[i]
+    let y = b[i]
     if x != y {
       return x < y
     }

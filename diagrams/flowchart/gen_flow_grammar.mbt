@@ -40,11 +40,11 @@ fn match_flow_end(rest : StringView) -> Int32? {
     return None
   }
   let n = rest.length()
-  if n > 3 && is_flow_word(rest.code_unit_at(3).to_int()) {
+  if n > 3 && is_flow_word(rest[3].to_int()) {
     return None
   }
   let mut i = 3
-  while i < n && is_flow_es_space(rest.code_unit_at(i).to_int()) {
+  while i < n && is_flow_es_space(rest[i].to_int()) {
     i += 1
   }
   Some(i)
@@ -58,12 +58,12 @@ fn match_flow_link_id(rest : StringView) -> Int32? {
   let mut i = 0
   let mut best = -1
   while i < n {
-    let c = rest.code_unit_at(i).to_int()
+    let c = rest[i].to_int()
     if is_flow_es_space(c) || c == '"'.to_int() {
       break
     }
     if c == '@'.to_int() && i > 0 && i + 1 < n {
-      let next = rest.code_unit_at(i + 1).to_int()
+      let next = rest[i + 1].to_int()
       if next != '{'.to_int() && next != '"'.to_int() {
         best = i + 1
       }
@@ -84,9 +84,9 @@ fn match_flow_not_double_dash(rest : StringView) -> Int32? {
   if n == 0 {
     return None
   }
-  let c0 = rest.code_unit_at(0).to_int()
+  let c0 = rest[0].to_int()
   if c0 == '-'.to_int() {
-    if n > 1 && rest.code_unit_at(1).to_int() == '-'.to_int() {
+    if n > 1 && rest[1].to_int() == '-'.to_int() {
       None
     } else {
       Some(1)
@@ -94,8 +94,8 @@ fn match_flow_not_double_dash(rest : StringView) -> Int32? {
   } else if c0 >= 0xd800 &&
     c0 <= 0xdbff &&
     n > 1 &&
-    rest.code_unit_at(1).to_int() >= 0xdc00 &&
-    rest.code_unit_at(1).to_int() <= 0xdfff {
+    rest[1].to_int() >= 0xdc00 &&
+    rest[1].to_int() <= 0xdfff {
     Some(2)
   } else {
     Some(1)
@@ -109,9 +109,9 @@ fn match_flow_slash_or_text(rest : StringView) -> Int32? {
   if n == 0 {
     return None
   }
-  let c0 = rest.code_unit_at(0).to_int()
+  let c0 = rest[0].to_int()
   if c0 == '/'.to_int() || c0 == '\\'.to_int() {
-    if n > 1 && rest.code_unit_at(1).to_int() == ']'.to_int() {
+    if n > 1 && rest[1].to_int() == ']'.to_int() {
       None
     } else {
       Some(1)
@@ -119,7 +119,7 @@ fn match_flow_slash_or_text(rest : StringView) -> Int32? {
   } else {
     let mut i = 0
     while i < n {
-      let c = rest.code_unit_at(i).to_int()
+      let c = rest[i].to_int()
       if c == '\\'.to_int() ||
         c == '['.to_int() ||
         c == ']'.to_int() ||
@@ -168,11 +168,11 @@ fn match_flow_alpha(rest : StringView) -> Int32? {
   let n = rest.length()
   let mut i = 0
   while i < n {
-    let c = rest.code_unit_at(i).to_int()
+    let c = rest[i].to_int()
     if is_flow_alpha_char(c) {
       i += 1
     } else if c == '-'.to_int() && i + 1 < n {
-      let next = rest.code_unit_at(i + 1).to_int()
+      let next = rest[i + 1].to_int()
       if next != '>'.to_int() && next != '-'.to_int() && next != '.'.to_int() {
         i += 1
       } else {

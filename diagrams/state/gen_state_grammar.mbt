@@ -46,20 +46,20 @@ fn match_state_end_note(rest : StringView) -> Int32? {
   let n = rest.length()
   let mut i = 0
   while i < n {
-    if rest.code_unit_at(i).to_int() == '\n'.to_int() {
+    if rest[i].to_int() == '\n'.to_int() {
       let mut j = i + 1
-      while j < n && is_es_space(rest.code_unit_at(j).to_int()) {
+      while j < n && is_es_space(rest[j].to_int()) {
         j += 1
       }
       if j + 8 <= n {
-        let c0 = rest.code_unit_at(j).to_int()
-        let c1 = rest.code_unit_at(j + 1).to_int()
-        let c2 = rest.code_unit_at(j + 2).to_int()
-        let c3 = rest.code_unit_at(j + 3).to_int()
-        let c4 = rest.code_unit_at(j + 4).to_int()
-        let c5 = rest.code_unit_at(j + 5).to_int()
-        let c6 = rest.code_unit_at(j + 6).to_int()
-        let c7 = rest.code_unit_at(j + 7).to_int()
+        let c0 = rest[j].to_int()
+        let c1 = rest[j + 1].to_int()
+        let c2 = rest[j + 2].to_int()
+        let c3 = rest[j + 3].to_int()
+        let c4 = rest[j + 4].to_int()
+        let c5 = rest[j + 5].to_int()
+        let c6 = rest[j + 6].to_int()
+        let c7 = rest[j + 7].to_int()
         if (c0 == 'e'.to_int() || c0 == 'E'.to_int()) &&
           (c1 == 'n'.to_int() || c1 == 'N'.to_int()) &&
           (c2 == 'd'.to_int() || c2 == 'D'.to_int()) &&
@@ -69,7 +69,7 @@ fn match_state_end_note(rest : StringView) -> Int32? {
           (c6 == 't'.to_int() || c6 == 'T'.to_int()) &&
           (c7 == 'e'.to_int() || c7 == 'E'.to_int()) {
           let end = j + 8
-          if end == n || !is_ascii_word(rest.code_unit_at(end).to_int()) {
+          if end == n || !is_ascii_word(rest[end].to_int()) {
             return Some(end)
           }
         }
@@ -332,11 +332,11 @@ let statediagram_grammar : @jison.Grammar = @jison.Grammar::from_rules(
       if !rest.has_prefix("%%") {
         return None
       }
-      if rest.length() > 2 && rest.code_unit_at(2).to_int() == '{'.to_int() {
+      if rest.length() > 2 && rest[2].to_int() == '{'.to_int() {
         return None
       }
       let mut i = 2
-      while i < rest.length() && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+      while i < rest.length() && rest[i].to_int() != '\n'.to_int() {
         i += 1
       }
       Some(i)

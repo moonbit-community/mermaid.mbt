@@ -34,12 +34,12 @@ fn is_seq_stop_a(c : Int32) -> Bool {
 /// `-x|--x|-\)|--\)|-\|\\|-\\|-\/|-\/\/|-\|\/|\/\|-|\\\|-|\/\/-|\\\\-|\/\|-|--\|\\|--|\(\)`.
 fn is_seq_actor_forbidden(rest : StringView, pos : Int32) -> Bool {
   let n = rest.length()
-  let c0 = rest.code_unit_at(pos).to_int()
+  let c0 = rest[pos].to_int()
   if c0 == '-'.to_int() {
     if pos + 1 >= n {
       return false
     }
-    let c1 = rest.code_unit_at(pos + 1).to_int()
+    let c1 = rest[pos + 1].to_int()
     if c1 == 'x'.to_int() ||
       c1 == 'X'.to_int() ||
       c1 == ')'.to_int() ||
@@ -49,26 +49,26 @@ fn is_seq_actor_forbidden(rest : StringView, pos : Int32) -> Bool {
       return true
     }
     if c1 == '|'.to_int() && pos + 2 < n {
-      let c2 = rest.code_unit_at(pos + 2).to_int()
+      let c2 = rest[pos + 2].to_int()
       return c2 == '\\'.to_int() || c2 == '/'.to_int()
     }
     false
   } else if c0 == '/'.to_int() {
     pos + 2 < n &&
     (
-      rest.code_unit_at(pos + 1).to_int() == '|'.to_int() ||
-      rest.code_unit_at(pos + 1).to_int() == '/'.to_int()
+      rest[pos + 1].to_int() == '|'.to_int() ||
+      rest[pos + 1].to_int() == '/'.to_int()
     ) &&
-    rest.code_unit_at(pos + 2).to_int() == '-'.to_int()
+    rest[pos + 2].to_int() == '-'.to_int()
   } else if c0 == '\\'.to_int() {
     pos + 2 < n &&
     (
-      rest.code_unit_at(pos + 1).to_int() == '|'.to_int() ||
-      rest.code_unit_at(pos + 1).to_int() == '\\'.to_int()
+      rest[pos + 1].to_int() == '|'.to_int() ||
+      rest[pos + 1].to_int() == '\\'.to_int()
     ) &&
-    rest.code_unit_at(pos + 2).to_int() == '-'.to_int()
+    rest[pos + 2].to_int() == '-'.to_int()
   } else if c0 == '('.to_int() {
-    pos + 1 < n && rest.code_unit_at(pos + 1).to_int() == ')'.to_int()
+    pos + 1 < n && rest[pos + 1].to_int() == ')'.to_int()
   } else {
     false
   }
@@ -80,7 +80,7 @@ fn is_seq_actor_forbidden(rest : StringView, pos : Int32) -> Bool {
 fn match_seq_actor(rest : StringView) -> Int32? {
   let n = rest.length()
   let mut pos = 0
-  while pos < n && !is_seq_stop_a(rest.code_unit_at(pos).to_int()) {
+  while pos < n && !is_seq_stop_a(rest[pos].to_int()) {
     pos += 1
   }
   if pos == 0 {
@@ -91,11 +91,11 @@ fn match_seq_actor(rest : StringView) -> Int32? {
       break
     }
     let mut j = pos
-    while j < n && rest.code_unit_at(j).to_int() == '-'.to_int() {
+    while j < n && rest[j].to_int() == '-'.to_int() {
       j += 1
     }
     let mut k = j
-    while k < n && !is_seq_stop_c(rest.code_unit_at(k).to_int()) {
+    while k < n && !is_seq_stop_c(rest[k].to_int()) {
       k += 1
     }
     if k == j {
@@ -114,7 +114,7 @@ fn match_seq_id_until_end(rest : StringView) -> Int32? {
   let mut end = 0
   let mut last_hash = -1
   while end < n {
-    let c = rest.code_unit_at(end).to_int()
+    let c = rest[end].to_int()
     if c == '<'.to_int() ||
       c == '>'.to_int() ||
       c == ':'.to_int() ||
@@ -135,7 +135,7 @@ fn match_seq_id_until_end(rest : StringView) -> Int32? {
   if end == n {
     return Some(end)
   }
-  let stop = rest.code_unit_at(end).to_int()
+  let stop = rest[end].to_int()
   if stop == '\n'.to_int() || stop == ';'.to_int() {
     Some(end)
   } else if last_hash > 0 {
@@ -590,14 +590,14 @@ let sequencediagram_grammar : @jison.Grammar = @jison.Grammar::from_rules(
     @jison.Regex(re"^#[^\n]*"),
     // ^(?:%(?!\{)[^\n]*) (i)
     @jison.Matcher(rest => {
-      if rest.length() == 0 || rest.code_unit_at(0).to_int() != '%'.to_int() {
+      if rest.length() == 0 || rest[0].to_int() != '%'.to_int() {
         return None
       }
-      if rest.length() > 1 && rest.code_unit_at(1).to_int() == '{'.to_int() {
+      if rest.length() > 1 && rest[1].to_int() == '{'.to_int() {
         return None
       }
       let mut i = 1
-      while i < rest.length() && rest.code_unit_at(i).to_int() != '\n'.to_int() {
+      while i < rest.length() && rest[i].to_int() != '\n'.to_int() {
         i += 1
       }
       Some(i)

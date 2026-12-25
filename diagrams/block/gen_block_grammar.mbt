@@ -160,7 +160,7 @@ let block_grammar : @jison.Grammar = @jison.Grammar::from_rules(
         return None
       }
       if rest.length() > 3 {
-        let next = rest.code_unit_at(3).to_int()
+        let next = rest[3].to_int()
         if (next >= 'a'.to_int() && next <= 'z'.to_int()) ||
           (next >= 'A'.to_int() && next <= 'Z'.to_int()) ||
           (next >= '0'.to_int() && next <= '9'.to_int()) ||

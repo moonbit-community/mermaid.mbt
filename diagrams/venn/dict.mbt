@@ -39,7 +39,7 @@ fn array_index(key : String) -> Double? {
   if key == "" || key.length() > 10 {
     return None
   }
-  if key.length() > 1 && key.code_unit_at(0) == '0' {
+  if key.length() > 1 && key[0] == '0' {
     return None
   }
   let mut value = 0.0

@@ -61,8 +61,7 @@ fn has_prefix_ci(rest : StringView, target : String) -> Bool {
     return false
   }
   for i in 0..<len {
-    if to_ascii_lower(rest.code_unit_at(i).to_int()) !=
-      to_ascii_lower(target.code_unit_at(i).to_int()) {
+    if to_ascii_lower(rest[i].to_int()) != to_ascii_lower(target[i].to_int()) {
       return false
     }
   }
@@ -73,9 +72,8 @@ fn has_prefix_ci(rest : StringView, target : String) -> Bool {
 /// ECMAScript `\b` word boundary at UTF-16 offset `len` within `rest`
 /// (treating offset 0 of `rest` as start-of-input, matching `match_prefix`).
 fn word_boundary_after(rest : StringView, len : Int32) -> Bool {
-  let prev = len > 0 && is_word_unit(rest.code_unit_at(len - 1).to_int())
-  let next = len < rest.length() &&
-    is_word_unit(rest.code_unit_at(len).to_int())
+  let prev = len > 0 && is_word_unit(rest[len - 1].to_int())
+  let next = len < rest.length() && is_word_unit(rest[len].to_int())
   prev != next
 }
 

@@ -16,7 +16,7 @@ let primary_order : String = "\t\n\u{0B}\u{0C}\r _-,;:!?.'\"()[]{}@*/\\&#%`^+<=>
 let primary_weights : FixedArray[Int32] = {
   let weights = FixedArray::make(128, 0)
   for i in 0..<primary_order.length() {
-    weights[primary_order.code_unit_at(i).to_int()] = i + 1
+    weights[primary_order[i].to_int()] = i + 1
   }
   for c in 65..<=90 {
     weights[c] = weights[c + 32]
@@ -29,7 +29,7 @@ let primary_weights : FixedArray[Int32] = {
 /// and DEL.
 pub fn collatable(s : String) -> Bool {
   for i in 0..<s.length() {
-    let c = s.code_unit_at(i).to_int()
+    let c = s[i].to_int()
     if c == 0 || c >= 127 {
       return false
     }
@@ -42,7 +42,7 @@ fn collation_keys(s : String) -> (Array[Int32], Array[Int32]) {
   let primary = []
   let tertiary = []
   for i in 0..<s.length() {
-    let c = s.code_unit_at(i).to_int()
+    let c = s[i].to_int()
     let weight = if c < 128 { primary_weights[c] } else { 0 }
     if weight == 0 {
       continue

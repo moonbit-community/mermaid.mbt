@@ -97,8 +97,8 @@ fn normalize_text(text : String) -> String {
 fn compare_code_units(a : String, b : String) -> Int32 {
   let n = a.length().min(b.length())
   for i in 0..<n {
-    let x = a.code_unit_at(i).to_int()
-    let y = b.code_unit_at(i).to_int()
+    let x = a[i].to_int()
+    let y = b[i].to_int()
     if x != y {
       return x - y
     }
