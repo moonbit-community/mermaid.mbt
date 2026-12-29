@@ -1,0 +1,173 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/path",
+}
+----
+
+// Build the playground into a static site:
+//   moon run playground/build.mbtx [out-dir]
+// With esbuild on the PATH (as in CI) the module is minified.
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+async fn copy_tree(src : String, dst : String) -> Unit {
+  @fs.mkdir(dst, recursive=true, allow_existing=true)
+  let entries = @fs.readdir(src, sort=true)
+  for entry in entries {
+    let src_path = "\{src}/\{entry}"
+    let dst_path = "\{dst}/\{entry}"
+    match @fs.kind(src_path) {
+      Directory => copy_tree(src_path, dst_path)
+      _ => {
+        let data = @fs.read_binary(src_path)
+        @fs.write_binary(dst_path, data)
+      }
+    }
+  }
+}
+
+///|
+async fn total_size(dir : String) -> Int64 {
+  let mut total : Int64 = 0L
+  @fs.walk(dir, async fn(cur_dir, entries) {
+    for entry in entries {
+      let full = "\{cur_dir}/\{entry}"
+      match @fs.kind(full) {
+        Regular => total += @fs.file_size(full)
+        _ => ()
+      }
+    }
+  })
+  total
+}
+
+///|
+fn format_size(bytes : Int64) -> String {
+  if bytes >= 1048576L {
+    let tenths = (bytes * 10L + 524288L) / 1048576L
+    "\{tenths / 10L}.\{tenths % 10L}M"
+  } else if bytes >= 1024L {
+    let kb = (bytes + 512L) / 1024L
+    "\{kb}K"
+  } else {
+    "\{bytes}B"
+  }
+}
+
+///|
+async fn has_esbuild() -> Bool {
+  try {
+    let res = @process.run(
+      "esbuild",
+      ["--version"],
+      stdout=Discard,
+      stderr=Discard,
+      accepted_exit_code=_ => true,
+    )
+    res.exit_code == 0
+  } catch {
+    _ => false
+  }
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "-h" || args[1] == "--help") {
+    println("Usage: moon run playground/build.mbtx [out-dir]")
+    println(
+      "Build the playground into a static site (default: _build/playground-site).",
+    )
+    return
+  }
+  let out = if args.length() > 1 { args[1] } else { "_build/playground-site" }
+  let root = find_repo_root()
+  let build_res = @process.run(
+    "moon",
+    ["build", "--target", "js", "--release", "playground"],
+    cwd=root,
+    stdout=Inherit,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if build_res.exit_code != 0 {
+    @env.exit(build_res.exit_code)
+  }
+
+  let build_dir = "\{root}/_build/js/release/build"
+  let matches : Array[String] = []
+  if @fs.exists(build_dir) {
+    @fs.walk(build_dir, fn(cur_dir, entries) {
+      for entry in entries {
+        if entry == "playground.js" &&
+          (
+            cur_dir.has_suffix("/playground") ||
+            cur_dir.contains("/playground/")
+          ) {
+          matches.push("\{cur_dir}/\{entry}")
+        }
+      }
+    })
+  }
+  matches.sort()
+  if matches.is_empty() {
+    @stdio.stderr.text.write("playground.js not built\n")
+    @env.exit(1)
+  }
+  let js_path = matches[0]
+  let out_path = if @path.Path(out).is_absolute() {
+    out
+  } else {
+    "\{root}/\{out}"
+  }
+
+  @fs.remove(out_path, recursive=true, allow_missing=true)
+  @fs.mkdir(out_path, recursive=true, allow_existing=true)
+  copy_tree("\{root}/playground/web", out_path)
+
+  let out_js = "\{out_path}/mermaid-port.js"
+  if has_esbuild() {
+    let esbuild_res = @process.run(
+      "esbuild",
+      [
+        js_path,
+        "--minify",
+        "--format=esm",
+        "--outfile=\{out_js}",
+        "--log-level=warning",
+      ],
+      cwd=root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    )
+    if esbuild_res.exit_code != 0 {
+      @env.exit(esbuild_res.exit_code)
+    }
+  } else {
+    @fs.write_binary(out_js, @fs.read_binary(js_path))
+  }
+
+  @fs.write_text("\{out_path}/.nojekyll", "")
+  let size = format_size(total_size(out_path))
+  println("built \{out} (\{size})")
+}

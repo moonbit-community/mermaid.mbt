@@ -1,0 +1,760 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+// Turn one of mermaid's jison parsers into MoonBit tables.
+//
+// `scripts/extract_jison.js` reads the generated parser out of the mermaid
+// bundle; this script writes its LALR table, productions and lexer rules as a
+// `@jison.Grammar` value.
+//
+// Usage: moon run scripts/gen_jison.mbtx <grammar> <output.mbt>
+//          [--ident NAME] [--actions FILE]
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+fn to_hex(n : Int32) -> String {
+  if n == 0 {
+    return "0"
+  }
+  let digits = "0123456789abcdef"
+  let rev : Array[Char] = []
+  let mut v = n
+  while v > 0 {
+    let idx = v % 16
+    rev.push(digits[idx].to_int().unsafe_to_char())
+    v = v / 16
+  }
+  let buf = StringBuilder()
+  for i = rev.length() - 1; i >= 0; i = i - 1 {
+    buf.write_char(rev[i])
+  }
+  buf.to_string()
+}
+
+///|
+fn mbt_string(text : String) -> String {
+  let buf = StringBuilder()
+  buf.write_char('"')
+  for ch in text {
+    match ch {
+      '\\' => buf.write_string("\\\\")
+      '"' => buf.write_string("\\\"")
+      '\n' => buf.write_string("\\n")
+      '\r' => buf.write_string("\\r")
+      '\t' => buf.write_string("\\t")
+      _ => {
+        let code = ch.to_int()
+        if code < 0x20 || code == 0x7F {
+          buf.write_string("\\u{\{to_hex(code)}}")
+        } else {
+          buf.write_char(ch)
+        }
+      }
+    }
+  }
+  buf.write_char('"')
+  buf.to_string()
+}
+
+///|
+fn is_ascii_ws(ch : Char) -> Bool {
+  ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n'
+}
+
+///|
+fn is_digit(ch : Char) -> Bool {
+  ch >= '0' && ch <= '9'
+}
+
+///|
+fn is_word_char(ch : Char) -> Bool {
+  (ch >= 'a' && ch <= 'z') ||
+  (ch >= 'A' && ch <= 'Z') ||
+  (ch >= '0' && ch <= '9') ||
+  ch == '_'
+}
+
+///|
+fn parse_case_header(line : String) -> (Int32, String)? {
+  let trimmed = line.trim_start()
+  if !trimmed.has_prefix("case ") {
+    return None
+  }
+  let rest = trimmed[5:]
+  let mut pos = 0
+  while pos < rest.length() {
+    let ch = rest[pos].to_int().unsafe_to_char()
+    if !is_digit(ch) {
+      break
+    }
+    pos += 1
+  }
+  if pos == 0 || pos >= rest.length() || rest[pos] != ':' {
+    return None
+  }
+  let num_str = rest[:pos].to_owned()
+  let num = @string.parse_int(num_str) catch { _ => return None }
+  Some((num, rest[pos + 1:].to_owned()))
+}
+
+///|
+fn split_cases(action : String) -> Map[Int32, String] {
+  let start = match action.find("switch") {
+    Some(idx) => idx
+    None => 0
+  }
+  let body = action[start:].to_owned()
+  let lines : Array[String] = []
+  for line in body.split("\n") {
+    lines.push(line.to_owned())
+  }
+  let raw_labels : Array[Int32] = []
+  let raw_texts : Array[StringBuilder] = []
+  let mut active = false
+  for idx, line in lines {
+    if idx > 0 {
+      match parse_case_header(line) {
+        Some((num, after)) => {
+          raw_labels.push(num)
+          let sb = StringBuilder()
+          sb.write_string(after)
+          raw_texts.push(sb)
+          active = true
+          continue
+        }
+        None => ()
+      }
+    }
+    if active {
+      let cur = raw_texts[raw_texts.length() - 1]
+      cur.write_char('\n')
+      cur.write_string(line)
+    }
+  }
+  let cases : Map[Int32, String] = Map([])
+  let pending : Array[Int32] = []
+  for i in 0..<raw_labels.length() {
+    let number = raw_labels[i]
+    let text = raw_texts[i].to_string()
+    pending.push(number)
+    if !text.trim().is_empty() {
+      for label in pending {
+        cases[label] = text
+      }
+      pending.clear()
+    }
+  }
+  cases
+}
+
+///|
+fn statements(body : String) -> Array[String] {
+  let out : Array[String] = []
+  let mut depth = 0
+  let mut current = StringBuilder()
+  let mut quote : Char? = None
+  let mut prev_char : Char = '\u{0}'
+  for ch in body {
+    current.write_char(ch)
+    match quote {
+      Some(q) => {
+        if ch == q && prev_char != '\\' {
+          quote = None
+        }
+        prev_char = ch
+        continue
+      }
+      None => ()
+    }
+    if ch == '"' || ch == '\'' || ch == '`' {
+      quote = Some(ch)
+    } else if ch == '(' || ch == '{' || ch == '[' {
+      depth += 1
+    } else if ch == ')' || ch == '}' || ch == ']' {
+      depth -= 1
+      if depth == 0 && ch == '}' {
+        let s = current.to_string().trim().to_owned()
+        if !s.is_empty() && s != ";" {
+          out.push(s)
+        }
+        current = StringBuilder()
+      }
+    } else if ch == ';' && depth == 0 {
+      let s = current.to_string().trim().to_owned()
+      if !s.is_empty() && s != ";" {
+        out.push(s)
+      }
+      current = StringBuilder()
+    }
+    prev_char = ch
+  }
+  let tail = current.to_string().trim().to_owned()
+  if !tail.is_empty() && tail != ";" {
+    out.push(tail)
+  }
+  out
+}
+
+///|
+fn strip_trailing_semicolons(s : String) -> String {
+  let mut end = s.length()
+  while end > 0 && s[end - 1] == ';' {
+    end -= 1
+  }
+  s[:end].trim().to_owned()
+}
+
+///|
+fn collapse_ws(s : String) -> String {
+  let buf = StringBuilder()
+  let mut in_ws = false
+  for ch in s {
+    if is_ascii_ws(ch) {
+      if !in_ws {
+        buf.write_char(' ')
+        in_ws = true
+      }
+    } else {
+      buf.write_char(ch)
+      in_ws = false
+    }
+  }
+  buf.to_string()
+}
+
+///|
+fn match_quoted_arg(s : String, prefix : String) -> String? {
+  if !s.has_prefix(prefix) || !s.has_suffix("\")") {
+    return None
+  }
+  let inner = s[prefix.length():s.length() - 2]
+  if inner.contains("\"") {
+    return None
+  }
+  Some(inner.to_owned())
+}
+
+///|
+fn match_return_digits(s : String) -> Int32? {
+  if !s.has_prefix("return ") {
+    return None
+  }
+  let rest = s[7:]
+  if rest.is_empty() {
+    return None
+  }
+  for ch in rest {
+    if !is_digit(ch) {
+      return None
+    }
+  }
+  Some(@string.parse_int(rest)) catch {
+    _ => None
+  }
+}
+
+///|
+fn match_return_quoted(s : String) -> String? {
+  if !s.has_prefix("return ") {
+    return None
+  }
+  let rest = s[7:]
+  if rest.length() < 2 {
+    return None
+  }
+  let first = rest[0]
+  let last = rest[rest.length() - 1]
+  if (first == '"' && last == '"') || (first == '\'' && last == '\'') {
+    let inner = rest[1:rest.length() - 1]
+    let q = first.to_int().unsafe_to_char().to_string()
+    if !inner.contains(q) {
+      return Some(inner.to_owned())
+    }
+  }
+  None
+}
+
+///|
+fn match_if_block(bare : String) -> (String, String)? {
+  if !bare.has_prefix("if (") || !bare.has_suffix("}") {
+    return None
+  }
+  // Find matching ") {" using greedy match of condition like Python `if \((.*)\) \{\s*(.*?);?\s*\}`
+  // Specifically, locate the last ") {" or find ") {" before the inner block.
+  let open_brace = match bare.rev_find(") {") {
+    Some(idx) => idx
+    None => return None
+  }
+  let test_expr = bare[4:open_brace].to_owned()
+  let inner_raw = bare[open_brace + 3:bare.length() - 1].trim().to_owned()
+  let inner = if inner_raw.has_suffix(";") {
+    inner_raw[:inner_raw.length() - 1].trim().to_owned()
+  } else {
+    inner_raw
+  }
+  Some((test_expr, inner))
+}
+
+///|
+struct LexActions {
+  token_names : Array[String]
+  customs : Array[String]
+}
+
+///|
+fn LexActions::custom(self : LexActions, javascript : String) -> String {
+  self.customs.push(javascript)
+  "Custom(\{self.customs.length() - 1})"
+}
+
+///|
+fn LexActions::simple(self : LexActions, statement : String) -> String? {
+  let stmt = strip_trailing_semicolons(statement)
+  if match_quoted_arg(stmt, "this.begin(\"") is Some(arg) {
+    return Some("Push(\{mbt_string(arg)})")
+  }
+  if match_quoted_arg(stmt, "this.pushState(\"") is Some(arg) {
+    return Some("Push(\{mbt_string(arg)})")
+  }
+  if stmt == "this.popState()" {
+    return Some("Pop")
+  }
+  if match_return_digits(stmt) is Some(num) {
+    if num >= 0 && num < self.token_names.length() {
+      return Some("Return(\{mbt_string(self.token_names[num])})")
+    }
+  }
+  if match_return_quoted(stmt) is Some(tok) {
+    return Some("Return(\{mbt_string(tok)})")
+  }
+  None
+}
+
+///|
+fn LexActions::translate(self : LexActions, body : String) -> Array[String] {
+  let ops : Array[String] = []
+  for statement in statements(body) {
+    let bare = strip_trailing_semicolons(statement)
+    if bare == "break" || bare.has_prefix("yy.getLogger()") {
+      continue
+    }
+    match self.simple(statement) {
+      Some(op) => {
+        ops.push(op)
+        if op.has_prefix("Return") {
+          break
+        }
+        continue
+      }
+      None => ()
+    }
+    match match_if_block(bare) {
+      Some((test_expr, inner_stmt)) =>
+        match self.simple(inner_stmt) {
+          Some(inner_op) => {
+            ops.push(self.custom("if (\{test_expr})  // SkipNext when false"))
+            ops.push(inner_op)
+            continue
+          }
+          None => ()
+        }
+      None => ()
+    }
+    ops.push(self.custom(collapse_ws(bare)))
+  }
+  ops
+}
+
+///|
+fn format_ints(values : Array[Int32]) -> String {
+  let rows : Array[String] = []
+  let mut i = 0
+  while i < values.length() {
+    let end = if i + 24 < values.length() { i + 24 } else { values.length() }
+    let parts : Array[String] = []
+    for j in i..<end {
+      parts.push(values[j].to_string())
+    }
+    let joined = parts.join(", ")
+    rows.push("    \{joined},")
+    i = end
+  }
+  rows.join("\n")
+}
+
+///|
+fn sanitize_ident(grammar : String) -> String {
+  let buf = StringBuilder()
+  for ch in grammar {
+    if is_word_char(ch) {
+      if ch >= 'A' && ch <= 'Z' {
+        buf.write_char((ch.to_int() + 32).unsafe_to_char())
+      } else {
+        buf.write_char(ch)
+      }
+    } else {
+      buf.write_char('_')
+    }
+  }
+  buf.write_string("_grammar")
+  buf.to_string()
+}
+
+///|
+fn generate(grammar : Map[String, Json], ident : String) -> String {
+  let symbols = match grammar.get("symbols") {
+    Some(Object(m)) => m
+    _ => Map([])
+  }
+  let mut max_sym = -1
+  for _, v in symbols {
+    if v is Number(n, ..) {
+      let idx = n.to_int()
+      if idx > max_sym {
+        max_sym = idx
+      }
+    }
+  }
+  let count = max_sym + 1
+  let names : Array[String] = Array::make(count, "")
+  for name, v in symbols {
+    if v is Number(n, ..) {
+      let idx = n.to_int()
+      if idx >= 0 && idx < count {
+        names[idx] = name
+      }
+    }
+  }
+  let terminals_obj = match grammar.get("terminals") {
+    Some(Object(m)) => m
+    _ => Map([])
+  }
+  let terminals : Array[Int32] = []
+  for k, v in terminals_obj {
+    let num = @string.parse_int(k) catch { _ => continue }
+    terminals.push(num)
+    if v is String(name) && num >= 0 && num < count {
+      names[num] = name
+    }
+  }
+  terminals.sort()
+
+  let productions : Array[Int32] = []
+  if grammar.get("productions") is Some(Array(prods)) {
+    for prod in prods {
+      match prod {
+        Array(pair) =>
+          for item in pair {
+            if item is Number(n, ..) {
+              productions.push(n.to_int())
+            }
+          }
+        _ => {
+          productions.push(0)
+          productions.push(0)
+        }
+      }
+    }
+  }
+
+  let table : Array[Int32] = []
+  if grammar.get("table") is Some(Array(states)) {
+    for state in states {
+      if state is Object(state_obj) {
+        let cells : Array[(Int32, Json)] = []
+        for sym_str, action in state_obj {
+          let sym = @string.parse_int(sym_str) catch { _ => continue }
+          cells.push((sym, action))
+        }
+        cells.sort_by(fn(a, b) { a.0.compare(b.0) })
+        table.push(cells.length())
+        for cell in cells {
+          let (sym, action) = cell
+          match action {
+            Array(arr) => {
+              let a0 = if arr.length() > 0 && arr[0] is Number(n, ..) {
+                n.to_int()
+              } else {
+                0
+              }
+              let a1 = if arr.length() > 1 && arr[1] is Number(n, ..) {
+                n.to_int()
+              } else {
+                0
+              }
+              table.push(sym)
+              table.push(a0)
+              table.push(a1)
+            }
+            Number(n, ..) => {
+              table.push(sym)
+              table.push(0)
+              table.push(n.to_int())
+            }
+            _ => {
+              table.push(sym)
+              table.push(0)
+              table.push(0)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let defaults : Array[Int32] = []
+  if grammar.get("defaultActions") is Some(Object(def_obj)) {
+    let entries : Array[(Int32, Int32)] = []
+    for state_str, action in def_obj {
+      let state_num = @string.parse_int(state_str) catch { _ => continue }
+      if action is Array(arr) && arr.length() > 1 && arr[1] is Number(n, ..) {
+        entries.push((state_num, n.to_int()))
+      }
+    }
+    entries.sort_by(fn(a, b) { a.0.compare(b.0) })
+    for entry in entries {
+      defaults.push(entry.0)
+      defaults.push(entry.1)
+    }
+  }
+
+  let lexer = match grammar.get("lexer") {
+    Some(Object(m)) => m
+    _ => Map([])
+  }
+  let lexer_rules = match lexer.get("rules") {
+    Some(Array(r)) => r
+    _ => []
+  }
+  let lexer_action = match lexer.get("action") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  let actions : LexActions = { token_names: names, customs: [], }
+  let cases = split_cases(lexer_action)
+  let lex_ops : Array[Array[String]] = []
+  for idx in 0..<lexer_rules.length() {
+    let case_body = cases.get(idx).unwrap_or("")
+    lex_ops.push(actions.translate(case_body))
+  }
+
+  let gname = match grammar.get("name") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  let lines : Array[String] = [
+    "// Generated by scripts/gen_jison.mbtx from mermaid's \{gname}.jison.",
+    "// Do not edit by hand.",
+  ]
+  if !actions.customs.is_empty() {
+    lines.push("//")
+    lines.push("// Custom lexer hooks, with the JavaScript they stand for:")
+    for idx, js in actions.customs {
+      lines.push("//   \{idx}: \{js}")
+    }
+  }
+  lines.push("")
+  lines.push("///|")
+  lines.push("let \{ident} : @jison.Grammar = @jison.Grammar::new(")
+  lines.push("  symbols=[")
+  for name in names {
+    lines.push("    \{mbt_string(name)},")
+  }
+  lines.push("  ],")
+  lines.push("  terminals=[")
+  lines.push(format_ints(terminals))
+  lines.push("  ],")
+  lines.push("  productions=[")
+  lines.push(format_ints(productions))
+  lines.push("  ],")
+  lines.push("  table=[")
+  lines.push(format_ints(table))
+  lines.push("  ],")
+  lines.push("  default_actions=[")
+  lines.push(format_ints(defaults))
+  lines.push("  ],")
+  lines.push("  rules=[")
+  for rule in lexer_rules {
+    if rule is Object(r) {
+      let src = match r.get("source") {
+        Some(String(s)) => s
+        _ => ""
+      }
+      let flags = match r.get("flags") {
+        Some(String(s)) => s
+        _ => ""
+      }
+      lines.push("    (\{mbt_string(src)}, \{mbt_string(flags)}),")
+    }
+  }
+  lines.push("  ],")
+  lines.push("  conditions={")
+  if lexer.get("conditions") is Some(Object(conds)) {
+    for cname, cond_json in conds {
+      if cond_json is Object(cond) && cond.get("rules") is Some(Array(crules)) {
+        let nums : Array[String] = []
+        for r in crules {
+          if r is Number(n, ..) {
+            nums.push(n.to_int().to_string())
+          }
+        }
+        let joined_nums = nums.join(", ")
+        lines.push("    \{mbt_string(cname)}: [\{joined_nums}],")
+      }
+    }
+  }
+  lines.push("  },")
+  lines.push("  lex_ops=[")
+  for ops in lex_ops {
+    let joined_ops = ops.join(", ")
+    lines.push("    [\{joined_ops}],")
+  }
+  lines.push("  ],")
+  let flex = match lexer.get("options") {
+    Some(Object(opts)) =>
+      match opts.get("flex") {
+        Some(True) => true
+        _ => false
+      }
+    _ => false
+  }
+  let flex_str = if flex { "true" } else { "false" }
+  lines.push("  flex=\{flex_str},")
+  lines.push(")")
+  lines.push("")
+  lines.join("\n")
+}
+
+///|
+fn print_usage() -> Unit {
+  println(
+    "Usage: moon run scripts/gen_jison.mbtx <grammar> <output.mbt> [--ident NAME] [--actions FILE]",
+  )
+  println("Turn one of mermaid's jison parsers into MoonBit tables.")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let positional : Array[String] = []
+  let mut ident_opt : String? = None
+  let mut actions_opt : String? = None
+  let mut i = 1
+  while i < args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_usage()
+      return
+    } else if arg == "--ident" {
+      if i + 1 >= args.length() {
+        @stdio.stderr.text.write("error: --ident requires a value\n")
+        @env.exit(2)
+      }
+      ident_opt = Some(args[i + 1])
+      i += 2
+    } else if arg.has_prefix("--ident=") {
+      ident_opt = Some(arg[8:].to_owned())
+      i += 1
+    } else if arg == "--actions" {
+      if i + 1 >= args.length() {
+        @stdio.stderr.text.write("error: --actions requires a value\n")
+        @env.exit(2)
+      }
+      actions_opt = Some(args[i + 1])
+      i += 2
+    } else if arg.has_prefix("--actions=") {
+      actions_opt = Some(arg[10:].to_owned())
+      i += 1
+    } else if arg.has_prefix("-") {
+      @stdio.stderr.text.write("error: unknown option \{arg}\n")
+      @env.exit(2)
+    } else {
+      positional.push(arg)
+      i += 1
+    }
+  }
+  if positional.length() != 2 {
+    print_usage()
+    @env.exit(2)
+  }
+  let grammar_name = positional[0]
+  let output_path = positional[1]
+  let root = find_repo_root()
+  let res = @process.run(
+    "node",
+    ["\{root}/scripts/extract_jison.js", grammar_name],
+    stdout=Collect,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @env.exit(res.exit_code)
+  }
+  let parsed = @json.parse(res.stdout_text())
+  guard parsed is Object(grammar) else {
+    @stdio.stderr.text.write("unexpected JSON from extract_jison.js\n")
+    @env.exit(1)
+  }
+  let ident = ident_opt.unwrap_or(sanitize_ident(grammar_name))
+  @fs.write_text(output_path, generate(grammar, ident))
+  println("wrote \{output_path}")
+  match actions_opt {
+    Some(actions_path) => {
+      let names : Map[Int32, String] = Map([])
+      if grammar.get("symbols") is Some(Object(syms)) {
+        for name, v in syms {
+          if v is Number(n, ..) {
+            names[n.to_int()] = name
+          }
+        }
+      }
+      let rules : Array[String] = []
+      if grammar.get("productions") is Some(Array(prods)) {
+        for index, prod in prods {
+          if prod is Array(pair) &&
+            pair.length() >= 2 &&
+            pair[0] is Number(lhs, ..) &&
+            pair[1] is Number(rhs_len, ..) {
+            let lhs_id = lhs.to_int()
+            let lhs_name = names.get(lhs_id).unwrap_or(lhs_id.to_string())
+            rules.push("// \{index}: \{lhs_name} (\{rhs_len.to_int()} symbols)")
+          }
+        }
+      }
+      let action_text = match grammar.get("action") {
+        Some(String(s)) => s
+        _ => ""
+      }
+      @fs.write_text(
+        actions_path,
+        rules.join("\n") + "\n\n" + action_text + "\n",
+      )
+      println("wrote \{actions_path}")
+    }
+    None => ()
+  }
+}

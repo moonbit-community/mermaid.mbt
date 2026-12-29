@@ -1,0 +1,243 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+// Compare the port of dagre with dagre itself on a corpus of graphs.
+//
+// Every graph of the given JSON files (default: `testdata/dagre/*.json`, see
+// scripts/dagre_corpus.py) is laid out by scripts/dagre_oracle.js, which runs
+// the dagre of the mermaid bundle under node, and by `cmd/mermaid dagre`. The
+// two results must be the same JSON: every coordinate the same double.
+//
+// Usage: moon run scripts/check_dagre.mbtx [graphs.json ...] [-v]
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+async fn build_mermaid_exe(root : String) -> String {
+  let res = @process.run(
+    "moon",
+    ["build", "--target", "native", "cmd/mermaid"],
+    cwd=root,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @stdio.stderr.text.write(res.stdout_text() + res.stderr_text())
+    @env.exit(1)
+  }
+  let native_dir = "\{root}/_build/native"
+  let candidates : Array[String] = []
+  if @fs.exists(native_dir) {
+    @fs.walk(native_dir, fn(cur_dir, entries) {
+      if @path.Path(cur_dir).basename() == "mermaid" {
+        for entry in entries {
+          if entry == "mermaid.exe" {
+            candidates.push("\{cur_dir}/\{entry}")
+          }
+        }
+      }
+    })
+  }
+  if candidates.is_empty() {
+    @stdio.stderr.text.write("cannot find the built cmd/mermaid executable\n")
+    @env.exit(1)
+  }
+  let mut best = candidates[0]
+  let mut best_mtime = @fs.mtime(best)
+  for i in 1..<candidates.length() {
+    let mt = @fs.mtime(candidates[i])
+    if mt > best_mtime {
+      best = candidates[i]
+      best_mtime = mt
+    }
+  }
+  best
+}
+
+///|
+fn split_lines(text : String) -> Array[String] {
+  let out : Array[String] = []
+  if text.is_empty() {
+    return out
+  }
+  let trimmed = if text.has_suffix("\n") {
+    text[:text.length() - 1]
+  } else {
+    text[:]
+  }
+  for line in trimmed.split("\n") {
+    let s = if line.has_suffix("\r") {
+      line[:line.length() - 1].to_owned()
+    } else {
+      line.to_owned()
+    }
+    out.push(s)
+  }
+  out
+}
+
+///|
+fn try_parse_json(s : String) -> Json? {
+  Some(@json.parse(s)) catch {
+    _ => None
+  }
+}
+
+///|
+fn preview(s : String) -> String {
+  if s.length() > 300 {
+    s[:300].to_owned()
+  } else {
+    s
+  }
+}
+
+///|
+fn print_usage() -> Unit {
+  println("Usage: moon run scripts/check_dagre.mbtx [graphs.json ...] [-v]")
+  println("Compare the port of dagre with dagre itself on a corpus of graphs.")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let mut verbose = false
+  let files : Array[String] = []
+  for i in 1..<args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_usage()
+      return
+    } else if arg == "-v" || arg == "--verbose" {
+      verbose = true
+    } else if arg.has_prefix("-") {
+      @stdio.stderr.text.write("error: unknown option \{arg}\n")
+      @env.exit(2)
+    } else {
+      files.push(arg)
+    }
+  }
+  let root = find_repo_root()
+  if files.is_empty() {
+    let dir = "\{root}/testdata/dagre"
+    if @fs.exists(dir) {
+      let entries = @fs.readdir(dir, sort=true)
+      for entry in entries {
+        if entry.has_suffix(".json") {
+          files.push("\{dir}/\{entry}")
+        }
+      }
+    }
+  }
+  let binary = build_mermaid_exe(root)
+  let mut identical = 0
+  let mut total = 0
+  for file in files {
+    let exp_res = @process.run(
+      "node",
+      ["\{root}/scripts/dagre_oracle.js", file],
+      stdout=Collect,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    )
+    if exp_res.exit_code != 0 {
+      @env.exit(exp_res.exit_code)
+    }
+    let expected = split_lines(exp_res.stdout_text())
+    let act_res = @process.run(
+      binary,
+      ["dagre", file],
+      stdout=Collect,
+      stderr=Discard,
+      accepted_exit_code=_ => true,
+    )
+    let actual = split_lines(act_res.stdout_text())
+    let graphs_json = @json.parse(@fs.read_text(file))
+    let count = match graphs_json {
+      Array(arr) => arr.length()
+      _ => 1
+    }
+    let failed : Array[Int32] = []
+    let fname = @path.Path(file).basename().to_owned()
+    for index in 0..<count {
+      total += 1
+      let want = if index < expected.length() {
+        try_parse_json(expected[index])
+      } else {
+        None
+      }
+      let got = if index < actual.length() {
+        try_parse_json(actual[index])
+      } else {
+        None
+      }
+      let same = match want {
+        Some(Object(w)) if w.contains("error") =>
+          match got {
+            Some(Object(g)) => g.contains("error")
+            _ => false
+          }
+        _ => want == got
+      }
+      if same {
+        identical += 1
+        continue
+      }
+      failed.push(index)
+      if verbose {
+        let port_str = if index < actual.length() {
+          actual[index]
+        } else {
+          "nothing"
+        }
+        let dagre_str = if index < expected.length() {
+          expected[index]
+        } else {
+          "nothing"
+        }
+        println("\{fname}[\{index}] differs")
+        println("    port  : \{preview(port_str)}")
+        println("    dagre : \{preview(dagre_str)}")
+      }
+    }
+    if !failed.is_empty() {
+      let shown_parts : Array[String] = []
+      let limit = if failed.length() < 12 { failed.length() } else { 12 }
+      for k in 0..<limit {
+        shown_parts.push(failed[k].to_string())
+      }
+      let ellipsis = if failed.length() > 12 { "…" } else { "" }
+      let shown = shown_parts.join(", ") + ellipsis
+      println(
+        "\{fname}: \{failed.length()} of \{count} graphs differ (\{shown})",
+      )
+    }
+  }
+  println("\{identical}/\{total} graphs identical")
+  if identical != total {
+    @env.exit(1)
+  }
+}

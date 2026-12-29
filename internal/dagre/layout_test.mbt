@@ -1,5 +1,5 @@
 // The layouts of whole graphs are checked against dagre itself by
-// scripts/check_dagre.py over the corpus in testdata/dagre; the graph here
+// scripts/check_dagre.mbtx over the corpus in testdata/dagre; the graph here
 // pins one of them: a compound node, a labelled edge, a cycle and a self
 // edge.
 
