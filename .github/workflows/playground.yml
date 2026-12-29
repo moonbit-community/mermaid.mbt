@@ -42,7 +42,7 @@ jobs:
         run: npm install --global esbuild@0.24
 
       - name: build
-        run: playground/build.sh _site
+        run: moon run playground/build.mbtx _site
 
       - name: smoke test
         run: |

@@ -94,7 +94,7 @@ resolution, frontmatter and directives, diagram type detection, the
 stylesheet compiler, text measurement, and a runtime for the nineteen
 grammars mermaid writes in jison (`internal/jison`, with the tables taken
 from mermaid's own build by `scripts/extract_jison.js` and
-`scripts/gen_jison.py`).
+`scripts/gen_jison.mbtx`).
 
 ### Where the port differs on purpose
 

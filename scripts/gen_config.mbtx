@@ -1,0 +1,231 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+// Extract mermaid's default configuration from its JSON Schema.
+//
+// Upstream builds `defaultConfig` by validating an empty object against
+// `packages/mermaid/src/schemas/config.schema.yaml` with ajv's `useDefaults`
+// (see `.build/jsonSchema.ts`). This script replays that and writes the result
+// as a MoonBit `Json` literal to `config/gen_defaults.mbt`.
+//
+// The schema is YAML; it is converted with Ruby's bundled YAML library so the
+// script needs no third-party packages.
+//
+// Usage: moon run scripts/gen_config.mbtx [path/to/mermaid] && moon fmt
+
+///|
+let diagram_keys : Array[String] = [
+  "flowchart", "swimlane", "agentflow", "sequence", "gantt", "journey", "class",
+  "state", "er", "pie", "quadrantChart", "xyChart", "requirement", "mindmap", "ishikawa",
+  "kanban", "timeline", "gitGraph", "c4", "sankey", "block", "packet", "treeView",
+  "architecture", "eventmodeling", "radar", "usecase", "venn", "cynefin",
+]
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+async fn load_schema(schema_path : String) -> Map[String, Json] {
+  let ruby_script = "require 'yaml'; require 'json'; puts JSON.generate(YAML.load_file(ARGV[0]))"
+  let res = @process.run(
+    "ruby",
+    ["-e", ruby_script, schema_path],
+    stdout=Collect,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @stdio.stderr.text.write("failed to load YAML schema: \{schema_path}\n")
+    @env.exit(res.exit_code)
+  }
+  match @json.parse(res.stdout_text()) {
+    Object(obj) => obj
+    _ => {
+      @stdio.stderr.text.write("schema root is not a JSON object\n")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+fn clone_json(value : Json) -> Json {
+  match value {
+    Array(items) => {
+      let out : Array[Json] = []
+      for item in items {
+        out.push(clone_json(item))
+      }
+      Json::array(out)
+    }
+    Object(map) => {
+      let out : Map[String, Json] = Map([])
+      for k, v in map {
+        out[k] = clone_json(v)
+      }
+      Json::object(out)
+    }
+    other => other
+  }
+}
+
+///|
+fn resolve(
+  schema : Map[String, Json],
+  root : Map[String, Json],
+) -> Map[String, Json] {
+  let mut cur = schema
+  while cur.get("$ref") is Some(String(ref_str)) {
+    let parts : Array[String] = []
+    for part in ref_str.split("/") {
+      parts.push(part.to_owned())
+    }
+    if parts.length() != 3 {
+      break
+    }
+    let defs_key = parts[1]
+    let name_key = parts[2]
+    match root.get(defs_key) {
+      Some(Object(defs)) =>
+        match defs.get(name_key) {
+          Some(Object(target)) => cur = target
+          _ => break
+        }
+      _ => break
+    }
+  }
+  cur
+}
+
+///|
+fn apply_defaults(
+  schema : Map[String, Json],
+  data : Map[String, Json],
+  root : Map[String, Json],
+) -> Unit {
+  if schema.contains("$ref") {
+    apply_defaults(resolve(schema, root), data, root)
+  }
+  if schema.get("allOf") is Some(Array(subs)) {
+    for sub in subs {
+      if sub is Object(sub_obj) {
+        apply_defaults(sub_obj, data, root)
+      }
+    }
+  }
+  if schema.get("properties") is Some(Object(props)) {
+    for name, prop_json in props {
+      if prop_json is Object(prop) {
+        if !data.contains(name) && prop.get("default") is Some(def_val) {
+          data[name] = clone_json(def_val)
+        }
+        if data.get(name) is Some(Object(child)) {
+          apply_defaults(prop, child, root)
+        }
+      }
+    }
+  }
+}
+
+///|
+fn generate_defaults(schema : Map[String, Json]) -> Json {
+  let config : Map[String, Json] = Map([])
+  let base_props : Map[String, Json] = match schema.get("$defs") {
+    Some(Object(defs)) =>
+      match defs.get("BaseDiagramConfig") {
+        Some(Object(base)) =>
+          match base.get("properties") {
+            Some(Object(p)) => p
+            _ => {}
+          }
+        _ => {}
+      }
+    _ => {}
+  }
+  let root_props : Map[String, Json] = match schema.get("properties") {
+    Some(Object(p)) => p
+    _ => {}
+  }
+  for key in diagram_keys {
+    guard root_props.get(key) is Some(Object(raw_sub)) else { continue }
+    let sub = resolve(raw_sub, schema)
+    let entry : Map[String, Json] = Map([])
+    let sub_props : Map[String, Json] = match sub.get("properties") {
+      Some(Object(p)) => p
+      _ => {}
+    }
+    if sub.get("required") is Some(Array(reqs)) {
+      for req_json in reqs {
+        if req_json is String(required) {
+          if !sub_props.contains(required) &&
+            base_props.get(required) is Some(Object(bp)) &&
+            bp.get("default") is Some(def_val) {
+            entry[required] = clone_json(def_val)
+          }
+        }
+      }
+    }
+    apply_defaults(sub, entry, schema)
+    config[key] = Json::object(entry)
+  }
+  apply_defaults(schema, config, schema)
+  Json::object(config)
+}
+
+///|
+fn main {
+  let args = @env.args()
+  if args.length() > 1 && (args[1] == "-h" || args[1] == "--help") {
+    println("Usage: moon run scripts/gen_config.mbtx [path/to/mermaid]")
+    println("Extract mermaid's default configuration from its JSON Schema.")
+    return
+  }
+  let root = find_repo_root()
+  let upstream = if args.length() > 1 {
+    args[1]
+  } else {
+    "\{root}/.repos/mermaid"
+  }
+  let schema_path = "\{upstream}/packages/mermaid/src/schemas/config.schema.yaml"
+  let schema = load_schema(schema_path)
+  let defaults = generate_defaults(schema).stringify(indent=2)
+  let buf = StringBuilder()
+  buf.write_string(
+    "// Generated by scripts/gen_config.mbtx from mermaid's config.schema.yaml.\n",
+  )
+  buf.write_string("// Do not edit by hand.\n\n")
+  buf.write_string("///|\n")
+  buf.write_string(
+    "/// The defaults declared by mermaid's configuration JSON Schema.\n",
+  )
+  buf.write_string("fn schema_defaults() -> Json {\n")
+  for line in defaults.split("\n") {
+    buf.write_string("  ")
+    buf.write_stringview(line)
+    buf.write_char('\n')
+  }
+  buf.write_string("}\n")
+  let target = "\{root}/config/gen_defaults.mbt"
+  @fs.write_text(target, buf.to_string())
+  println("wrote config/gen_defaults.mbt")
+}

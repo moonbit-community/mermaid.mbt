@@ -1,0 +1,416 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+// Turn one of mermaid's chevrotain parsers into a MoonBit grammar.
+//
+// `scripts/extract_chevrotain.js` reads the token types, the lexer modes, the
+// grammar and the lookahead sequences of a parser out of the mermaid bundle;
+// this script writes them as a `@chevrotain.Grammar` value.
+//
+// Usage: moon run scripts/gen_chevrotain.mbtx <diagram> <output.mbt> [--ident NAME]
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+fn to_hex(n : Int32) -> String {
+  if n == 0 {
+    return "0"
+  }
+  let digits = "0123456789abcdef"
+  let rev : Array[Char] = []
+  let mut v = n
+  while v > 0 {
+    let idx = v % 16
+    rev.push(digits[idx].to_int().unsafe_to_char())
+    v = v / 16
+  }
+  let buf = StringBuilder()
+  for i = rev.length() - 1; i >= 0; i = i - 1 {
+    buf.write_char(rev[i])
+  }
+  buf.to_string()
+}
+
+///|
+fn mbt_string(text : String) -> String {
+  let buf = StringBuilder()
+  buf.write_char('"')
+  for ch in text {
+    match ch {
+      '\\' => buf.write_string("\\\\")
+      '"' => buf.write_string("\\\"")
+      '\n' => buf.write_string("\\n")
+      '\r' => buf.write_string("\\r")
+      '\t' => buf.write_string("\\t")
+      '{' => buf.write_string("\\u{7b}")
+      _ => {
+        let code = ch.to_int()
+        if code < 0x20 || code == 0x7F {
+          buf.write_string("\\u{\{to_hex(code)}}")
+        } else {
+          buf.write_char(ch)
+        }
+      }
+    }
+  }
+  buf.write_char('"')
+  buf.to_string()
+}
+
+///|
+fn json_str_array(items : Array[Json]) -> String {
+  let buf = StringBuilder()
+  buf.write_char('[')
+  for i, item in items {
+    if i > 0 {
+      buf.write_string(", ")
+    }
+    if item is String(s) {
+      buf.write_string(mbt_string(s))
+    }
+  }
+  buf.write_char(']')
+  buf.to_string()
+}
+
+///|
+fn is_truthy_field(obj : Map[String, Json], key : String) -> Bool {
+  match obj.get(key) {
+    Some(True) => true
+    _ => false
+  }
+}
+
+///|
+async fn format_token(entry : Map[String, Json]) -> String {
+  let name = match entry.get("name") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  let pattern = match entry.get("pattern") {
+    Some(Object(p)) => p
+    _ => Map([])
+  }
+  let kind = if is_truthy_field(pattern, "custom") {
+    "Custom"
+  } else if pattern.get("regex") == Some(Json::string("NOT_APPLICABLE")) ||
+    is_truthy_field(pattern, "none") {
+    "Category"
+  } else if pattern.get("regex") is Some(String(regex)) {
+    let flags = match pattern.get("flags") {
+      Some(String(f)) => f
+      _ => ""
+    }
+    "Regex(\{mbt_string(regex)}, \{mbt_string(flags)})"
+  } else {
+    @stdio.stderr.text.write(
+      "token \{name}: unsupported pattern \{Json::object(pattern).stringify()}\n",
+    )
+    @env.exit(1)
+  }
+  let arguments : Array[String] = [mbt_string(name), kind]
+  if is_truthy_field(entry, "skipped") {
+    arguments.push("skipped=true")
+  }
+  if entry.get("longerAlt") is Some(Array(alts)) && !alts.is_empty() {
+    arguments.push("longer_alt=\{json_str_array(alts)}")
+  }
+  if entry.get("pushMode") is Some(String(mode)) && !mode.is_empty() {
+    arguments.push("push_mode=\{mbt_string(mode)}")
+  }
+  if is_truthy_field(entry, "popMode") {
+    arguments.push("pop_mode=true")
+  }
+  if entry.get("matchedBy") is Some(Array(mb)) && !mb.is_empty() {
+    arguments.push("matched_by=\{json_str_array(mb)}")
+  }
+  let joined = arguments.join(", ")
+  "@chevrotain.TokenType::new(\{joined})"
+}
+
+///|
+fn format_paths(sequences : Array[Json]) -> String {
+  let parts : Array[String] = []
+  for seq in sequences {
+    if seq is Array(items) {
+      parts.push(json_str_array(items))
+    }
+  }
+  let joined = parts.join(", ")
+  "[\{joined}]"
+}
+
+///|
+async fn format_production(
+  item : Map[String, Json],
+  lookahead : Map[String, Json],
+) -> String {
+  let kind = match item.get("type") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  if kind == "Terminal" {
+    let name = match item.get("name") {
+      Some(String(s)) => s
+      _ => ""
+    }
+    return "Terminal(\{mbt_string(name)})"
+  }
+  if kind == "NonTerminal" {
+    let name = match item.get("name") {
+      Some(String(s)) => s
+      _ => ""
+    }
+    return "NonTerminal(\{mbt_string(name)})"
+  }
+  let idx = match item.get("idx") {
+    Some(Number(n, ..)) => n.to_int()
+    _ => 0
+  }
+  let key = "\{kind}\{idx}"
+  let definition = match item.get("definition") {
+    Some(Array(d)) => d
+    _ => []
+  }
+  if kind == "Option" || kind == "Repetition" || kind == "RepetitionMandatory" {
+    let la_seqs = match lookahead.get(key) {
+      Some(Array(a)) => a
+      _ => []
+    }
+    let body_parts : Array[String] = []
+    for child in definition {
+      if child is Object(c) {
+        body_parts.push(format_production(c, lookahead))
+      }
+    }
+    let body = body_parts.join(", ")
+    return "\{kind}(\{idx}, \{format_paths(la_seqs)}, [\{body}])"
+  }
+  if kind == "Alternation" {
+    let la_alts = match lookahead.get(key) {
+      Some(Array(a)) => a
+      _ => []
+    }
+    let alts : Array[String] = []
+    let count = if la_alts.length() < definition.length() {
+      la_alts.length()
+    } else {
+      definition.length()
+    }
+    for i in 0..<count {
+      let seqs = match la_alts[i] {
+        Array(a) => a
+        _ => []
+      }
+      let alt_def = match definition[i] {
+        Object(alt_obj) =>
+          match alt_obj.get("definition") {
+            Some(Array(d)) => d
+            _ => []
+          }
+        _ => []
+      }
+      let body_parts : Array[String] = []
+      for child in alt_def {
+        if child is Object(c) {
+          body_parts.push(format_production(c, lookahead))
+        }
+      }
+      let body = body_parts.join(", ")
+      alts.push("(\{format_paths(seqs)}, [\{body}])")
+    }
+    let joined_alts = alts.join(", ")
+    return "Alternation(\{idx}, [\{joined_alts}])"
+  }
+  @stdio.stderr.text.write("unsupported production \{kind}\n")
+  @env.exit(1)
+}
+
+///|
+fn print_usage() -> Unit {
+  println(
+    "Usage: moon run scripts/gen_chevrotain.mbtx <diagram> <output.mbt> [--ident NAME]",
+  )
+  println("Turn one of mermaid's chevrotain parsers into a MoonBit grammar.")
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let positional : Array[String] = []
+  let mut ident_opt : String? = None
+  let mut i = 1
+  while i < args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_usage()
+      return
+    } else if arg == "--ident" {
+      if i + 1 >= args.length() {
+        @stdio.stderr.text.write("error: --ident requires a value\n")
+        @env.exit(2)
+      }
+      ident_opt = Some(args[i + 1])
+      i += 2
+    } else if arg.has_prefix("--ident=") {
+      ident_opt = Some(arg[8:].to_owned())
+      i += 1
+    } else if arg.has_prefix("-") {
+      @stdio.stderr.text.write("error: unknown option \{arg}\n")
+      @env.exit(2)
+    } else {
+      positional.push(arg)
+      i += 1
+    }
+  }
+  if positional.length() != 2 {
+    print_usage()
+    @env.exit(2)
+  }
+  let diagram = positional[0]
+  let output_path = positional[1]
+  let root = find_repo_root()
+  let res = @process.run(
+    "node",
+    ["\{root}/scripts/extract_chevrotain.js", diagram],
+    stdout=Collect,
+    stderr=Inherit,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @env.exit(res.exit_code)
+  }
+  let parsed = @json.parse(res.stdout_text())
+  guard parsed is Object(data) else {
+    @stdio.stderr.text.write("unexpected JSON from extract_chevrotain.js\n")
+    @env.exit(1)
+  }
+  let ident = ident_opt.unwrap_or("\{diagram}_grammar")
+  let chunk = match data.get("chunk") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  let max_lookahead = match data.get("maxLookahead") {
+    Some(Number(n, ..)) => n.to_int()
+    _ => 0
+  }
+  let tokens = match data.get("tokens") {
+    Some(Array(t)) => t
+    _ => []
+  }
+  let modes = match data.get("modes") {
+    Some(Object(m)) => m
+    _ => Map([])
+  }
+  let default_mode = match data.get("defaultMode") {
+    Some(String(s)) => s
+    _ => ""
+  }
+  let grammar = match data.get("grammar") {
+    Some(Array(g)) => g
+    _ => []
+  }
+  let lookahead_all = match data.get("lookahead") {
+    Some(Object(la)) => la
+    _ => Map([])
+  }
+
+  let custom : Array[String] = []
+  for tok in tokens {
+    if tok is Object(entry) &&
+      entry.get("pattern") is Some(Object(p)) &&
+      is_truthy_field(p, "custom") &&
+      entry.get("name") is Some(String(name)) {
+      custom.push(name)
+    }
+  }
+
+  let lines : Array[String] = [
+    "// Generated by scripts/gen_chevrotain.mbtx from the chevrotain parser of",
+    "// mermaid's \{diagram} diagram (\{chunk}). Do not edit by hand.",
+    "//",
+    "// Lookahead: at most \{max_lookahead} tokens.",
+    "// Token types matched by a function, to be ported by hand:",
+  ]
+  if custom.is_empty() {
+    lines.push("//   (none)")
+  } else {
+    for name in custom {
+      lines.push("//   \{name}")
+    }
+  }
+  lines.push("")
+  lines.push("///|")
+  lines.push("let \{ident} : @chevrotain.Grammar = @chevrotain.Grammar::new(")
+  lines.push("  tokens=[")
+  for tok in tokens {
+    if tok is Object(entry) && entry.get("name") != Some(Json::string("EOF")) {
+      lines.push("    \{format_token(entry)},")
+    }
+  }
+  lines.push("  ],")
+  lines.push("  modes={")
+  for mode, names_json in modes {
+    if names_json is Array(names) {
+      lines.push("    \{mbt_string(mode)}: \{json_str_array(names)},")
+    }
+  }
+  lines.push("  },")
+  lines.push("  default_mode=\{mbt_string(default_mode)},")
+  lines.push("  rules=[")
+  for rule in grammar {
+    if rule is Object(rule_obj) &&
+      rule_obj.get("name") is Some(String(rule_name)) &&
+      rule_obj.get("definition") is Some(Array(def)) {
+      let la = match lookahead_all.get(rule_name) {
+        Some(Object(m)) => m
+        _ => Map([])
+      }
+      let body_parts : Array[String] = []
+      for item in def {
+        if item is Object(item_obj) {
+          body_parts.push(format_production(item_obj, la))
+        }
+      }
+      let body = body_parts.join(", ")
+      lines.push("    (\{mbt_string(rule_name)}, [\{body}]),")
+    }
+  }
+  lines.push("  ],")
+  lines.push(")")
+  lines.push("")
+
+  @fs.write_text(output_path, lines.join("\n"))
+  ignore(
+    @process.run(
+      "moon",
+      ["fmt", output_path],
+      cwd=root,
+      stdout=Inherit,
+      stderr=Inherit,
+      accepted_exit_code=_ => true,
+    ),
+  )
+}

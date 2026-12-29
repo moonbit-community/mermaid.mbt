@@ -1,5 +1,5 @@
 // A chevrotain lexer and parser, driven by what chevrotain itself worked
-// out: `scripts/gen_chevrotain.py` reads the token types, the grammar and
+// out: `scripts/gen_chevrotain.mbtx` reads the token types, the grammar and
 // the lookahead sequences of every choice out of the mermaid bundle.
 
 ///|

@@ -1,6 +1,6 @@
 // A runtime for the parsers jison generates. mermaid's grammars are
 // compiled by jison into LALR(1) tables and lexer rules; the port takes
-// those tables as data (see scripts/gen_jison.py) and interprets them here,
+// those tables as data (see scripts/gen_jison.mbtx) and interprets them here,
 // following the generated JavaScript's `parse` and `lex` step by step.
 
 ///|

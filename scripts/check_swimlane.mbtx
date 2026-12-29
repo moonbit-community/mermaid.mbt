@@ -1,0 +1,476 @@
+----
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+// Compare the port's swimlane layout with upstream's engine, step by step.
+//
+// Usage: moon run scripts/check_swimlane.mbtx CAPTURE.json|DIR ...
+//          [--isolate] [--steps route ...] [-v]
+
+///|
+async fn find_repo_root() -> String {
+  let mut dir = @path.Path(@env.current_dir().unwrap_or(".")).normalize()
+  for _ in 0..<16 {
+    if @fs.exists((dir / @path.Path("moon.mod")).to_string()) {
+      return dir.to_string()
+    }
+    let parent = dir.dirname()
+    if parent == dir {
+      break
+    }
+    dir = parent
+  }
+  "."
+}
+
+///|
+async fn build_mermaid_exe(root : String) -> String {
+  let res = @process.run(
+    "moon",
+    ["build", "--target", "native", "cmd/mermaid"],
+    cwd=root,
+    stdout=Collect,
+    stderr=Collect,
+    accepted_exit_code=_ => true,
+  )
+  if res.exit_code != 0 {
+    @stdio.stderr.text.write(res.stdout_text() + res.stderr_text())
+    @env.exit(1)
+  }
+  let native_dir = "\{root}/_build/native"
+  let candidates : Array[String] = []
+  if @fs.exists(native_dir) {
+    @fs.walk(native_dir, fn(cur_dir, entries) {
+      if !cur_dir.contains("dSYM") {
+        for entry in entries {
+          if entry == "mermaid.exe" {
+            candidates.push("\{cur_dir}/\{entry}")
+          }
+        }
+      }
+    })
+  }
+  if candidates.is_empty() {
+    @stdio.stderr.text.write("cannot find the built cmd/mermaid executable\n")
+    @env.exit(1)
+  }
+  let mut best = candidates[0]
+  let mut best_mtime = @fs.mtime(best)
+  for i in 1..<candidates.length() {
+    let mt = @fs.mtime(candidates[i])
+    if mt > best_mtime {
+      best = candidates[i]
+      best_mtime = mt
+    }
+  }
+  best
+}
+
+///|
+fn last_line(s : String) -> String {
+  let trimmed = s.trim()
+  if trimmed.is_empty() {
+    return "failed"
+  }
+  let mut last = "failed"
+  for line in trimmed.split("\n") {
+    last = line.to_owned()
+  }
+  last
+}
+
+///|
+async fn run_json(program : String, args : Array[String]) -> Json {
+  let res = @process.run(program, args, stdout=Collect, stderr=Collect, accepted_exit_code=_ => {
+    true
+  })
+  if res.exit_code != 0 {
+    let stderr = res.stderr_text()
+    let msg = if !stderr.trim().is_empty() {
+      last_line(stderr)
+    } else {
+      last_line(res.stdout_text())
+    }
+    return Json::object(Map([("error", Json::array([Json::string(msg)]))]))
+  }
+  let stdout = res.stdout_text()
+  @json.parse(stdout) catch {
+    _ => {
+      let head = if stdout.length() > 200 {
+        stdout[:200].to_owned()
+      } else {
+        stdout
+      }
+      Json::object(Map([("error", Json::array([Json::string(head)]))]))
+    }
+  }
+}
+
+///|
+fn extract_error(value : Json) -> String? {
+  match value {
+    Object(obj) =>
+      match obj.get("error") {
+        Some(Array(items)) => {
+          let parts : Array[String] = []
+          for item in items {
+            if item is String(s) {
+              parts.push(s)
+            }
+          }
+          Some(parts.join(" "))
+        }
+        _ => None
+      }
+    _ => None
+  }
+}
+
+///|
+fn first_difference(a : Json, b : Json, path : String) -> String? {
+  match (a, b) {
+    (Object(ma), Object(mb)) => {
+      let keys : Array[String] = []
+      for k, _ in ma {
+        keys.push(k)
+      }
+      for k, _ in mb {
+        if !ma.contains(k) {
+          keys.push(k)
+        }
+      }
+      for key in keys {
+        match (ma.get(key), mb.get(key)) {
+          (Some(va), Some(vb)) =>
+            if first_difference(va, vb, "\{path}.\{key}") is Some(found) {
+              return Some(found)
+            }
+          (Some(_), None) => return Some("\{path}.\{key} (only in port)")
+          (None, Some(_)) => return Some("\{path}.\{key} (only in upstream)")
+          (None, None) => ()
+        }
+      }
+      None
+    }
+    (Array(la), Array(lb)) => {
+      let min_len = if la.length() < lb.length() {
+        la.length()
+      } else {
+        lb.length()
+      }
+      for i in 0..<min_len {
+        let x = la[i]
+        let y = lb[i]
+        let label = match x {
+          Object(mx) =>
+            match mx.get("id") {
+              Some(String(id)) => id
+              Some(other) => other.stringify()
+              None => i.to_string()
+            }
+          _ => i.to_string()
+        }
+        if first_difference(x, y, "\{path}[\{label}]") is Some(found) {
+          return Some(found)
+        }
+      }
+      if la.length() != lb.length() {
+        return Some("\{path} (length \{la.length()} vs \{lb.length()})")
+      }
+      None
+    }
+    _ =>
+      if a != b {
+        Some("\{path}: port \{a.stringify()} upstream \{b.stringify()}")
+      } else {
+        None
+      }
+  }
+}
+
+///|
+async fn collect_captures(inputs : Array[String]) -> Array[String] {
+  let found : Array[String] = []
+  for input in inputs {
+    match @fs.kind(input) {
+      Directory => {
+        let entries = @fs.readdir(input, sort=true)
+        for entry in entries {
+          if entry.has_suffix(".json") {
+            found.push("\{input}/\{entry}")
+          }
+        }
+      }
+      _ => found.push(input)
+    }
+  }
+  found
+}
+
+///|
+fn stage_snapshot(stage : Map[String, Json]) -> Json {
+  Json::object(
+    Map([
+      ("nodes", stage.get("nodes").unwrap_or(Json::null())),
+      ("edges", stage.get("edges").unwrap_or(Json::null())),
+    ]),
+  )
+}
+
+///|
+async fn check_whole(
+  exe : String,
+  harness : String,
+  path : String,
+) -> (String, String)? {
+  let upstream = run_json("node", [harness, path, "--stages"])
+  let port = run_json(exe, ["swimlane", path, "--stages"])
+  if extract_error(upstream) is Some(err) {
+    return Some(("upstream error", err))
+  }
+  if extract_error(port) is Some(err) {
+    return Some(("port error", err))
+  }
+  let port_stages = match port {
+    Object(obj) =>
+      match obj.get("stages") {
+        Some(Array(arr)) => arr
+        _ => []
+      }
+    _ => []
+  }
+  let upstream_stages = match upstream {
+    Object(obj) =>
+      match obj.get("stages") {
+        Some(Array(arr)) => arr
+        _ => []
+      }
+    _ => []
+  }
+  let ours : Map[String, Map[String, Json]] = Map([])
+  for s in port_stages {
+    if s is Object(so) && so.get("name") is Some(String(name)) {
+      ours[name] = so
+    }
+  }
+  for s in upstream_stages {
+    if s is Object(stage) && stage.get("name") is Some(String(sname)) {
+      match ours.get(sname) {
+        None => return Some((sname, "missing in the port"))
+        Some(mine) =>
+          if first_difference(stage_snapshot(mine), stage_snapshot(stage), "")
+            is Some(found) {
+            return Some((sname, found))
+          }
+      }
+    }
+  }
+  if port_stages.length() != upstream_stages.length() {
+    return Some(
+      ("stages", "\{port_stages.length()} vs \{upstream_stages.length()}"),
+    )
+  }
+  None
+}
+
+///|
+fn base_step(name : String) -> String {
+  let trimmed = match name.find(".") {
+    Some(idx) => name[idx + 1:].to_owned()
+    None => name
+  }
+  if trimmed.has_suffix("2") {
+    trimmed[:trimmed.length() - 1].to_owned()
+  } else {
+    trimmed
+  }
+}
+
+///|
+async fn check_isolated(
+  exe : String,
+  harness : String,
+  path : String,
+  steps : Set[String],
+) -> Array[(String, String?)] {
+  let upstream = run_json("node", [harness, path, "--stages"])
+  if extract_error(upstream) is Some(err) {
+    return [("upstream error", Some(err))]
+  }
+  let direction = match @json.parse(@fs.read_text(path)) {
+    Object(obj) =>
+      match obj.get("data") {
+        Some(Object(data)) =>
+          match data.get("direction") {
+            Some(String(d)) if !d.is_empty() => d
+            _ => "TB"
+          }
+        _ => "TB"
+      }
+    _ => "TB"
+  }
+  let stages = match upstream {
+    Object(obj) =>
+      match obj.get("stages") {
+        Some(Array(arr)) => arr
+        _ => []
+      }
+    _ => []
+  }
+  let problems : Array[(String, String?)] = []
+  let tmp = @fs.tmpdir(prefix="check_swimlane_")
+  defer @fs.remove(tmp, recursive=true, allow_missing=true)
+  for idx in 1..<stages.length() {
+    let before = stages[idx - 1]
+    guard stages[idx] is Object(after) &&
+      after.get("name") is Some(String(after_name)) else {
+      continue
+    }
+    if after_name == "prepare" || after_name == "sugiyama" {
+      continue
+    }
+    if !steps.is_empty() && !steps.contains(base_step(after_name)) {
+      continue
+    }
+    let source = "\{tmp}/before.json"
+    @fs.write_text(source, before.stringify())
+    let port = run_json(exe, [
+      "swimlane", "--from", source, "--run", after_name, "--direction", direction,
+    ])
+    if extract_error(port) is Some(err) {
+      problems.push((after_name, Some("port error " + err)))
+      continue
+    }
+    let found = first_difference(port, stage_snapshot(after), "")
+    problems.push((after_name, found))
+  }
+  problems
+}
+
+///|
+fn print_usage() -> Unit {
+  println(
+    "Usage: moon run scripts/check_swimlane.mbtx CAPTURE.json|DIR ... [--isolate] [--steps route ...] [-v]",
+  )
+  println(
+    "Compare the port's swimlane layout with upstream's engine, step by step.",
+  )
+}
+
+///|
+fn main {
+  let args = @env.args()
+  let inputs : Array[String] = []
+  let steps_arr : Array[String] = []
+  let mut isolate = false
+  let mut verbose = false
+  let mut reading_steps = false
+  for i in 1..<args.length() {
+    let arg = args[i]
+    if arg == "-h" || arg == "--help" {
+      print_usage()
+      return
+    } else if arg == "--isolate" {
+      isolate = true
+      reading_steps = false
+    } else if arg == "-v" || arg == "--verbose" {
+      verbose = true
+      reading_steps = false
+    } else if arg == "--steps" {
+      reading_steps = true
+    } else if arg.has_prefix("-") {
+      @stdio.stderr.text.write("error: unknown option \{arg}\n")
+      @env.exit(2)
+    } else if reading_steps {
+      steps_arr.push(arg)
+    } else {
+      inputs.push(arg)
+    }
+  }
+  if inputs.is_empty() {
+    print_usage()
+    @env.exit(2)
+  }
+  let root = find_repo_root()
+  let harness = "\{root}/scripts/swimlane_oracle.js"
+  let exe = build_mermaid_exe(root)
+  let paths = collect_captures(inputs)
+  if isolate {
+    let steps = Set::from_array(steps_arr)
+    let tasks : Array[async () -> Array[(String, String?)]] = []
+    for p in paths {
+      let path = p
+      tasks.push(async fn() { check_isolated(exe, harness, path, steps) })
+    }
+    let results = @async.all(tasks, max_concurrency=8)
+    let order : Array[String] = []
+    let tally : Map[String, (Int32, Array[(String, String)])] = Map([])
+    for idx in 0..<paths.length() {
+      let fname = @path.Path(paths[idx]).basename().to_owned()
+      for item in results[idx] {
+        let (step, found) = item
+        if !tally.contains(step) {
+          order.push(step)
+          tally[step] = (0, [])
+        }
+        let (good, bad) = tally.get(step).unwrap()
+        match found {
+          Some(msg) => {
+            bad.push((fname, msg))
+            tally[step] = (good, bad)
+          }
+          None => tally[step] = (good + 1, bad)
+        }
+      }
+    }
+    for step in order {
+      let (good, bad) = tally.get(step).unwrap()
+      println("\{step}: \{good}/\{good + bad.length()} identical")
+      let limit = if verbose || bad.length() < 3 { bad.length() } else { 3 }
+      for k in 0..<limit {
+        let (name, found) = bad[k]
+        println("    \{name}: \{found}")
+      }
+    }
+    return
+  }
+
+  let tasks : Array[async () -> (String, String)?] = []
+  for p in paths {
+    let path = p
+    tasks.push(async fn() { check_whole(exe, harness, path) })
+  }
+  let results = @async.all(tasks, max_concurrency=8)
+  let by_stage : Map[String, Int32] = Map([])
+  let mut same = 0
+  for idx in 0..<paths.length() {
+    match results[idx] {
+      Some((stage, msg)) => {
+        let count = by_stage.get(stage).unwrap_or(0) + 1
+        by_stage[stage] = count
+        if verbose || count <= 3 {
+          let fname = @path.Path(paths[idx]).basename().to_owned()
+          println("\{fname}: \{stage}: \{msg}")
+        }
+      }
+      None => same += 1
+    }
+  }
+  let stage_counts : Array[(String, Int32)] = []
+  for stage, count in by_stage {
+    stage_counts.push((stage, count))
+  }
+  stage_counts.sort_by(fn(a, b) { b.1.compare(a.1) })
+  for pair in stage_counts {
+    println("  first difference at \{pair.0}: \{pair.1}")
+  }
+  println("\{same}/\{paths.length()} layouts identical")
+}
