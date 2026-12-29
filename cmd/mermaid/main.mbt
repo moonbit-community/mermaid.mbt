@@ -442,7 +442,7 @@ fn sequence_db(paths : ArrayView[String]) -> Unit raise CliError {
 }
 
 ///|
-async fn main {
+fn main {
   let arguments = @env.args()
   try {
     match arguments[1:] {
