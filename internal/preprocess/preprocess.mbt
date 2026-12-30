@@ -17,67 +17,67 @@ pub struct Diagram {
 /// Normalize line endings, and turn double-quoted attributes of HTML tags
 /// into single-quoted ones, which the diagram grammars can digest.
 fn cleanup_text(code : String) -> String {
-  let code = code
-    .replace_all(old="\r\n", new="\n")
-    .replace_all(old="\r", new="\n")
-  let n = code.length()
-  let out = StringBuilder()
-  let mut i = 0
-  // Text between tags is copied in whole stretches, which keeps the two
-  // halves of a character outside the basic plane together.
-  let mut copied = 0
-  while i < n {
-    // `<(\w+)([^>]*)>`
-    if code[i] == '<' && i + 1 < n && is_word_unit(code[i + 1]) {
-      let mut close = i + 1
-      while close < n && code[close] != '>' {
-        close += 1
-      }
-      if close < n {
-        let mut name_end = i + 1
-        while name_end < close && is_word_unit(code[name_end]) {
-          name_end += 1
-        }
-        out.write_view(code[copied:name_end])
-        out.write_string(requote(code[name_end:close].to_owned()))
-        out.write_char('>')
-        i = close + 1
-        copied = i
-        continue
-      }
-    }
-    i += 1
+  let code = if code.contains("\r") {
+    code.replace_all(old="\r\n", new="\n").replace_all(old="\r", new="\n")
+  } else {
+    code
   }
-  out.write_view(code[copied:n])
+  guard code.contains("<") else { return code }
+  let n = code.length()
+  let out = StringBuilder(capacity=n)
+  let mut i = 0
+  let mut copied = 0
+  while code[i:].find("<") is Some(rel) {
+    let lt = i + rel
+    // `<(\w+)([^>]*)>`
+    if lt + 1 < n && is_word_unit(code[lt + 1]) {
+      guard code[lt + 1:].find(">") is Some(close_rel) else { break }
+      let close = lt + 1 + close_rel
+      let mut name_end = lt + 1
+      while name_end < close && is_word_unit(code[name_end]) {
+        name_end += 1
+      }
+      out.write_view(code[copied:name_end])
+      write_requoted(out, code[name_end:close])
+      out.write_char('>')
+      i = close + 1
+      copied = i
+      continue
+    }
+    i = lt + 1
+  }
+  out.write_view(code[copied:])
   out.to_string()
 }
 
 ///|
-/// `="value"` becomes `='value'`.
-fn requote(attributes : String) -> String {
-  let n = attributes.length()
-  let out = StringBuilder()
-  let mut i = 0
-  while i < n {
-    if starts_with_at(attributes, "=\"", i) {
-      let mut close = i + 2
-      while close < n && attributes[close] != '"' {
-        close += 1
+/// Write `attributes` to `out`, turning `="value"` into `='value'`.
+fn write_requoted(out : StringBuilder, attributes : StringView) -> Unit {
+  for rest = attributes {
+    match rest.find("=\"") {
+      None => {
+        out.write_view(rest)
+        break
       }
-      if close < n {
-        out.write_string("='")
-        out.write_view(attributes[i + 2:close])
-        out.write_char('\'')
-        i = close + 1
-        continue
+      Some(open) => {
+        let after_open = rest[open + 2:]
+        match after_open.find("\"") {
+          Some(close) => {
+            out.write_view(rest[:open])
+            out.write_string("='")
+            out.write_view(after_open[:close])
+            out.write_char('\'')
+            continue after_open[close + 1:]
+          }
+          None => {
+            // Unclosed `="`: no closing `"` exists in the remainder.
+            out.write_view(rest)
+            break
+          }
+        }
       }
     }
-    let code = attributes[i].to_int()
-    let width = if code >= 0xD800 && code < 0xDC00 && i + 1 < n { 2 } else { 1 }
-    out.write_view(attributes[i:i + width])
-    i += width
   }
-  out.to_string()
 }
 
 ///|

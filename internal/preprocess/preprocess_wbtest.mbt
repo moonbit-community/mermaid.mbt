@@ -207,3 +207,15 @@ test "cleanup_text keeps characters outside the basic plane" {
     ),
   )
 }
+
+///|
+test "cleanup_text and cleanup_comments edge cases" {
+  inspect(
+    cleanup_text("<span a=\"unclosed> <b x=\"1\">hi</b> <div id=\"2\""),
+    content="<span a=\"unclosed> <b x='1'>hi</b> <div id=\"2\"",
+  )
+  inspect(
+    cleanup_comments("%%\ngraph TD\n%%🐶\n%%"),
+    content="%%\ngraph TD\n%%",
+  )
+}
