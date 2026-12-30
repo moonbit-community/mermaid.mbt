@@ -51,13 +51,9 @@ fn alignments(
           if alignment == Some(direction) ||
             a_group == "default" ||
             b_group == "default" {
-            let list = match flattened.get(dir) {
-              Some(list) => list.copy()
-              None => []
-            }
+            let list = flattened.get_or_init(dir, () => [])
             list.append(a_ids)
             list.append(b_ids)
-            flattened[dir] = list
           } else {
             flattened["\{dir}-\{count}"] = a_ids
             count += 1
@@ -240,18 +236,24 @@ fn build_cy(db : Db, config : LayoutConfig) -> Cy raise ArchitectureError {
 }
 
 ///|
+/// `layoutDimensions`: the outer size, 1 where it would be 0.
+fn layout_dimensions(cy : Cy, node : CyNode) -> (Double, Double) {
+  let w = cy.outer_width(node)
+  let h = cy.outer_height(node)
+  if w == 0.0 || h == 0.0 {
+    (1.0, 1.0)
+  } else {
+    (w, h)
+  }
+}
+
+///|
 /// The nodes of the cytoscape graph as fcose builds its own: the top-level
 /// nodes with what is inside them, each where cytoscape has it.
 fn fcose_nodes(cy : Cy, indexes : Array[Int32]) -> Array[@fcose.Node] {
   indexes.map(index => {
     let node = cy.nodes[index]
-    // `layoutDimensions`: the outer size, 1 where it would be 0.
-    let mut w = cy.outer_width(node)
-    let mut h = cy.outer_height(node)
-    if w == 0.0 || h == 0.0 {
-      w = 1.0
-      h = 1.0
-    }
+    let (w, h) = layout_dimensions(cy, node)
     {
       id: node.id,
       x: node.x - w / 2.0,
@@ -565,13 +567,12 @@ pub fn layout_report(
   })
   let edges = cy.edges.map(edge => {
     let geometry = cy.edge_geometry(edge)
-    let out : Json = {
+    Json::object({
       "id": Json::string(edge.id),
       "source": point_json(geometry.start_x, geometry.start_y),
       "mid": point_json(geometry.mid_x, geometry.mid_y),
       "target": point_json(geometry.end_x, geometry.end_y),
-    }
-    out
+    })
   })
   let report : Map[String, Json] = {
     "nodes": Json::array(nodes),
@@ -646,12 +647,7 @@ fn spectral_nodes(
   }
   indexes.map(index => {
     let node = cy.nodes[index]
-    let mut w = cy.outer_width(node)
-    let mut h = cy.outer_height(node)
-    if w == 0.0 || h == 0.0 {
-      w = 1.0
-      h = 1.0
-    }
+    let (w, h) = layout_dimensions(cy, node)
     let (x, y, width, height) = if cy.is_parent(node) {
       let mut left = 9007199254740991.0
       let mut right = -9007199254740991.0

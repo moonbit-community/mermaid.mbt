@@ -267,6 +267,23 @@ fn Db::check_parent(
 }
 
 ///|
+/// The checks of a new service, junction or group: an id no other name
+/// holds, and a parent that can hold it.
+fn Db::check_new(
+  self : Db,
+  kind : String,
+  id : String,
+  parent : String?,
+) -> Unit raise ArchitectureError {
+  if self.registered.contains(id) {
+    raise Invalid(
+      "The \{kind} id [\{id}] is already in use by another \{self.registered_as(id)}",
+    )
+  }
+  self.check_parent(kind, id, parent)
+}
+
+///|
 /// `addService`.
 fn Db::add_service(
   self : Db,
@@ -276,12 +293,7 @@ fn Db::add_service(
   title : String?,
   parent : String?,
 ) -> Unit raise ArchitectureError {
-  if self.registered.contains(id) {
-    raise Invalid(
-      "The service id [\{id}] is already in use by another \{self.registered_as(id)}",
-    )
-  }
-  self.check_parent("service", id, parent)
+  self.check_new("service", id, parent)
   self.registered[id] = true
   self.nodes[id] = {
     id,
@@ -298,12 +310,7 @@ fn Db::add_junction(
   id : String,
   parent : String?,
 ) -> Unit raise ArchitectureError {
-  if self.registered.contains(id) {
-    raise Invalid(
-      "The junction id [\{id}] is already in use by another \{self.registered_as(id)}",
-    )
-  }
-  self.check_parent("junction", id, parent)
+  self.check_new("junction", id, parent)
   self.registered[id] = true
   self.nodes[id] = { id, kind: Junction, parent, edges: [], }
 }
@@ -317,12 +324,7 @@ fn Db::add_group(
   title : String?,
   parent : String?,
 ) -> Unit raise ArchitectureError {
-  if self.registered.contains(id) {
-    raise Invalid(
-      "The group id [\{id}] is already in use by another \{self.registered_as(id)}",
-    )
-  }
-  self.check_parent("group", id, parent)
+  self.check_new("group", id, parent)
   self.registered[id] = false
   self.groups[id] = { id, icon, title, parent, }
 }
