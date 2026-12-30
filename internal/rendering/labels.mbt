@@ -46,6 +46,11 @@ fn create_html_label(
     non_markdown_to_html(text)
   }
   let html = replace_icons(@dom.placeholders_to_references(html))
+  // `addHtmlSpan` runs the label through DOMPurify before `span.html()`.
+  let html = sanitize_text(html, env.config) catch {
+    @dom.Unmodelled(message) =>
+      raise LayoutError("label markup the sanitizer model refuses: \{message}")
+  }
   let fo = parent.append("foreignObject")
   // No width means no limit: the label never wraps.
   let initial = match width {

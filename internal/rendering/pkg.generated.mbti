@@ -12,6 +12,8 @@ import {
 // Values
 pub fn create_svg_text(@dom.Element, String, @config.Config, String, width? : Double, anchor_middle? : Bool, baseline? : @font.Baseline) -> SvgTextLabel
 
+pub fn effective_html_labels(@config.Config) -> Bool
+
 pub fn insert_markers(@dom.Element, Array[String], String, String, config? : @config.Config) -> Unit
 
 pub fn insert_title(@dom.Element, String, String, Double, @config.Config) -> Unit
@@ -37,6 +39,8 @@ pub fn render(LayoutData, @dom.Element, image_loader? : (String) -> Bytes?) -> U
 pub fn render_cose(LayoutData, @dom.Element) -> Unit raise LayoutError
 
 pub fn safe_look(String) -> String
+
+pub fn sanitize_text(String, @config.Config) -> String raise @dom.SanitizeError
 
 pub fn setup_viewport(@dom.Element, Double, String, Bool) -> Unit
 

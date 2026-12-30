@@ -22,7 +22,13 @@ pub fn path_length(String) -> Double
 
 pub fn placeholders_to_references(String) -> String
 
+pub fn purify(String, forbid_style? : Bool) -> String raise SanitizeError
+
 pub fn sanitize_fragment(String) -> String raise SanitizeError
+
+pub fn sanitize_label_text(String, security_level~ : String?, html_labels~ : Bool) -> String raise SanitizeError
+
+pub fn sanitize_more(String, security_level~ : String?, html_labels~ : Bool) -> String raise SanitizeError
 
 pub fn sanitized_text(String) -> String
 
