@@ -1,7 +1,7 @@
 // `render --fetch-images`: the image loader of the command line. The
 // renderer is pure and asks for images synchronously; the command renders,
 // collects the URLs the loader was asked for and could not answer yet,
-// fetches them (`http:` and `https:` with moonbitlang/async's HTTP client,
+// fetches them (`http:` and `https:` with moonbitlang/core/async's HTTP client,
 // `file:` from the disk), and renders again until no new URL is asked for.
 
 ///|
