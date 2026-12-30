@@ -16,5 +16,4 @@ import {
   "moonbitlang/x@0.5.5",
   "moonbit-community/yaml@0.0.8",
   "moonbit-community/elk@0.4.0",
-  "moonbitlang/async@0.22.5",
 }
