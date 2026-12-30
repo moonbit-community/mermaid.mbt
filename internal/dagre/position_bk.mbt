@@ -367,11 +367,7 @@ fn align_coordinates(
       }
     }
     if truthy(delta) {
-      let moved : Map[String, Double] = Map([])
-      for v, x in xs {
-        moved[v] = x + delta
-      }
-      xss[index] = moved
+      xss[index] = xs.map((_, x) => x + delta)
     }
   }
 }
@@ -381,12 +377,11 @@ fn balance(
   xss : Array[Map[String, Double]],
   align : String?,
 ) -> Map[String, Double] raise LayoutError {
-  let result : Map[String, Double] = Map([])
   let at = (index : Int32, v : String) => {
     xss[index].get(v).unwrap_or(@double.not_a_number)
   }
-  for v, _ in xss[0] {
-    result[v] = match align {
+  xss[0].map((v, _) => {
+    match align {
       Some(align) if align != "" =>
         match align.to_lower() {
           "ul" => at(0, v)
@@ -400,8 +395,7 @@ fn balance(
         (xs[1] + xs[2]) / 2.0
       }
     }
-  }
-  result
+  })
 }
 
 ///|
@@ -437,11 +431,7 @@ fn position_x(g : LayoutGraph) -> Map[String, Double] raise LayoutError {
         horiz == "r",
       )
       if horiz == "r" {
-        let negated : Map[String, Double] = Map([])
-        for v, x in xs {
-          negated[v] = -x
-        }
-        xs = negated
+        xs = xs.map((_, x) => -x)
       }
       xss.push(xs)
     }
